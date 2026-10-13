@@ -1,1 +1,6 @@
-TODO: direct_cpp prompt template
+Complete the following C++17 function. Keep the function signature exactly as given.
+Return the complete function (signature and body) in one ```cpp code block. Do not include a main function, tests, or example usage.
+
+```cpp
+{{cpp_prompt}}
+```

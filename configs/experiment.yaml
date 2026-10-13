@@ -24,6 +24,8 @@ inference:
   base_url: http://localhost:8080   # llama.cpp server (OpenAI-compatible API)
 
 prompts:
+  # Templates use {{placeholder}} substitution; values are filled by the generate/translate stages.
+  system: prompts/system.txt
   direct_cpp: prompts/direct_cpp.txt
   stage1_python: prompts/stage1_python.txt
   translate_py_cpp: prompts/translate_py_cpp.txt

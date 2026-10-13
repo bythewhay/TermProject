@@ -9,6 +9,7 @@ Definitions used for manual coding (see design_doc.md, Section 6). Each failure 
 | D-LIB | Unmapped Library Equivalence | TODO | TODO |
 | D-IFACE | Runtime/Interface Incompatibility | TODO | TODO |
 | N-HALL | API Hallucination | TODO | TODO |
+| N-INCL | Missing Include | TODO | TODO |
 | N-SIG | Signature/Interface Mismatch | TODO | TODO |
 | N-DRIFT | Semantic Drift | TODO | TODO |
 | N-UB | Memory & Undefined Behavior | TODO | TODO |

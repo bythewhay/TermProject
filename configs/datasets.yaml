@@ -21,6 +21,15 @@ huggingface:
     configs: [sanitized, full]
     split: [train, validation, test, prompt]
 
+huggingface_files:
+  # Hand-written C++ reference solutions for HumanEval; used only to validate the
+  # C++ test harness (Apache-2.0). Stored as raw JSONL with a loading script, so
+  # the files are downloaded directly instead of through `datasets`.
+  humaneval_x:
+    repo: zai-org/humaneval-x
+    revision: 62c78627f3072a1454fa0cb0184737cafe5e4198
+    files: [data/cpp/data/humaneval.jsonl]
+
 github:
   # Typed Python sources MultiPL-E was built from:
   #   originals-with-cleaned-doctests/  HumanEval prompt + canonical solution + check()

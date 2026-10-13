@@ -1,1 +1,11 @@
-TODO: translate_py_cpp prompt template
+Translate the following Python 3 function to C++17. The C++ function must behave exactly like the Python function for every input, and must use this signature:
+
+```cpp
+{{cpp_signature}}
+```
+
+Return the complete C++ function (signature and body) in one ```cpp code block. Do not include a main function, tests, or example usage.
+
+```python
+{{python_code}}
+```

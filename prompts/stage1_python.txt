@@ -1,1 +1,6 @@
-TODO: stage1_python prompt template
+Complete the following Python 3 function. Keep the function signature exactly as given, including the type annotations.
+Return the complete function (signature and body), plus any imports it needs, in one ```python code block. Do not include a main block, tests, or example usage.
+
+```python
+{{python_prompt}}
+```

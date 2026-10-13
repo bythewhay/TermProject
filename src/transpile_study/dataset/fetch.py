@@ -4,6 +4,7 @@ Outputs (all regenerable, gitignored):
     data/raw/multipl-e/{humaneval-cpp,mbpp-cpp}.jsonl
     data/raw/humaneval/openai_humaneval.jsonl
     data/raw/mbpp/{sanitized,full}.jsonl           (all splits, with a "split" field)
+    data/raw/humaneval-x/cpp.jsonl                 (C++ reference solutions; harness validation only)
     data/raw/multipl-e-src/<path>/*.py             (typed Python originals from GitHub)
     data/raw/sources.json                          (revisions, row/file counts, sha256)
 
@@ -64,6 +65,32 @@ def _fetch_hf(name: str, src: dict, raw_dir: Path, force: bool) -> list[dict]:
     return records
 
 
+def _fetch_hf_files(name: str, src: dict, raw_dir: Path, force: bool) -> list[dict]:
+    records = []
+    for file in src["files"]:
+        # data/cpp/data/humaneval.jsonl -> data/raw/humaneval-x/cpp.jsonl
+        out = raw_dir / name.replace("_", "-") / f"{Path(file).parts[1]}.jsonl"
+        if out.exists() and not force:
+            print(f"  skip {out} (exists)")
+        else:
+            url = f"https://huggingface.co/datasets/{src['repo']}/resolve/{src['revision']}/{file}"
+            print(f"  {url}")
+            resp = httpx.get(url, follow_redirects=True, timeout=120)
+            resp.raise_for_status()
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(resp.content)
+        records.append({
+            "source": "huggingface",
+            "repo": src["repo"],
+            "revision": src["revision"],
+            "path": file,
+            "file": out.as_posix(),
+            "rows": sum(1 for _ in out.open(encoding="utf-8")),
+            "sha256": _sha256(out),
+        })
+    return records
+
+
 def _fetch_github(src: dict, raw_dir: Path, force: bool) -> list[dict]:
     out_root = raw_dir / "multipl-e-src"
     wanted = [p.rstrip("/") for p in src["paths"]]
@@ -115,6 +142,9 @@ def fetch(config_path: str = "configs/datasets.yaml", raw_dir: str = "data/raw",
     for name, src in cfg["huggingface"].items():
         print(f"[hf] {name}")
         records += _fetch_hf(name, src, raw, force)
+    for name, src in cfg.get("huggingface_files", {}).items():
+        print(f"[hf-files] {name}")
+        records += _fetch_hf_files(name, src, raw, force)
     for name, src in cfg["github"].items():
         print(f"[github] {name}")
         records += _fetch_github(src, raw, force)
