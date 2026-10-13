@@ -27,6 +27,7 @@ docker build -t transpile-study-sandbox:latest docker/sandbox
 Start a llama.cpp server with the model from `configs/models/`, then run the stages in order:
 
 ```bash
+uv run study fetch      # pinned sources from configs/datasets.yaml -> data/raw/
 uv run study dataset
 uv run study generate --run-id pilot-01 --model qwen2.5-coder-7b
 uv run study annotate --run-id pilot-01

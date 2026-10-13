@@ -1,0 +1,31 @@
+# Pinned upstream sources for `study fetch`. Update a revision deliberately, never implicitly.
+# Resolved revisions, row counts and file hashes are recorded in data/raw/sources.json.
+
+huggingface:
+  # C++ prompts + assert-based C++ tests (MIT)
+  multipl_e:
+    repo: nuprl/MultiPL-E
+    revision: 28441b6024e71d4a1c1c0f6bf171c935cd5a43f2
+    configs: [humaneval-cpp, mbpp-cpp]
+    split: test
+  # HumanEval: prompt, canonical_solution, test, entry_point
+  humaneval:
+    repo: openai/openai_humaneval
+    revision: 7dce6050a7d6d172f3cc5c32aa97f52fa1a2e544
+    configs: [openai_humaneval]
+    split: test
+  # MBPP reference solutions (`code`) and assert-based tests (`test_list`)
+  mbpp:
+    repo: google-research-datasets/mbpp
+    revision: 4bb6404fdc6cacfda99d4ac4205087b89d32030c
+    configs: [sanitized, full]
+    split: [train, validation, test, prompt]
+
+github:
+  # Typed Python sources MultiPL-E was built from:
+  #   originals-with-cleaned-doctests/  HumanEval prompt + canonical solution + check()
+  #   mbpp-typed/                       MBPP prompt with type-annotated signature + check()
+  multipl_e_src:
+    repo: nuprl/MultiPL-E
+    commit: 3025a531af7450e7df8b96fe0440e9804480bbad
+    paths: [datasets/originals-with-cleaned-doctests, datasets/mbpp-typed]

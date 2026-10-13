@@ -6,8 +6,7 @@ tasks that already have a result, so stages can be rerun or resumed independentl
 
 import argparse
 
-STAGES = {
-    "dataset": "Fetch benchmarks and build data/tasks/tasks.jsonl + exclusions.csv",
+RUN_STAGES = {
     "generate": "LLM generation from the task prompt: C0 (direct C++) and stage-1 Python",
     "annotate": "RightTyper annotation of stage-1 and reference Python",
     "translate": "LLM translation of annotated Python: B and B_oracle",
@@ -20,14 +19,30 @@ STAGES = {
 def main() -> None:
     parser = argparse.ArgumentParser(prog="study")
     sub = parser.add_subparsers(dest="stage", required=True)
-    for name, help_text in STAGES.items():
+
+    p = sub.add_parser("fetch", help="Download pinned upstream benchmarks into data/raw/")
+    p.add_argument("--config", default="configs/datasets.yaml")
+    p.add_argument("--raw-dir", default="data/raw")
+    p.add_argument("--force", action="store_true", help="Re-download even if files exist")
+
+    p = sub.add_parser("dataset", help="Select tasks and build data/tasks/tasks.jsonl + exclusions.csv")
+    p.add_argument("--config", default="configs/experiment.yaml")
+
+    for name, help_text in RUN_STAGES.items():
         p = sub.add_parser(name, help=help_text)
         p.add_argument("--config", default="configs/experiment.yaml")
         p.add_argument("--run-id", help="Run directory under runs/ (e.g. pilot-01, 2026-10-20_main)")
         p.add_argument("--model", action="append", help="Limit to these models (default: all in config)")
         p.add_argument("--condition", action="append", help="Limit to these conditions")
         p.add_argument("--task", action="append", help="Limit to these task IDs")
+
     args = parser.parse_args()
+
+    if args.stage == "fetch":
+        from transpile_study.dataset.fetch import fetch
+
+        fetch(args.config, args.raw_dir, args.force)
+        return
     raise SystemExit(f"stage '{args.stage}' is not implemented yet")
 
 

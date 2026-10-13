@@ -57,9 +57,9 @@ This project investigates the trade-offs between **Symbolic/Rule-Based Transpila
 ## 4. Methodology & Experimental Conditions
 
 ### 4.1 Test Dataset
-* **Dataset:** A curated subset of 150–200 algorithmic problems drawn from HumanEval and MBPP, using the existing C++ test translations in **MultiPL-E** / **HumanEval-X** rather than writing C++ tests by hand.
+* **Dataset:** All eligible tasks (after the selection criteria below) from the 558 HumanEval and MBPP problems with C++ translations in MultiPL-E (161 HumanEval, 397 MBPP); roughly 500 tasks are expected. No subsampling is applied. The existing C++ prompt and test translations in **MultiPL-E** are used rather than writing C++ tests by hand. MultiPL-E also provides type-annotated Python prompts for both benchmarks.
 * **Requirements:** Each task includes a ground-truth Python implementation (HumanEval's `canonical_solution` field, MBPP's `code` field), Python tests, and an assert-based C++ test program that calls a fixed, pre-specified function signature.
-* **Selection Criteria:** Tasks are included only if (a) a C++ test harness exists in MultiPL-E or HumanEval-X, (b) the reference Python solution passes its own tests, and (c) the task's input/output types map unambiguously to C++ types (e.g., excluding tasks that return mixed-type values). Excluded tasks and the reasons for excluding them will be reported.
+* **Selection Criteria:** Tasks are included only if (a) a C++ test harness exists in MultiPL-E, (b) the reference Python solution passes its own tests, and (c) the task's input/output types map unambiguously to C++ types (e.g., excluding tasks that return mixed-type values). Excluded tasks and the reasons for excluding them will be reported.
 * **Contamination:** See Section 7. If time permits, a smaller set of recent problems (e.g., from LiveCodeBench) will be added as a contamination check.
 
 ### 4.2 Translation Conditions
@@ -161,13 +161,14 @@ Failures are first classified automatically where possible (unsupported construc
 * **Test-Derived Type Annotations:** RightTyper infers types from test runs, so annotations may be narrower than the true types, and a small amount of test information (types only) enters the pipeline. This applies equally to all translators.
 * **Tool Scope:** Results for the rule-based method reflect py2many and Shed Skin specifically. Condition A′ is included to check how far the results generalize.
 * **Model Scope & Quantization:** Results reflect two quantized models from a single family. Quantization may lower output quality compared with full-precision weights.
+* **Test Adequacy:** MBPP tasks have only three tests each, so an incorrect solution can sometimes pass. This inflates pass rates for every condition; stricter test suites (e.g., EvalPlus MBPP+) could be used to check this.
 * **Benchmark Scope:** Algorithmic, single-function problems do not reflect migrating a multi-file project.
 
 ---
 
 ## 8. Timeline & Milestones
 
-* **Week 1:** Dataset curation from MultiPL-E / HumanEval-X, containerization setup (compilers, sanitizers, py2many, Shed Skin, RightTyper), evaluation harness.
+* **Week 1:** Dataset curation from MultiPL-E, containerization setup (compilers, sanitizers, py2many, Shed Skin, RightTyper), evaluation harness.
 * **Week 2-3:** RightTyper annotation step, py2many and Shed Skin integration, interface adapters, and baseline LLM prompts; pilot run on a small task sample, including the oracle conditions.
 * **Week 4-5:** Execution of all conditions, collecting token and pass rate data.
 * **Week 6-7:** Failure mode analysis, error taxonomy classification, statistical analysis.
