@@ -1,0 +1,35 @@
+"""Command-line entry point: `study <stage> [options]`.
+
+Each stage reads the outputs of earlier stages from runs/<run_id>/ and skips
+tasks that already have a result, so stages can be rerun or resumed independently.
+"""
+
+import argparse
+
+STAGES = {
+    "dataset": "Fetch benchmarks and build data/tasks/tasks.jsonl + exclusions.csv",
+    "generate": "LLM generation from the task prompt: C0 (direct C++) and stage-1 Python",
+    "annotate": "RightTyper annotation of stage-1 and reference Python",
+    "translate": "LLM translation of annotated Python: B and B_oracle",
+    "transpile": "py2many (A, A_oracle) and Shed Skin (A1, A1_oracle)",
+    "evaluate": "Compile and test C++, run Python tests on stage-1 output, static metrics",
+    "analyze": "Aggregate results, outcome breakdown, statistical tests, tables and figures",
+}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="study")
+    sub = parser.add_subparsers(dest="stage", required=True)
+    for name, help_text in STAGES.items():
+        p = sub.add_parser(name, help=help_text)
+        p.add_argument("--config", default="configs/experiment.yaml")
+        p.add_argument("--run-id", help="Run directory under runs/ (e.g. pilot-01, 2026-10-20_main)")
+        p.add_argument("--model", action="append", help="Limit to these models (default: all in config)")
+        p.add_argument("--condition", action="append", help="Limit to these conditions")
+        p.add_argument("--task", action="append", help="Limit to these task IDs")
+    args = parser.parse_args()
+    raise SystemExit(f"stage '{args.stage}' is not implemented yet")
+
+
+if __name__ == "__main__":
+    main()

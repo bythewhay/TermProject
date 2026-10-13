@@ -1,0 +1,7 @@
+# Tools installed into the sandbox image.
+# TODO: pin exact versions before the main run, e.g. `uv pip compile requirements.in -o requirements.txt`.
+py2many
+shedskin
+righttyper
+lizard
+pytest

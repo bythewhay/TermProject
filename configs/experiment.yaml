@@ -1,0 +1,47 @@
+# Experiment configuration. A copy is written to runs/<run_id>/manifest.json at run start.
+
+models:
+  - qwen2.5-coder-7b
+  - qwen2.5-coder-14b
+
+# Condition IDs used for run directories and result files.
+#   C0        direct C++ generation
+#   A / A1 / B          LLM Python -> py2many / Shed Skin (A') / LLM
+#   A_oracle / A1_oracle / B_oracle   reference Python -> same translators
+# A_oracle and A1_oracle involve no LLM and run once, not per model.
+conditions: [C0, A, A1, B, A_oracle, A1_oracle, B_oracle]
+
+dataset:
+  tasks_file: data/tasks/tasks.jsonl
+  exclusions_file: data/tasks/exclusions.csv
+
+decoding:
+  temperature: 0.0
+  max_tokens: 1024
+  seed: 0
+
+inference:
+  base_url: http://localhost:8080   # llama.cpp server (OpenAI-compatible API)
+
+prompts:
+  direct_cpp: prompts/direct_cpp.txt
+  stage1_python: prompts/stage1_python.txt
+  translate_py_cpp: prompts/translate_py_cpp.txt
+
+sandbox:
+  image: transpile-study-sandbox:latest
+  network: none
+  memory: 2g
+  cpus: 1
+  pids_limit: 256
+  timeouts_s:
+    python_tests: 10
+    righttyper: 30
+    transpile: 60
+    compile: 60
+    cpp_tests: 10
+
+cpp:
+  std: c++17
+  compiler: g++
+  sanitize: [address, undefined]

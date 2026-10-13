@@ -1,0 +1,9 @@
+name: qwen2.5-coder-14b
+hf_repo: Qwen/Qwen2.5-Coder-14B-Instruct-GGUF
+file: qwen2.5-coder-14b-instruct-q4_k_m.gguf   # TODO: confirm filename and pin revision
+revision: TODO
+quantization: Q4_K_M
+engine: llama.cpp
+engine_version: TODO
+context_length: 4096
+gpu_layers: TODO   # may need partial offload on a 10 GB RTX 3080

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Downloaded benchmarks (re-fetched by `study dataset`)
+data/raw/*
+!data/raw/.gitkeep
+
+# Pilot/debug runs; final runs are committed
+runs/pilot-*/
+runs/debug-*/
+
+# Build artifacts produced inside runs
+runs/**/*.o
+runs/**/a.out
+runs/**/bin/
+
+# Model weights
+*.gguf
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
