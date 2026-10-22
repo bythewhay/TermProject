@@ -8,10 +8,8 @@ FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         g++ clang clang-tidy cmake make git ca-certificates \
-        libgc-dev libpcre2-dev \
         python3.12 python3.12-venv python3.12-dev \
     && rm -rf /var/lib/apt/lists/*
-# libgc-dev, libpcre2-dev, python3.12-dev: Shed Skin (provisional) and its extension-module builds.
 
 # cppitertools: header-only runtime dependency of py2many's C++ output.
 # TODO: pin to a specific commit before the main run.

@@ -1,0 +1,513 @@
+%==============================================================================
+%  CSCI 680 · AI for Software Engineering · Fall 2026
+%  PROJECT PROPOSAL — written into the course template (csci680-proposal.tex)
+%
+%  Set \guidancetrue below to show the template's grading guidance above each
+%  section alongside the text. The pre-template version of this proposal is
+%  kept in proposal-original.tex.
+%
+%  LIMIT: five pages, excluding references. There is no minimum.
+%==============================================================================
+\documentclass[11pt,letterpaper]{article}
+
+%------------------------------------------------------------------ switches
+\newif\ifguidance   \guidancefalse    % <-- set to \guidancetrue to see the rubric
+\newif\ifproduct    \productfalse     % <-- set to \producttrue for the product track
+
+%------------------------------------------------------------------- packages
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\else
+  \usepackage{fontspec}
+  % Uses Source Serif 4 if the machine has it, and the default serif if not.
+  % Both compile; only the look changes.
+  \IfFontExistsTF{Source Serif 4}{\setmainfont{Source Serif 4}}{}
+\fi
+\usepackage[margin=1in]{geometry}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\usepackage{needspace}
+% Added for this proposal: figure, tables, and citations.
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+%---------------------------------------------------------------- the system
+% One accent, one rule weight — the same system as the syllabus.
+\definecolor{wmgreen}{HTML}{004E38}
+\definecolor{wmink}{HTML}{1A2320}
+\definecolor{wmbody}{HTML}{3D4643}
+\definecolor{wmmuted}{HTML}{7B8582}
+\definecolor{wmrule}{HTML}{DDE1E0}
+
+\color{wmbody}
+\renewcommand{\baselinestretch}{1.08}
+
+\newcommand{\hairline}{\par\vspace{2pt}{\color{wmrule}\hrule height 0.4pt}\par}
+
+% Section heads: a hairline above, the number in muted grey, the title in green.
+\titleformat{\section}
+  {\needspace{3\baselineskip}\normalfont\large\color{wmgreen}}
+  {\color{wmmuted}\thesection\hspace{0.8em}}{0pt}{}
+  [{\vspace{-6pt}}]
+\titlespacing*{\section}{0pt}{18pt plus 4pt minus 2pt}{7pt}
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries\color{wmink}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{12pt plus 2pt}{4pt}
+
+% A small letter-spaced label, the only "display" element in the document.
+\newcommand{\smalllabel}[1]{%
+  {\footnotesize\bfseries\color{wmgreen}\MakeUppercase{#1}}}
+
+\setlist[itemize]{leftmargin=1.2em,itemsep=2pt,topsep=4pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=2pt,topsep=4pt}
+
+% Guidance text. Everything wrapped in \g{...} vanishes when \guidancefalse.
+\newcommand{\g}[1]{\ifguidance{\small\color{wmmuted}\itshape #1\par\vspace{4pt}}\fi}
+% Body captured with +b so the conditional stays balanced: an \ifguidance
+% opened in \begin and closed in \end breaks TeX's conditional scanner.
+\NewDocumentEnvironment{guide}{+b}
+  {\ifguidance{\small\color{wmmuted}\itshape #1\par\vspace{4pt}}\fi}{}
+
+% The product-track alternative to a section: #1 names it, #2 is the guidance.
+% Shown only while the guidance is on, and only to readers who have not already
+% switched to the product track.
+\newcommand{\alt}[2]{%
+  \ifguidance
+    \par\vspace{7pt}{\color{wmrule}\hrule height 0.4pt}\vspace{7pt}
+    \smalllabel{Product or service track — #1}%
+    \par\vspace{4pt}
+    {\small\color{wmmuted}\itshape #2\par}
+    \vspace{6pt}{\color{wmrule}\hrule height 0.4pt}\vspace{8pt}
+  \fi}
+
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{wmrule}\hrule height 0.4pt}}
+\lhead{\footnotesize\color{wmmuted}CSCI 680 · Project Proposal}
+\rhead{\footnotesize\color{wmmuted}Fall 2026}
+\cfoot{\footnotesize\color{wmmuted}\thepage}
+
+%------------------------------------------------------------ proposal macros
+\definecolor{llmfill}{HTML}{DCE8F5}
+\definecolor{detfill}{HTML}{FBE3C8}
+\definecolor{datfill}{HTML}{EEEEEE}
+
+\setlength{\bibsep}{1.5pt}
+% The template supplies the References heading; stop natbib adding a second.
+\renewcommand{\bibsection}{}
+
+%================================================================== front matter
+\newcommand{\proposaltitle}{\ifguidance Project Proposal\else%
+  The Python Detour:\\[2pt]
+  Token and Time Costs of Reaching C++ Through Transpilers and LLMs\fi}
+\newcommand{\team}{\ifguidance Team member one, Team member two, Team member three%
+  \else Nicholas Whay\fi}
+
+\begin{document}
+
+\begin{center}
+  {\footnotesize\bfseries\color{wmmuted}%
+   \MakeUppercase{CSCI 680 · AI for Software Engineering · Fall 2026}}\\[10pt]
+  {\LARGE\color{wmgreen}\proposaltitle}\\[8pt]
+  {\normalsize\color{wmink}\team}\\[3pt]
+  {\footnotesize\color{wmmuted}%
+   \ifproduct Product / service track\else Research track\fi
+   \quad·\quad William \& Mary}
+\end{center}
+\vspace{4pt}
+{\color{wmgreen}\hrule height 0.8pt}
+\vspace{14pt}
+
+\ifguidance
+%------------------------------------------------------------------- the rules
+\begin{center}\begin{minipage}{\textwidth}
+{\color{wmrule}\hrule height 0.4pt}\vspace{8pt}
+\smalllabel{Read this once, then switch the guidance off}\par\vspace{6pt}
+{\small
+\begin{tabular}{@{}p{0.20\textwidth}p{0.76\textwidth}@{}}
+\textbf{Length} & At most five pages excluding references. There is no
+  minimum; a tight three-page proposal beats a padded five.\\[4pt]
+\textbf{Team} & At most three students. A team of one is graded on the same
+  scale as a team of three.\\[4pt]
+\textbf{Topic} & Either propose your own or take one from the list I
+  circulate. The two are worth exactly the same.\\[4pt]
+\textbf{Track} & Most of the projects I propose are research-driven — they ask
+  a question and answer it with evidence. If you are building a product or a
+  service instead, set \texttt{\textbackslash producttrue}: sections 2, 4 and
+  5 change and the rest stay as they are.\\[4pt]
+\textbf{Weight} & 5 of the 40 points the project carries. The proposal is
+  marked on whether the plan is executable and whether the evaluation would
+  actually test the claim — not on ambition.\\
+\end{tabular}}
+\vspace{8pt}{\color{wmrule}\hrule height 0.4pt}
+\end{minipage}\end{center}
+\vspace{14pt}
+
+\g{Write in continuous prose. Do not leave the guidance in, do not answer the
+prompts as a questionnaire, and do not paste this template's wording into your
+own text. Everything in grey italic disappears when you set
+\texttt{\textbackslash guidancefalse}.}
+\fi
+
+%==============================================================================
+\section{Problem and motivation}
+\begin{guide}
+Half a page. What is the problem, and why does it matter to somebody who is not
+you? Be concrete about who is affected and what it costs them today. If the
+honest answer is that the problem is interesting to you and nobody is currently
+suffering from it, write that — it is a legitimate motivation in a research
+seminar and it is more convincing than an industrial story nobody believes.
+Close the section with one sentence naming the gap you intend to fill.
+\end{guide}
+
+Code generation with LLMs is paid for in tokens and time. This is only multiplied by 
+reasoning models. A reasoning model has been shown to use more tokens than non-reasoning models~\cite{zhou2025sactor}.
+Any user who wants C++ from a model, whether porting code or developing low level tooling, pays that bill on every API call, but how
+that work is staged may also affect the cost. There is evidence for models being cheaper in Python, and that coding agents spend significantly more output tokens in Java, Rust, or OCaml than in Python on the same problems. ~\cite{wu2026tokenmaxxing}.
+
+I suggest making that detour deliberate: generate Python, then translate it
+to C++. Using either with a rule-based transpiler which costs no tokens, or with a
+second LLM call, it can be tracked as to whether this saves time or tokens. This staging also allows the tracking of reasons for failure, such as a transpiler rejecting Python code outside its
+supported subset; the transpiler needing type information that Python does not state, or if the
+translator must reproduce Python's unbounded integers and floor division in a
+language that has neither.
+
+To my knowledge, no study before this one has measured where the tokens are allotted (input, reasoning,
+and output) or cumulative execution time of each stage when generating C++ through a Python intermediary 
+rather than generated directly, nor has it been tested whether a zero-token transpiler can
+stand in for the LLM's translation step. 
+
+%==============================================================================
+\section{Research questions}
+\begin{guide}
+One to three questions, numbered, each phrased so that a result could answer it
+either way. \emph{Does X improve Y under condition Z?} is answerable.
+\emph{Investigating the role of X} is not a question. Under each, add one
+sentence saying what you expect to find, and one saying what result would
+surprise you. Writing the surprise down now is what stops you from finding only
+what you went looking for.
+\end{guide}
+\alt{product definition and scope}{Who the user is — a role, not a market. The
+job the software does for them, and what they do today instead. What is in the
+first version and what is deliberately outside it: a boundary you can defend is
+worth more than an ambitious list. Then one sentence of the form \emph{this
+works if a user can do X in under Y} — that sentence is what section 5 tests.}
+
+% TODO(review): the expected and surprising outcomes below are drafts, written
+% while reframing the study around cost. Confirm or replace them before submitting.
+\begin{enumerate}[label=\textbf{RQ\arabic*.},leftmargin=*,itemsep=5pt]
+  \item \textbf{ Given the same task, does the model spend fewer tokens and less time writing Python than writing C++?} I expect Python to be cheaper, mostly shown in reasoning rather than in shorter final code, and expect part of the C++ reasoning to go to Python. I would be surprised if reasoning tokens were the same in both languages and only the output code differed.
+  
+  \item \textbf{Counting every stage, does routing through Python to reach a correct C++ solution cost fewer tokens or less time than generating C++ directly?} I expect the transpiled pipeline to be cheaper but to struggle with translation, such that its cost per correct solution ends up worse than direct generation, and the LLM-translated pipeline to cost more, but for accuracy to increase due to partly re-solving the task rather than translating it, which shows up as Python drafts and silent repairs of buggy Python. I would be surprised if the Python to C++ LLM-translated pipeline were cheaper per correct solution than direct generation into C++.
+  
+  \item \textbf{Does thinking mode raise pass@1 per token compared with spending tokens on few-shot examples instead?} I expect thinking to give the highest pass@1, but for the cost to be multiple times higher per correct solution, and for few-shot examples to land between that and zero-shot but at a lower token cost. I would be surprised if thinking or few-shot examples did not raise pass@1 at all.
+\end{enumerate}
+
+%==============================================================================
+\section{Related work}
+\begin{guide}
+Half a page, five to ten references. For each, a clause on what it did and
+where it stops. This is not a literature survey — it is the argument that your
+question is not already answered. If the closest prior work is one of the
+course readings, say so; that is a strength. If you cannot find anything close,
+that usually means you have not looked hard enough, and it is worth another
+hour before you commit to a semester.
+\end{guide}
+
+\textbf{The Best Programming Language for Tokenmaxxing.} Wu et
+al.~\cite{wu2026tokenmaxxing} ran coding agents with reasoning enabled on 100
+LiveCodeBench problems and found significant output-token penalties of
+1.16--1.69$\times$ for Java, Rust, and OCaml relative to Python, and recorded
+agents prototyping in Python first. Their study used multi-turn agents rather
+than a fixed pipeline, and did not include C++, transpilers, or token tracking
+by stage.
+
+\textbf{XL-CoGen.} Moumoula et al.~\cite{moumoula2025xlcogen} generate and test
+a solution in a bridge language when direct generation fails, before having an
+LLM translate it into the target. Their system uses no transpiler and does not
+report token or time costs.
+
+\textbf{Explain-then-Translate.} Tang et al.~\cite{tang2023explain} translate
+MultiPL-E's canonical Python into 18 languages (the MultiPL-C2C benchmark), on
+which GPT-3.5 reaches 76.6\% pass@1 on Python-to-C++ zero-shot and 84.3\% with
+four examples, but cost is not reported. These results are a point of
+comparison for my oracle pipeline.
+
+\textbf{SACTOR.} Zhou et al.~\cite{zhou2025sactor} report token use per
+C-to-Rust translation, with a reasoning model using 3--7$\times$ more than the
+others, but do not separate reasoning from output.
+
+\textbf{Lost in Translation.} Pan et al.~\cite{pan2024lost} compared rule-based
+translators with GPT-4 and found that an LLM is not strictly better than a
+transpiler (C2Rust 95\% against GPT-4's 61\%), but measured only accuracy, and
+every language in that comparison was statically typed.
+
+None of this work measures reasoning tokens across a two-stage pipeline, or tests whether a transpiler, which uses no tokens, can replace an LLM as a second stage to code generation. They are ordered from closest related to least.
+
+
+%==============================================================================
+\section{Approach}\label{sec:approach}
+\begin{guide}
+What you will actually build or run, in enough detail that another team in this
+room could start it on Monday. Name the models, the harness, the datasets, the
+repositories, the tools. Where a step is uncertain, mark it uncertain rather
+than hiding it — I am reading this section for whether you know where the risk
+sits, not for whether you have removed it.
+\end{guide}
+\alt{system design and build plan}{The components and the data that moves
+between them, with the model or models placed in that picture. What already
+exists that you will use, against what you have to write yourself. And the
+failure modes you are designing against: what the software does when the model
+is wrong, which on this track is the interesting engineering.}
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  >={Stealth[length=2mm]},
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
+              inner sep=3pt, minimum height=8mm},
+  tr/.style={draw, rounded corners=2pt, font=\footnotesize, inner sep=2pt,
+             text width=30mm, minimum height=4.6mm},
+  llm/.style={fill=llmfill},
+  det/.style={fill=detfill},
+  dat/.style={fill=datfill},
+  arr/.style={->, semithick},
+]
+  % Task and stage 1
+  \node[box, dat, minimum width=20mm] (task) at (0, 0.6) {Benchmark\\task};
+  \node[box, llm, minimum width=27mm] (gcpp) at (3.4, 2.25) {LLM:\\prompt $\rightarrow$ C++};
+  \node[box, llm, minimum width=27mm] (gpy)  at (3.4, 0.6)  {LLM:\\prompt $\rightarrow$ Python};
+  \node[box, dat, minimum width=27mm] (ref)  at (3.4, -1.1) {Reference Python\\(no LLM)};
+
+  % Input preparation
+  \node[box, det, minimum width=25mm] (prep1) at (6.6, 0.6)  {RightTyper\\+ normalization};
+  \node[box, det, minimum width=25mm] (prep2) at (6.6, -1.1) {RightTyper\\+ normalization};
+
+  % Translators
+  \node[tr, det] (a)   at (10.1, 0.875)  {py2many\hfill\textbf{A}};
+  \node[tr, llm] (b)   at (10.1, 0.325)  {LLM translation\hfill\textbf{B}};
+  \node[tr, det] (ao)  at (10.1, -0.825) {py2many\hfill\textbf{A-oracle}};
+  \node[tr, llm] (bo)  at (10.1, -1.375) {LLM\hfill\textbf{B-oracle}};
+
+  % Evaluation
+  \node[box, dat, text width=26mm, minimum height=45mm] (eval) at (13.6, 0.44)
+    {\textbf{Evaluation}\\[3pt]
+     \texttt{g++ -std=c++17}\\
+     C++ unit tests\\
+     ASan + UBSan\\[3pt]
+     token \& time logs};
+
+  % Edges
+  \draw[arr] (task.east) -- ++(0.3,0) |- (gcpp.west);
+  \draw[arr] (task.east) -- (gpy.west);
+  \draw[arr] (task.east) -- ++(0.3,0) |- (ref.west);
+  \draw[arr] (gpy) -- (prep1);
+  \draw[arr] (ref) -- (prep2);
+  \foreach \nd in {a, b} {
+    \draw[arr] (prep1.east) -- ++(0.25,0) |- (\nd.west);
+  }
+  \foreach \nd in {ao, bo} {
+    \draw[arr] (prep2.east) -- ++(0.25,0) |- (\nd.west);
+  }
+  \foreach \nd in {a, b, ao, bo} {
+    \draw[arr] (\nd.east) -- (\nd.east -| eval.west);
+  }
+  \draw[arr] (gcpp.east) -- (gcpp.east -| eval.west)
+    node[midway, above, font=\footnotesize] {C++ \textbf{(C0)}};
+\end{tikzpicture}%
+}
+\caption{Experiment conditions. Blue steps call the LLM and run in each of three token-spending
+  configurations; orange steps are deterministic tools; gray boxes are data.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Coding Tasks}
+
+558 HumanEval and MBPP problems that MultiPL-E~\cite{cassano2023multiple} translates to C++ (161 and 397) will be used to judge the model. Each has a fixed-signature prompt, a reference Python solution, Python tests, and an assert-based C++ test program. A task is kept if a C++ harness exists, its reference solution passes its own tests, and its types map unambiguously to C++, which excludes roughly 41 signatures that need \texttt{std::any} or \texttt{std::optional}. Three tasks are set aside as few-shot examples. The remaining roughly 500 others are used, and every exclusion is reported.
+
+\subsection{Conditions}
+The five conditions in Figure~\ref{fig:pipeline} form three branches. In
+\emph{direct generation} (C0) the LLM receives MultiPL-E's C++ prompt and
+writes C++. In the \emph{LLM Python pipeline} it writes Python from the
+typed-Python prompt for the same problem (stage~1), which
+py2many~\cite{py2many} (A) or the same LLM (B) then translates to C++. The
+\emph{oracle pipeline} gives the same translators the reference Python,
+separating the cost of translation from the cost of generation; A-oracle uses no
+tokens at all and sets the cost floor. A transpiler that rejects its input
+counts as a failure. 
+
+\subsection{Model Configurations}
+Every LLM call runs in one of three configurations: \emph{baseline} (thinking off, zero-shot), \emph{few-shot} (thinking
+off, three examples), or \emph{thinking} (thinking on, zero-shot). Translation prompts use the examples as
+Python--C++ pairs with known solutions. All LLM calls in a pipeline use
+the same configuration, and the C0 and stage-1 prompts are identical apart from
+the programming language.
+
+\subsection{Input preparation}
+LLM prompts are standardized prompts with the tests and examples injected. py2many needs type hints. MBPP solutions and generated code will not always have type hints, so every Python input is run through RightTyper~\cite{pizzorno2025righttyper}, the code updated to include the typing, then
+docstrings and comments are removed. For each pipeline, the same file goes to every translator. The LLM translator is asked for C++ that
+behaves exactly like the Python and is given the harness's signature. Transpiler output is instead bridged to the harness by an adapter
+that never edits generated code. RightTyper's run time counts toward the time cost of each Python pipeline.
+
+\subsection{Model, measurement, and sandbox}
+The model is Qwen3-8B~\cite{yang2025qwen3}, quantized to fit one RTX~3080 (tenatively) and
+served with llama.cpp. Qwen3 switches between thinking and non-thinking modes, which allows me to isolate reasoning. Sampling uses Qwen3's recommended settings for each mode, not greedy decoding, with each pipeline run multiple times. Each call is
+capped at 16,384 generated tokens. A call that
+hits the cap counts as a failure, and the truncation rate is reported. For every
+call, the harness records input tokens, reasoning tokens by
+tokenizing the \texttt{<think>} span with the model's tokenizer, and output tokens. Prefill and decode time is recorded. Annotation, transpilation,
+compilation, and testing are timed separately. Calls run one at a time, with prompt caching off, on a
+fixed GPU, model file, and llama.cpp build, with conditions interleaved in
+random order.
+
+All generated code runs in a network-isolated Docker sandbox. Each C++ output
+is placed \emph{before} the MultiPL-E harness so that the harness's \texttt{\#include} lines cannot restore a failed translation. This is then compiled with
+\texttt{g++ -std=c++17} with AddressSanitizer and UndefinedBehaviorSanitizer,
+and run against the C++ tests with a timeout. Model files, tools, and the sandbox image are pinned; the dataset
+fetcher, configuration, prompt templates, and sandbox definition already exist.
+
+\subsection{Failure accounting, silent repair, and reasoning}
+Failures are classified by the following steps: truncation, extraction, transpiler rejection, compilation error, sanitization error, timeout, or a failed test. For the Python pipelines, each task's stage-1 outcome is recorded, which tracks if tokens were lost to a wrong first stage or a failed second one. If a Python stage fails its tests but the C++ passes, this will be labeled a \emph{silent repair}. The translation prompt asks for C++ that behaves exactly like the Python, so a repair is an unfaithful translation.
+
+In thinking mode, every C++-producing reasoning trace is checked for Python
+drafts: fenced Python blocks, or lines with Python-only syntax such as
+\texttt{def f(x):} or \texttt{elif}. This covers two cases. In C0 the prompt
+contains no Python, so a draft is a detour the model chose. In the translation
+calls (B and B-oracle) the Python is already in the prompt, so lines matching the prompt are treated as a quotation, and only Python that does not appear in the input counts as a draft, which indicates that the model is re-solving the program rather than translating it. The draft detector is deterministic and validated against a sample of traces labeled by hand. Labels and detector rules will be released. 
+
+
+%==============================================================================
+\section{Evaluation plan}\label{sec:eval}
+\begin{guide}
+This is the section I read most closely and the one most proposals get wrong.
+Answer all five questions explicitly and in this order.
+\end{guide}
+\ifguidance
+{\small
+\begin{tabular}{@{}p{0.22\textwidth}p{0.71\textwidth}@{}}
+\toprule
+\textbf{On what} & The benchmark, dataset or task set. Where it came from, how
+  many instances, and whether your models could plausibly have seen it in
+  training.\\
+\textbf{Against what} & The baseline. \emph{No baseline} is an acceptable
+  answer only if you argue for it.\\
+\textbf{Measured how} & The metric, defined precisely enough that somebody else
+  could implement it. If it is pass@k, say what $k$ is and why.\\
+\textbf{How many runs} & These systems are stochastic. One run is an anecdote.
+  Say how many, and how you will report the spread.\\
+\textbf{At what cost} & Tokens, dollars, wall-clock. Every result in this
+  course reports cost alongside accuracy.\\
+\bottomrule
+\end{tabular}}
+\fi
+\alt{acceptance criteria and validation}{The acceptance criteria: the specific,
+checkable conditions under which you would call the first version done. The
+validation: who tries it, on what task, and what you record while they do —
+three real users beat a hundred synthetic ones. The cost line still applies:
+what does one use of your system cost to run?}
+
+\textbf{On what.} The roughly 500 curated HumanEval and MBPP tasks mentioned in
+Section~\ref{sec:approach}, run under all five conditions in all three
+configurations. Both benchmarks are public since 2021, so Qwen3 has
+probably seen them.
+
+\textbf{Against what.} The cost baseline for every pipeline is direct
+generation (C0) in the tested model configuration, and which uses the same model and
+instruction text. It differs only in having no Python stage. A-oracle, which uses no tokens,
+is the floor against which the LLM translation cost (B-oracle) is compared. For RQ3 the baseline is the thinking off,
+zero-shot configuration. These results can be referenced against MultiPL-C2C's Python-to-C++ pass@1 for B-oracle~\cite{tang2023explain}
+and Pan et al.'s finding that a transpiler can beat an
+LLM~\cite{pan2024lost}, which A-oracle against B-oracle tests using dynamically typed sources. Prompts and transpiler settings are fixed before the
+main run.
+
+\textbf{Measured how.} A condition's cost on a task is the sum of its calls'
+tokens, split into input, reasoning, and output, and its time is the sum over
+its stages, both logged as described in Section~\ref{sec:approach}. The
+primary metrics are \emph{tokens per correct solution} and \emph{seconds per
+correct solution}: everything spent on all tasks, failures included, divided by
+the number of tasks solved, so wasted work is charged to the condition that
+wasted it. pass@1 is the share of tasks whose C++ compiles, runs without a
+sanitizer error or timeout, and passes every test, averaged over runs; $k=1$
+because each pipeline delivers one solution per task. Because token counts are
+"heavy-tailed"~\cite{wu2026tokenmaxxing}, per-task medians are reported alongside
+totals, and the truncation rate is reported for every condition. Each question also has its own measures, defined in Section~\ref{sec:approach}. RQ1 compares C0 with stage~1, scored on the task’s Python tests, and counts Python drafts in C0 traces. RQ2 adds the share of inputs py2many accepts (the input Python code for which it produces C++ rather than rejecting it), the stage-1 outcomes and the tokens spent on each, silent repairs, and Python drafts in translation traces. RQ3 repeats all of these for each configuration.
+
+\textbf{How many runs.} Three sampled runs of every LLM condition in every
+configuration. The transpiler-only conditions are also rerun alongside them, with RightTyper sampling disabled. Comparisons are paired by task, recording every difference in tokens, time, or pass@1. The spread across runs is reported as the range of each run's aggregate. 
+
+\textbf{At what cost.} Each configuration and run needs about 2,000 LLM calls:
+C0, stage~1, and the two translation steps on roughly 500 tasks each. Assuming
+about 2,000 generated tokens per thinking call and about 80 tokens per second,
+a thinking run takes roughly 14 GPU-hours and a non-thinking run 2--3, so the
+study needs about 60 GPU-hours on an RTX~3080. Inference is local, so there is no per-token
+charge, and every result is reported with its tokens and time.
+
+%==============================================================================
+\section{Threats to validity, and what you will not measure}\label{sec:threats}
+\begin{guide}
+Written specifically, not generically. \emph{Our sample may not generalise} is
+a sentence, not a threat. Name the three most plausible ways this project
+produces a result that looks right and is not — contamination, a metric that
+does not measure what you claim it does, a baseline you tuned less carefully
+than your own system.
+
+Then, in two or three sentences, say what this project leaves out and why that
+is acceptable here. Both halves of this section are required in the final
+report; starting them now is easier than starting them when you write the
+final report.
+\end{guide}
+
+\textbf{Contamination.} HumanEval, MBPP, or their
+reference solutions may have been in Qwen3's training data, so the thinking costs measured here may
+understate the cost on new problems, and memorization may skew toward C0 or Oracle translations
+
+\textbf{Limited test suites.} MBPP only has three tests per task, so buggy solutions could still pass in the right scenarios. RightTyper's annotations are derived from the tests, so typing is defined by what is tested and not what is always correct.
+
+\textbf{Pipeline Differences.} Only the LLM translator sees the signature of the target test as part of the prompt. The transpiler must pick its own types from the Python source. This is addressed by a purpose-built function wrapper, but may leave gaps in typing that show up as failures. Additionally, the thinking and non-thinking Qwen3 settings recommend different temperature and top-p values.
+
+\textbf{What is not measured.} The study uses one model, one transpiler, and one hardware configuration. It tests single-function problems, using single-shot pipelines rather than agents. It does not measure how fast the generated code runs, or what a paid model would charge. This is justified due to a team of one researcher in a single semester.
+
+%==============================================================================
+\section{Timeline and contributions}
+\begin{guide}
+Three or four bullets on what will exist at the end of the semester that does
+not exist now — a dataset, a harness, a benchmark, a measurement, a running
+system — and which of those you intend to make public.
+\end{guide}
+
+By the end of the semester the following will exist:
+\begin{itemize}
+  \item \textbf{A stage-by-stage cost record} of generating correct C++
+    directly and through a Python detour.
+    \subitem Input, reasoning, and output tokens, and wall-clock time (with and without thinking)
+  \item \textbf{Transpiler comparison} for if a transpiler can replace
+    the LLM's translation step.
+    \subitem Cost calculated per correct solution.
+  \item \textbf{A comparison of spending tokens on reasoning} against spending
+    them on few-shot examples, for C++ generation and translation.
+  \item \textbf{A public harness}
+    \subitem The pipeline code, prompts, sandbox definition, raw responses, reasoning trace, and per-call
+    token and timing log, so that every reported number can be recomputed.
+\end{itemize}
+
+%==============================================================================
+\section*{References}
+\g{Any consistent style. References do not count against the five pages.}
+
+{\small
+\bibliographystyle{unsrtnat}
+\bibliography{references}}
+
+\end{document}

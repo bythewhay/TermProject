@@ -5,11 +5,11 @@ models:
   - qwen2.5-coder-14b
 
 # Condition IDs used for run directories and result files.
-#   C0        direct C++ generation
-#   A / A1 / B          LLM Python -> py2many / Shed Skin (A') / LLM
-#   A_oracle / A1_oracle / B_oracle   reference Python -> same translators
-# A_oracle and A1_oracle involve no LLM and run once, not per model.
-conditions: [C0, A, A1, B, A_oracle, A1_oracle, B_oracle]
+#   C0                  direct C++ generation
+#   A / B               LLM Python -> py2many / LLM
+#   A_oracle / B_oracle reference Python -> same translators
+# A_oracle involves no LLM; it is rerun every run to check that it is deterministic.
+conditions: [C0, A, B, A_oracle, B_oracle]
 
 dataset:
   tasks_file: data/tasks/tasks.jsonl

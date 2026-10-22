@@ -1,0 +1,659 @@
+%==============================================================================
+%  CSCI 680 · AI for Software Engineering · Fall 2026
+%  PROJECT PROPOSAL — written into the course template (csci680-proposal.tex)
+%
+%  Set \guidancetrue below to show the template's grading guidance above each
+%  section alongside the text. The pre-template version of this proposal is
+%  kept in proposal-original.tex.
+%
+%  LIMIT: five pages, excluding references. There is no minimum.
+%==============================================================================
+\documentclass[11pt,letterpaper]{article}
+
+%------------------------------------------------------------------ switches
+\newif\ifguidance   \guidancefalse    % <-- set to \guidancetrue to see the rubric
+\newif\ifproduct    \productfalse     % <-- set to \producttrue for the product track
+
+%------------------------------------------------------------------- packages
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\else
+  \usepackage{fontspec}
+  % Uses Source Serif 4 if the machine has it, and the default serif if not.
+  % Both compile; only the look changes.
+  \IfFontExistsTF{Source Serif 4}{\setmainfont{Source Serif 4}}{}
+\fi
+\usepackage[margin=1in]{geometry}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\usepackage{needspace}
+% Added for this proposal: figure, tables, and citations.
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+%---------------------------------------------------------------- the system
+% One accent, one rule weight — the same system as the syllabus.
+\definecolor{wmgreen}{HTML}{004E38}
+\definecolor{wmink}{HTML}{1A2320}
+\definecolor{wmbody}{HTML}{3D4643}
+\definecolor{wmmuted}{HTML}{7B8582}
+\definecolor{wmrule}{HTML}{DDE1E0}
+
+\color{wmbody}
+\renewcommand{\baselinestretch}{1.08}
+
+\newcommand{\hairline}{\par\vspace{2pt}{\color{wmrule}\hrule height 0.4pt}\par}
+
+% Section heads: a hairline above, the number in muted grey, the title in green.
+\titleformat{\section}
+  {\needspace{3\baselineskip}\normalfont\large\color{wmgreen}}
+  {\color{wmmuted}\thesection\hspace{0.8em}}{0pt}{}
+  [{\vspace{-6pt}}]
+\titlespacing*{\section}{0pt}{18pt plus 4pt minus 2pt}{7pt}
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries\color{wmink}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{12pt plus 2pt}{4pt}
+
+% A small letter-spaced label, the only "display" element in the document.
+\newcommand{\smalllabel}[1]{%
+  {\footnotesize\bfseries\color{wmgreen}\MakeUppercase{#1}}}
+
+\setlist[itemize]{leftmargin=1.2em,itemsep=2pt,topsep=4pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=2pt,topsep=4pt}
+
+% Guidance text. Everything wrapped in \g{...} vanishes when \guidancefalse.
+\newcommand{\g}[1]{\ifguidance{\small\color{wmmuted}\itshape #1\par\vspace{4pt}}\fi}
+% Body captured with +b so the conditional stays balanced: an \ifguidance
+% opened in \begin and closed in \end breaks TeX's conditional scanner.
+\NewDocumentEnvironment{guide}{+b}
+  {\ifguidance{\small\color{wmmuted}\itshape #1\par\vspace{4pt}}\fi}{}
+
+% The product-track alternative to a section: #1 names it, #2 is the guidance.
+% Shown only while the guidance is on, and only to readers who have not already
+% switched to the product track.
+\newcommand{\alt}[2]{%
+  \ifguidance
+    \par\vspace{7pt}{\color{wmrule}\hrule height 0.4pt}\vspace{7pt}
+    \smalllabel{Product or service track — #1}%
+    \par\vspace{4pt}
+    {\small\color{wmmuted}\itshape #2\par}
+    \vspace{6pt}{\color{wmrule}\hrule height 0.4pt}\vspace{8pt}
+  \fi}
+
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{wmrule}\hrule height 0.4pt}}
+\lhead{\footnotesize\color{wmmuted}CSCI 680 · Project Proposal}
+\rhead{\footnotesize\color{wmmuted}Fall 2026}
+\cfoot{\footnotesize\color{wmmuted}\thepage}
+
+%------------------------------------------------------------ proposal macros
+\definecolor{llmfill}{HTML}{DCE8F5}
+\definecolor{detfill}{HTML}{FBE3C8}
+\definecolor{datfill}{HTML}{EEEEEE}
+
+\setlength{\bibsep}{1.5pt}
+% The template supplies the References heading; stop natbib adding a second.
+\renewcommand{\bibsection}{}
+
+% Condition A' (Shed Skin)
+\newcommand{\Ap}{A\ensuremath{'}}
+
+%================================================================== front matter
+\newcommand{\proposaltitle}{\ifguidance Project Proposal\else%
+  Deterministic vs.\ Neural Transpilation:\\[2pt]
+  Rule-Based and LLM-Based Python-to-C++ Translation\fi}
+\newcommand{\team}{\ifguidance Team member one, Team member two, Team member three%
+  \else Nicholas Whay\fi}
+
+\begin{document}
+
+\begin{center}
+  {\footnotesize\bfseries\color{wmmuted}%
+   \MakeUppercase{CSCI 680 · AI for Software Engineering · Fall 2026}}\\[10pt]
+  {\LARGE\color{wmgreen}\proposaltitle}\\[8pt]
+  {\normalsize\color{wmink}\team}\\[3pt]
+  {\footnotesize\color{wmmuted}%
+   \ifproduct Product / service track\else Research track\fi
+   \quad·\quad William \& Mary}
+\end{center}
+\vspace{4pt}
+{\color{wmgreen}\hrule height 0.8pt}
+\vspace{14pt}
+
+\ifguidance
+%------------------------------------------------------------------- the rules
+\begin{center}\begin{minipage}{\textwidth}
+{\color{wmrule}\hrule height 0.4pt}\vspace{8pt}
+\smalllabel{Read this once, then switch the guidance off}\par\vspace{6pt}
+{\small
+\begin{tabular}{@{}p{0.20\textwidth}p{0.76\textwidth}@{}}
+\textbf{Length} & At most five pages excluding references. There is no
+  minimum; a tight three-page proposal beats a padded five.\\[4pt]
+\textbf{Team} & At most three students. A team of one is graded on the same
+  scale as a team of three.\\[4pt]
+\textbf{Topic} & Either propose your own or take one from the list I
+  circulate. The two are worth exactly the same.\\[4pt]
+\textbf{Track} & Most of the projects I propose are research-driven — they ask
+  a question and answer it with evidence. If you are building a product or a
+  service instead, set \texttt{\textbackslash producttrue}: sections 2, 4 and
+  5 change and the rest stay as they are.\\[4pt]
+\textbf{Weight} & 5 of the 40 points the project carries. The proposal is
+  marked on whether the plan is executable and whether the evaluation would
+  actually test the claim — not on ambition.\\
+\end{tabular}}
+\vspace{8pt}{\color{wmrule}\hrule height 0.4pt}
+\end{minipage}\end{center}
+\vspace{14pt}
+
+\g{Write in continuous prose. Do not leave the guidance in, do not answer the
+prompts as a questionnaire, and do not paste this template's wording into your
+own text. Everything in grey italic disappears when you set
+\texttt{\textbackslash guidancefalse}.}
+\fi
+
+%==============================================================================
+\section{Problem and motivation}
+\begin{guide}
+Half a page. What is the problem, and why does it matter to somebody who is not
+you? Be concrete about who is affected and what it costs them today. If the
+honest answer is that the problem is interesting to you and nobody is currently
+suffering from it, write that — it is a legitimate motivation in a research
+seminar and it is more convincing than an industrial story nobody believes.
+Close the section with one sentence naming the gap you intend to fill.
+\end{guide}
+
+Moving a program to another language by hand is slow and error-prone, and two
+kinds of tool automate it. Rule-based transpilers apply hand-written rules that
+map source constructs to target constructs; their output is deterministic and
+auditable, but they accept only a subset of the source language and, for a
+dynamically typed source, need type information the code may not contain. LLMs
+make the opposite trade: they accept almost any input and write idiomatic code,
+but can call APIs that do not exist, drop edge cases, or change behavior in ways
+only tests reveal~\cite{pan2024lost}. A developer choosing between the two has
+little evidence about which fails more often, and how.
+
+Python-to-C++ translation exposes these trade-offs sharply: Python is
+dynamically typed, its integers are unbounded, and its \texttt{//} and
+\texttt{\%} round toward negative infinity. The pair also matters to anyone
+building an LLM pipeline that must produce C++. Given a free choice, LLMs write
+Python for 90--97\% of language-agnostic benchmark
+tasks~\cite{twist2025preferences}, and Python solutions are much shorter than
+C++ ones, so a model may solve a problem more reliably in Python. Generating
+Python and then translating it, with a transpiler at no token cost or with a
+second LLM call, might then yield more correct C++ than asking for C++
+directly, unless the gain is lost in translation: LLMs translate out of Python
+less reliably than into it~\cite{tao2024polyhumaneval}, and transpilers accept
+only part of what an LLM writes.
+
+To our knowledge, no study has compared rule-based and LLM translation from a
+dynamically typed source into a statically typed target with type information
+held equal, or tested whether generating Python and then translating it beats
+generating C++ directly once its cost is counted; this project does both.
+
+%==============================================================================
+\section{Research questions}
+\begin{guide}
+One to three questions, numbered, each phrased so that a result could answer it
+either way. \emph{Does X improve Y under condition Z?} is answerable.
+\emph{Investigating the role of X} is not a question. Under each, add one
+sentence saying what you expect to find, and one saying what result would
+surprise you. Writing the surprise down now is what stops you from finding only
+what you went looking for.
+\end{guide}
+\alt{product definition and scope}{Who the user is — a role, not a market. The
+job the software does for them, and what they do today instead. What is in the
+first version and what is deliberately outside it: a boundary you can defend is
+worth more than an ambitious list. Then one sentence of the form \emph{this
+works if a user can do X in under Y} — that sentence is what section 5 tests.}
+
+% TODO(review): the expected and surprising outcomes below are drafts, written
+% while converting to the template. Confirm or replace them before submitting.
+\begin{enumerate}[label=\textbf{RQ\arabic*.},leftmargin=*,itemsep=5pt]
+  \item \textbf{Correctness.} Given identical type-annotated Python, does a
+    rule-based transpiler (py2many, Shed Skin) produce C++ that passes the
+    tests more often than an LLM translator, on reference and on LLM-generated
+    Python? We expect the LLM translator to win on both, mainly because py2many
+    rejects or mistypes part of its input, with the gap narrowing on the tasks
+    py2many accepts. We would be surprised if py2many matched or beat it over
+    the full task set.
+  \item \textbf{Python as an intermediate.} Does generating Python and then
+    translating it produce more correct C++ than generating C++ directly, and
+    does any gain survive when cost is counted per correct solution? We expect
+    LLM translation of the model's Python to beat direct generation at a higher
+    token cost per correct solution, and the transpiled pipeline not to,
+    because py2many rejects much of what the model writes. We would be
+    surprised if the transpiled pipeline matched direct generation, since it
+    would then be as correct at a fraction of the token cost.
+  \item \textbf{Failure modes.} Do rule-based and LLM translators fail in
+    different ways on the same input, and how often does the LLM translator
+    silently repair buggy Python rather than translate it faithfully? We expect
+    rule-based failures to concentrate in rejected input and type problems, and
+    LLM failures in code that compiles but behaves differently. We would be
+    surprised if both shared one dominant failure category, such as Python's
+    integer and division semantics, which would point to the language gap
+    rather than the translation method as the main source of error.
+\end{enumerate}
+
+%==============================================================================
+\section{Related work}
+\begin{guide}
+Half a page, five to ten references. For each, a clause on what it did and
+where it stops. This is not a literature survey — it is the argument that your
+question is not already answered. If the closest prior work is one of the
+course readings, say so; that is a strength. If you cannot find anything close,
+that usually means you have not looked hard enough, and it is worth another
+hour before you commit to a semester.
+\end{guide}
+
+\textbf{Rule-based versus neural translation.} TransCoder outperformed j2py on
+Java-to-Python and a commercial converter on
+C++-to-Java~\cite{roziere2020transcoder}, and Pan et al.~\cite{pan2024lost}
+found that C2Rust translated 95\% of C programs correctly against GPT-4's 61\%,
+while JavaToCSharp produced no compilable output; every one of these sources is
+statically typed. DuoGlot~\cite{wang2023duoglot}, a Python-to-JavaScript
+transpiler with learned rules, outperformed hand-written transpilers and Codex,
+but between two dynamically typed languages. Mutation-based
+analysis~\cite{guizzo2024mbta} found that TransCoder and j2py each failed to
+preserve the behavior of about 70\% of mutated Java programs. C-to-Rust work
+now uses rule-based output as an LLM's starting
+point~\cite{nitin2025c2saferrust}, and a recent comparison of eleven learning-
+and LLM-based techniques included no rule-based tool~\cite{fan2026extensive}.
+None translates from a dynamically typed source into a statically typed target,
+where a transpiler must recover types the program does not state.
+
+\textbf{Generating through an intermediate language.}
+MultiPL-C2C~\cite{tang2023explain}, the closest setup to this study's oracle
+branch, pairs canonical Python solutions with MultiPL-E tests in 18 targets but
+evaluates only LLMs. XL-CoGen~\cite{moumoula2025xlcogen} falls back to a bridge
+language, chosen by measured transfer, when direct generation fails, and has an
+LLM translate the tested solution; it never uses a transpiler.
+SPEAC~\cite{mora2024speac} and LLMLift~\cite{bhatia2024llmlift} have an LLM
+write a Python-like language that a purpose-built compiler lowers to a niche
+target such as UCLID5. None uses an off-the-shelf transpiler for a
+general-purpose target or compares the pipeline's cost with direct generation.
+Running the same translators on reference and LLM-generated Python also lets
+this study separate generation errors from translation errors, complementing
+mutation-based evaluation of translators~\cite{guizzo2024mbta}.
+
+%==============================================================================
+\section{Approach}\label{sec:approach}
+\begin{guide}
+What you will actually build or run, in enough detail that another team in this
+room could start it on Monday. Name the models, the harness, the datasets, the
+repositories, the tools. Where a step is uncertain, mark it uncertain rather
+than hiding it — I am reading this section for whether you know where the risk
+sits, not for whether you have removed it.
+\end{guide}
+\alt{system design and build plan}{The components and the data that moves
+between them, with the model or models placed in that picture. What already
+exists that you will use, against what you have to write yourself. And the
+failure modes you are designing against: what the software does when the model
+is wrong, which on this track is the interesting engineering.}
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  >={Stealth[length=2mm]},
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
+              inner sep=3pt, minimum height=8mm},
+  tr/.style={draw, rounded corners=2pt, font=\footnotesize, inner sep=2pt,
+             text width=30mm, minimum height=4.6mm},
+  llm/.style={fill=llmfill},
+  det/.style={fill=detfill},
+  dat/.style={fill=datfill},
+  arr/.style={->, semithick},
+]
+  % Task and stage 1
+  \node[box, dat, minimum width=20mm] (task) at (0, 0.6) {Benchmark\\task};
+  \node[box, llm, minimum width=27mm] (gcpp) at (3.4, 2.25) {LLM:\\prompt $\rightarrow$ C++};
+  \node[box, llm, minimum width=27mm] (gpy)  at (3.4, 0.6)  {LLM:\\prompt $\rightarrow$ Python};
+  \node[box, dat, minimum width=27mm] (ref)  at (3.4, -1.5) {Reference Python\\(no LLM)};
+
+  % Input preparation
+  \node[box, det, minimum width=25mm] (prep1) at (6.6, 0.6)  {RightTyper\\+ normalization};
+  \node[box, det, minimum width=25mm] (prep2) at (6.6, -1.5) {RightTyper\\+ normalization};
+
+  % Translators
+  \node[tr, det] (a)   at (10.1, 1.15)  {py2many\hfill\textbf{A}};
+  \node[tr, det] (a1)  at (10.1, 0.6)   {Shed Skin\hfill\textbf{\Ap}};
+  \node[tr, llm] (b)   at (10.1, 0.05)  {LLM translation\hfill\textbf{B}};
+  \node[tr, det] (ao)  at (10.1, -0.95) {py2many\hfill\textbf{A-oracle}};
+  \node[tr, det] (a1o) at (10.1, -1.5)  {Shed Skin\hfill\textbf{\Ap-oracle}};
+  \node[tr, llm] (bo)  at (10.1, -2.05) {LLM\hfill\textbf{B-oracle}};
+
+  % Evaluation
+  \node[box, dat, text width=26mm, minimum height=50mm] (eval) at (13.6, 0.1)
+    {\textbf{Evaluation}\\[3pt]
+     \texttt{g++ -std=c++17}\\
+     C++ unit tests\\
+     ASan + UBSan\\[3pt]
+     static metrics\\
+     token \& time logs};
+
+  % Edges
+  \draw[arr] (task.east) -- ++(0.3,0) |- (gcpp.west);
+  \draw[arr] (task.east) -- (gpy.west);
+  \draw[arr] (task.east) -- ++(0.3,0) |- (ref.west);
+  \draw[arr] (gpy) -- (prep1);
+  \draw[arr] (ref) -- (prep2);
+  \foreach \nd in {a, a1, b} {
+    \draw[arr] (prep1.east) -- ++(0.25,0) |- (\nd.west);
+  }
+  \foreach \nd in {ao, a1o, bo} {
+    \draw[arr] (prep2.east) -- ++(0.25,0) |- (\nd.west);
+  }
+  \foreach \nd in {a, a1, b, ao, a1o, bo} {
+    \draw[arr] (\nd.east) -- (\nd.east -| eval.west);
+  }
+  \draw[arr] (gcpp.east) -- (gcpp.east -| eval.west)
+    node[midway, above, font=\footnotesize] {C++ \textbf{(C0)}};
+\end{tikzpicture}%
+}
+\caption{Experimental conditions. Blue steps call the LLM, orange steps are deterministic tools, and
+  gray boxes are data. Within each branch, every translator receives byte-identical Python. Stage-1
+  Python is also run against the task's Python tests.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Tasks}
+
+Tasks come from the 558 HumanEval~\cite{chen2021codex} and
+MBPP~\cite{austin2021mbpp} problems that MultiPL-E~\cite{cassano2023multiple}
+translates to C++ (161 and 397), each with a fixed-signature prompt, a reference
+Python solution, Python tests, and an assert-based C++ test program. A task is
+kept if a C++ harness exists, its reference solution passes its own tests, and
+its types map unambiguously to C++; the last rule is not final, and tentatively
+excludes the roughly 41 signatures that need \texttt{std::any} or
+\texttt{std::optional}. All of the roughly 500 remaining tasks are used, and
+every exclusion is reported with its reason. HumanEval-X~\cite{zheng2023codegeex}
+solutions serve only to validate the harness.
+
+\subsection{Conditions}
+The seven conditions in Figure~\ref{fig:pipeline} form three branches. In
+\emph{direct generation} (C0) the LLM receives MultiPL-E's C++ prompt and
+writes C++. In the \emph{LLM Python pipeline} it writes Python from the
+typed-Python prompt for the same problem (stage~1), which
+py2many~\cite{py2many} (A), Shed Skin~\cite{dufour2006shedskin} (\Ap), or the
+same LLM (B) then translates to C++. The \emph{oracle pipeline} gives the same
+translators the reference Python, isolating translation from generation. A
+transpiler that rejects its input is scored as an \emph{Unsupported Construct}
+failure.
+
+\subsection{Input preparation}
+py2many needs type hints, which MBPP solutions lack, so every Python input is
+run under RightTyper~\cite{pizzorno2025righttyper} against its task's tests and
+the inferred annotations are written into the source. An AST round trip then
+strips docstrings, comments, and stray top-level statements. The resulting file
+goes to every translator, including the LLM, so none gets type information the
+others lack and the LLM cannot re-solve the task from its description. The LLM
+is asked for C++ that behaves exactly like the Python and is given the
+signature the harness calls. Transpiler output is instead bridged to the
+harness by a fixed per-tool adapter that converts values exactly as C++ would
+and never edits generated code, so an overflow of a tool's chosen type counts
+against the tool.
+
+\subsection{Models, tools, and sandbox}
+The two models differ only in size: Qwen2.5-Coder-7B-Instruct (8-bit) and
+Qwen2.5-Coder-14B-Instruct (4-bit)~\cite{hui2024qwen25coder}, run with
+llama.cpp on one RTX~3080. Open weights allow pinned inference, mid-sized
+models avoid the ceiling effect of frontier models on these benchmarks, and
+neither emits reasoning tokens, so token counts are comparable. All calls are
+zero-shot and greedy with a fixed seed, and the C0 and stage-1 prompts differ
+only in the language. All code runs in a network-isolated Docker sandbox. Each
+C++ output is placed \emph{before} the MultiPL-E harness in one translation
+unit, so the harness's \texttt{\#include} lines cannot rescue it, then compiled
+with \texttt{g++ -std=c++17} under AddressSanitizer and
+UndefinedBehaviorSanitizer~\cite{serebryany2012asan} and run against the C++
+tests with a timeout. Shed Skin output, which needs its own runtime, is built
+as a Python extension module and run against the Python tests. Model files,
+tools, and the sandbox image are pinned; the dataset fetcher, configuration,
+prompt templates, and sandbox definition already exist.
+
+\subsection{Failure coding and pilot}
+Failures are first classified automatically by failing step and compiler
+diagnostic. A stratified sample of the rest is coded against the codebook in
+Table~\ref{tab:taxonomy}, which grows as categories emerge; a second rater
+codes at least 20\% of it, and agreement is reported as Cohen's
+$\kappa$~\cite{cohen1960kappa}. Before the main run, a pilot on a small fixed
+sample checks the harness, adapters, Shed Skin integration, and extraction and
+transpiler support rates; changes are documented and the configuration is then
+frozen.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Initial failure taxonomy (RQ3). Each failure receives exactly one primary code.}
+\label{tab:taxonomy}
+\begin{tabularx}{\textwidth}{@{}XXX@{}}
+\toprule
+Rule-based & Neural & Shared \\
+\midrule
+Type inference collapse            & API hallucination                      & Numeric semantics (\texttt{//}, \texttt{\%}) \\
+Unsupported construct              & Missing \texttt{\#include}             & Integer overflow \\
+Unmapped library equivalent        & Signature/interface mismatch           & Collection and string semantics \\
+Runtime/interface incompatibility  & Semantic drift                         & \\
+                                   & Memory and undefined behavior          & \\
+                                   & Silent repair (unfaithful translation) & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Where the risk sits}
+Three steps are uncertain. Shed Skin depends on its own runtime and a garbage
+collector that conflicts with AddressSanitizer, so it is provisional: it runs
+only on its supported subset and is dropped, with reasons reported, if it does
+not work by the end of the pilot in week~3. py2many's support rate on
+LLM-written Python is unknown; if it is very low, condition A mostly measures
+rejection, and the stage-1 prompt is revisited before the main run. Whether
+both transpilers accept RightTyper's annotation style is also still to be
+confirmed.
+
+%==============================================================================
+\section{Evaluation plan}
+\begin{guide}
+This is the section I read most closely and the one most proposals get wrong.
+Answer all five questions explicitly and in this order.
+\end{guide}
+\ifguidance
+{\small
+\begin{tabular}{@{}p{0.22\textwidth}p{0.71\textwidth}@{}}
+\toprule
+\textbf{On what} & The benchmark, dataset or task set. Where it came from, how
+  many instances, and whether your models could plausibly have seen it in
+  training.\\
+\textbf{Against what} & The baseline. \emph{No baseline} is an acceptable
+  answer only if you argue for it.\\
+\textbf{Measured how} & The metric, defined precisely enough that somebody else
+  could implement it. If it is pass@k, say what $k$ is and why.\\
+\textbf{How many runs} & These systems are stochastic. One run is an anecdote.
+  Say how many, and how you will report the spread.\\
+\textbf{At what cost} & Tokens, dollars, wall-clock. Every result in this
+  course reports cost alongside accuracy.\\
+\bottomrule
+\end{tabular}}
+\fi
+\alt{acceptance criteria and validation}{The acceptance criteria: the specific,
+checkable conditions under which you would call the first version done. The
+validation: who tries it, on what task, and what you record while they do —
+three real users beat a hundred synthetic ones. The cost line still applies:
+what does one use of your system cost to run?}
+
+\textbf{On what.} The roughly 500 curated HumanEval and MBPP tasks of
+Section~\ref{sec:approach}, each run under all seven conditions for both
+models. Both benchmarks date from 2021, and their solutions and C++
+translations are public, so the models have plausibly seen them in training.
+The Qwen2.5-Coder report describes decontamination against them, but leakage
+cannot be ruled out (Section~\ref{sec:threats}).
+
+\textbf{Against what.} For RQ1 the two translator families are each other's
+baseline: A-oracle against B-oracle, on identical and known-correct input, is
+the cleanest comparison, and A against B repeats it on realistic, possibly
+buggy input; \Ap{} is compared with A only on the tasks Shed Skin supports. For
+RQ2 the baseline is direct generation (C0), which uses the same model,
+decoding, and instruction text as stage~1.
+
+\textbf{Measured how.} Table~\ref{tab:metrics} defines the metrics. The primary
+one is pass@1: the share of \emph{all} tasks whose as-generated C++ compiles,
+runs without a sanitizer error or timeout, and passes every test. Code is
+extracted from LLM responses by fixed rules, so a rejected input or an
+extraction failure (e.g., no code fence, or an extra \texttt{main()}) counts
+against its condition. Each condition yields one greedy sample per task, hence
+$k=1$. Because format errors can mask correct logic~\cite{macedo2024format},
+every output is also rescored after a fixed set of semantics-preserving repairs
+applied to every condition alike; the difference is that condition's
+\emph{format gap}. The stage-1 outcome breakdown separates generation errors
+from translation errors and counts the silent repairs RQ3 asks about.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Metrics. Rates are over all tasks, so a failure at any step counts against the condition.
+  ``--'' marks a supplementary metric.}
+\label{tab:metrics}
+\begin{tabularx}{\textwidth}{@{}l c X@{}}
+\toprule
+Metric & RQ & Definition \\
+\midrule
+Compilation rate          & 1, 2 & Share of tasks whose C++ compiles. \\
+pass@1 (primary)          & 1, 2 & Share of tasks whose as-generated C++ passes every test (Track~1). \\
+Post-processed pass@1     & 1, 2 & pass@1 on Track~2; its difference from Track~1 is the
+                                   \emph{format gap}. \\
+Transpiler support rate   & 1, 3 & Share of inputs a transpiler accepts (reference and LLM Python). \\
+Stage-1 outcome breakdown & 2, 3 & Python pass/fail $\times$ C++ pass/fail: \emph{success},
+                                   \emph{translation error}, \emph{generation error}, or
+                                   \emph{repair} (Python fails, C++ passes). \\
+Token cost                & 2    & Tokens of all LLM calls in a condition, in total and per
+                                   correct solution; transpilation costs none. \\
+Wall-clock time           & 2    & Time per stage (generation, annotation, translation,
+                                   compilation, testing) on fixed hardware. \\
+Code quality              & --   & Cyclomatic complexity (lizard) and clang-tidy warnings for the
+                                   target function. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{How many runs.} One greedy run per condition and model, with a fixed
+seed, one request at a time, and the same GPU, model files, and llama.cpp build
+throughout. Greedy decoding removes sampling variance, so the spread reported
+is across tasks: every pass rate carries a 95\% Wilson
+interval~\cite{wilson1927}. Outcomes are paired, so differences are tested with
+McNemar's test~\cite{mcnemar1947}, with odds ratios as effect sizes, and
+Cochran's Q~\cite{cochran1950}, Holm-corrected~\cite{holm1979}, separately for
+each model. GPU inference is not bit-for-bit deterministic even when greedy, so
+a sample of generations is rerun if time permits; if compute allows, sampled
+pass@$k$ is added using the estimator of Chen et al.~\cite{chen2021codex}.
+
+\textbf{At what cost.} Every LLM call logs its prompt and completion tokens; a
+condition's cost is the sum over its calls (one for C0, A, and \Ap; two for B),
+in total and per correct solution. Wall-clock time is logged per stage, because
+transpilation costs no tokens but is not free. Inference is local, so there is
+no per-token charge; the dollar cost is GPU time, which the wall-clock figures
+capture.
+
+%==============================================================================
+\section{Threats to validity, and what you will not measure}\label{sec:threats}
+\begin{guide}
+Written specifically, not generically. \emph{Our sample may not generalise} is
+a sentence, not a threat. Name the three most plausible ways this project
+produces a result that looks right and is not — contamination, a metric that
+does not measure what you claim it does, a baseline you tuned less carefully
+than your own system.
+
+Then, in two or three sentences, say what this project leaves out and why that
+is acceptable here. Both halves of this section are required in the final
+report; starting them now is easier than starting them when you write the
+final report.
+\end{guide}
+
+\textbf{Contamination favors some conditions.} HumanEval, MBPP, and possibly
+their translations are probably in the models' training data. Memorization
+helps most where the model sees the task or a known solution, in C0 and
+B-oracle, so a win for either may reflect recall rather than skill. If time
+permits, recent problems (e.g., from LiveCodeBench~\cite{jain2025livecodebench})
+serve as a check.
+
+\textbf{pass@1 can credit wrong code.} MBPP has three tests per task, so an
+incorrect solution can pass in any condition; EvalPlus~\cite{liu2023evalplus}
+can measure how much this matters. RightTyper's annotations reflect only the
+types those tests exercise, so they may be too narrow and leak a little test
+information to every translator.
+
+\textbf{The translators are not treated identically.} Only the LLM translator
+sees the target signature, while transpiler output passes through adapters
+written for this study; Shed Skin may be tested through its own glue code and
+without sanitizers; MultiPL-E's machine-translated C++ prompts are harder to
+read than the Python ones, a small handicap for C0; stage-1 prompts carry
+Python type annotations, although MultiPL-E found no significant overall effect
+of annotations on Codex~\cite{cassano2023multiple}; and pilot tasks are part of
+the main set. Each asymmetry is reported rather than corrected.
+
+\textbf{What is not measured.} Results cover two quantized models from one
+family, two transpilers, and single-function problems; they say nothing about
+frontier models or multi-file migration. That is acceptable here because the
+question is whether the two approaches differ under controlled conditions,
+which single functions with existing tests isolate, and because the study must
+run on one GPU in eight weeks.
+
+%==============================================================================
+\section{Timeline and contributions}
+\begin{guide}
+Three or four bullets on what will exist at the end of the semester that does
+not exist now — a dataset, a harness, a benchmark, a measurement, a running
+system — and which of those you intend to make public.
+\end{guide}
+
+\noindent
+{\small
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+Weeks & Milestone \\
+\midrule
+1    & Task curation; sandbox image with compilers, sanitizers, and tools; evaluation harness. \\
+2--3 & Annotation, transpiler integration, adapters, and prompts; pilot run; Shed Skin keep-or-drop
+       decision at the end of week~3. \\
+4--5 & Main run of all conditions for both models. \\
+6--7 & Statistical analysis, failure coding, and inter-rater agreement. \\
+8    & Final report; buffer for overruns. \\
+\bottomrule
+\end{tabularx}}
+
+\medskip
+\noindent
+By the end of the semester the following will exist:
+\begin{itemize}
+  \item \textbf{A measurement}, to our knowledge the first, of rule-based
+    against LLM translation from a dynamically typed into a statically typed
+    language, with type information held equal.
+  \item \textbf{An evaluation of generate-then-transpile} against direct
+    generation, priced in tokens and wall-clock time per correct solution.
+  \item \textbf{A failure taxonomy and codebook} contrasting the two
+    approaches, with generation and translation errors separated and silent
+    repairs counted.
+  \item \textbf{A public harness and dataset}: the pipeline code, prompts,
+    sandbox definition, codebook, and every raw model response and result, so
+    that each reported number can be recomputed without regenerating anything.
+\end{itemize}
+A larger model on the university cluster is an optional extension.
+
+%==============================================================================
+\section*{References}
+\g{Any consistent style. References do not count against the five pages.}
+
+{\small
+\bibliographystyle{unsrtnat}
+\bibliography{references}}
+
+\end{document}

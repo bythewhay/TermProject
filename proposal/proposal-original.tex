@@ -1,0 +1,416 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage[compact]{titlesec}
+\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{llmfill}{HTML}{DCE8F5}
+\definecolor{detfill}{HTML}{FBE3C8}
+\definecolor{datfill}{HTML}{EEEEEE}
+
+\setlist{nosep,leftmargin=*}
+\setlength{\bibsep}{1.5pt}
+
+% Condition A' (Shed Skin)
+\newcommand{\Ap}{A\ensuremath{'}}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Deterministic vs.\ Neural Transpilation:\\[2pt]
+   An Empirical Comparison of Rule-Based and LLM-Based\\[2pt]
+   Python-to-C++ Translation\par}
+  \vspace{8pt}
+  {\large Term Project Proposal\par}
+  \vspace{6pt}
+  Nicholas Whay\\
+  CSCI680: AI for Software Engineering \quad$\cdot$\quad Instructor: Prof.\ Antonio Mastropaolo
+  \quad$\cdot$\quad October 2026
+\end{center}
+
+\begin{abstract}
+\noindent
+Rule-based transpilers and large language models (LLMs) both translate code between languages, but
+they make opposite trade-offs between coverage and guaranteed behavior. To our knowledge, no prior
+comparison of the two has translated a dynamically typed program into a statically typed language,
+where a transpiler must recover types the source does not state. This project makes that comparison
+for Python-to-C++ translation on about 500 HumanEval and MBPP tasks with MultiPL-E's C++ tests,
+pitting py2many and Shed Skin against two open-weight Qwen2.5-Coder models (7B, 14B) on both
+reference Python and LLM-generated Python, with the same inferred type annotations given to every
+translator. It also tests whether generating Python first and then translating it, with a transpiler
+or a second LLM call, yields more correct C++ than generating C++ directly, measures each pipeline's
+token cost per correct solution, and builds a taxonomy of the failures characteristic of each
+approach.
+\end{abstract}
+
+\section{Introduction}
+
+Migrating a program to another language by hand is expensive and error-prone. Rule-based transpilers
+automate it with hand-written rules that map source constructs to target constructs. Their output is
+deterministic and auditable, but they accept only a subset of the source language and, for a
+dynamically typed source, need type information the code may not contain. LLMs make the opposite
+trade: they accept almost any input and write idiomatic code, but they can call APIs that do not
+exist, drop edge cases, or change behavior in ways that only tests reveal~\cite{pan2024lost}.
+
+Python-to-C++ translation exposes these trade-offs sharply. Python is dynamically typed, its
+integers are unbounded, and its \texttt{//} and \texttt{\%} round toward negative infinity; none of
+this carries over to C++ for free. The size gap between the languages raises a second question.
+Python solutions are much shorter than C++ ones, and Python is heavily represented in LLM training
+data; given a free choice, LLMs write Python for 90--97\% of language-agnostic benchmark
+tasks~\cite{twist2025preferences}. A model may therefore solve a problem more reliably in Python. If
+so, generating Python and then translating it, with a transpiler at no token cost or with a second
+LLM call, might yield more correct C++ than asking for C++ directly. There is reason for doubt: LLMs
+translate out of Python less reliably than into it~\cite{tao2024polyhumaneval}, and transpilers
+accept only part of what an LLM may write. Whether the gain survives translation, and at what cost,
+is an empirical question.
+
+This project answers these questions with a controlled experiment in which every translator receives
+identical type-annotated Python and every output is judged by the same compiler and tests. Its
+contributions are (1)~to our knowledge, the first comparison of rule-based and LLM translation from a
+dynamically typed source into a statically typed target, with type information held equal across
+translators; (2)~an evaluation of generate-then-transpile, in which an LLM writes Python and an
+off-the-shelf transpiler produces the C++, against both direct C++ generation and LLM translation,
+including the cost per correct solution; (3)~a decomposition of pipeline failures into generation
+and translation errors, which also measures how often an LLM translator silently repairs buggy
+input; and (4)~a failure taxonomy contrasting the two approaches. The pipeline and all raw outputs
+are released so that every reported number can be recomputed.
+
+\section{Research Questions}
+
+\begin{itemize}
+  \item \textbf{RQ1 (Correctness).} How does rule-based translation (py2many, Shed Skin) compare with
+        LLM translation in compilation rate and pass@1, on both reference and LLM-generated Python?
+  \item \textbf{RQ2 (Intermediate representation).} Does generating Python and then translating it
+        produce more correct C++ than generating C++ directly?
+  \item \textbf{RQ3 (Cost).} What do the two-stage pipelines cost in tokens and wall-clock time,
+        compared with direct generation, in total and per correct solution?
+  \item \textbf{RQ4 (Failure modes).} Which failures are characteristic of rule-based translation,
+        and which of neural translation?
+\end{itemize}
+
+\section{Related Work}
+
+\textbf{Benchmarks.} HumanEval~\cite{chen2021codex} and MBPP~\cite{austin2021mbpp} pair short Python
+problems with unit tests. MultiPL-E~\cite{cassano2023multiple} translates their prompts and tests into
+more than a dozen languages, including C++, and HumanEval-X~\cite{zheng2023codegeex} adds
+hand-written C++ solutions. MultiPL-C2C~\cite{tang2023explain} reuses MultiPL-E for translation,
+pairing each canonical Python solution with tests in 18 target languages; it is the closest existing
+setup to this study's oracle branch, but it evaluates only LLMs. EvalPlus~\cite{liu2023evalplus}
+showed that the original tests let many incorrect solutions pass.
+
+\textbf{Neural code translation.} TransCoder~\cite{roziere2020transcoder} translated among C++, Java,
+and Python without parallel data; later work added generated unit tests~\cite{roziere2022transcoderst}
+and compiler intermediate representations~\cite{szafraniec2023compiler}. For LLMs, studies have
+catalogued the bugs introduced during translation~\cite{pan2024lost}, shown that output-format
+problems~\cite{macedo2024format} and misconfigured evaluation pipelines~\cite{rabbi2026false} alone
+distort evaluation, and improved translation with generated tests~\cite{yang2024unitrans},
+self-generated explanations~\cite{tang2023explain}, or chains of intermediate
+languages~\cite{macedo2025intertrans}. A recent comparison of eleven learning- and LLM-based
+techniques found static semantic errors to be the most common failure, but evaluated no rule-based
+tool~\cite{fan2026extensive}.
+
+\textbf{Rule-based transpilers.} py2many~\cite{py2many} translates type-annotated Python into C++,
+Rust, Go, and other languages. Shed Skin~\cite{dufour2006shedskin} compiles an implicitly statically
+typed Python subset to C++ using whole-program type inference.
+RightTyper~\cite{pizzorno2025righttyper} can supply the types both need by observing them at run
+time. To our knowledge, neither transpiler has been evaluated against neural translation.
+
+\textbf{Rule-based versus neural translation.} Several studies compare the two approaches. TransCoder
+outperformed j2py on Java-to-Python and a commercial converter on
+C++-to-Java~\cite{roziere2020transcoder}. Pan et al.~\cite{pan2024lost} compared GPT-4 with C2Rust,
+CxGo, and JavaToCSharp: C2Rust translated 95\% of C programs correctly against GPT-4's 61\%, while
+JavaToCSharp produced no compilable output. DuoGlot~\cite{wang2023duoglot}, a Python-to-JavaScript
+transpiler with learned rules, outperformed both hand-written transpilers and Codex. Mutation-based
+translation analysis~\cite{guizzo2024mbta} found that TransCoder and j2py each failed to preserve the
+behavior of about 70\% of mutated Java programs. C-to-Rust work increasingly combines the two, using
+a rule-based translation as the starting point for an LLM~\cite{nitin2025c2saferrust}. None of these
+comparisons translates from a dynamically typed source into a statically typed target, where a
+transpiler must recover types that the program does not state.
+
+\textbf{Intermediate languages.} Intermediate languages have mostly been studied for translating
+existing code: chains of programming languages~\cite{macedo2025intertrans,tao2024polyhumaneval},
+natural-language explanations~\cite{tang2023explain}, and natural-language specifications, which
+alone did not improve translation~\cite{saha2024spec}. For generating code from a problem
+description, XL-CoGen~\cite{moumoula2025xlcogen} generates and tests a solution in a bridge language
+when direct generation fails, then has an LLM translate it into the target; it chooses bridges by
+measured transfer rather than defaulting to Python. SPEAC~\cite{mora2024speac} and
+LLMLift~\cite{bhatia2024llmlift} instead have an LLM write in a Python-like intermediate language
+that a purpose-built deterministic compiler lowers to a niche target, such as the UCLID5 modeling
+language or domain-specific languages. MultiPL-T~\cite{cassano2024multiplt} translates Python into
+low-resource languages, but to create training data rather than at inference time.
+
+\textbf{Cost.} Some LLM translation work reports token counts, for example per test case for
+C-to-Rust~\cite{zhou2025sactor} and for repository-level HPC translation~\cite{davis2025parevalrepo},
+but none that we know of compares the cost of generate-then-translate pipelines with direct
+generation.
+
+This study differs from prior work in three ways. First, it compares rule-based and LLM translators
+from a dynamically typed source into a statically typed target, giving every translator the same
+inferred type annotations. Second, it evaluates generate-then-transpile (problem $\rightarrow$ Python
+$\rightarrow$ C++) for a general-purpose target with off-the-shelf transpilers, rather than with LLM
+translation~\cite{moumoula2025xlcogen} or a compiler built for the
+target~\cite{mora2024speac,bhatia2024llmlift}, and measures its cost per correct solution against
+direct generation. Third, by running the same translators on reference and LLM-generated Python and
+testing both, it separates generation errors from translation errors and counts how often a
+translator silently repairs buggy input, which complements mutation-based evaluation of
+translators~\cite{guizzo2024mbta}.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  >={Stealth[length=2mm]},
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
+              inner sep=3pt, minimum height=8mm},
+  tr/.style={draw, rounded corners=2pt, font=\footnotesize, inner sep=2pt,
+             text width=30mm, minimum height=4.6mm},
+  llm/.style={fill=llmfill},
+  det/.style={fill=detfill},
+  dat/.style={fill=datfill},
+  arr/.style={->, semithick},
+]
+  % Task and stage 1
+  \node[box, dat, minimum width=20mm] (task) at (0, 0.6) {Benchmark\\task};
+  \node[box, llm, minimum width=27mm] (gcpp) at (3.4, 2.25) {LLM:\\prompt $\rightarrow$ C++};
+  \node[box, llm, minimum width=27mm] (gpy)  at (3.4, 0.6)  {LLM:\\prompt $\rightarrow$ Python};
+  \node[box, dat, minimum width=27mm] (ref)  at (3.4, -1.5) {Reference Python\\(no LLM)};
+
+  % Input preparation
+  \node[box, det, minimum width=25mm] (prep1) at (6.6, 0.6)  {RightTyper\\+ normalization};
+  \node[box, det, minimum width=25mm] (prep2) at (6.6, -1.5) {RightTyper\\+ normalization};
+
+  % Translators
+  \node[tr, det] (a)   at (10.1, 1.15)  {py2many\hfill\textbf{A}};
+  \node[tr, det] (a1)  at (10.1, 0.6)   {Shed Skin\hfill\textbf{\Ap}};
+  \node[tr, llm] (b)   at (10.1, 0.05)  {LLM translation\hfill\textbf{B}};
+  \node[tr, det] (ao)  at (10.1, -0.95) {py2many\hfill\textbf{A-oracle}};
+  \node[tr, det] (a1o) at (10.1, -1.5)  {Shed Skin\hfill\textbf{\Ap-oracle}};
+  \node[tr, llm] (bo)  at (10.1, -2.05) {LLM\hfill\textbf{B-oracle}};
+
+  % Evaluation
+  \node[box, dat, text width=26mm, minimum height=50mm] (eval) at (13.6, 0.1)
+    {\textbf{Evaluation}\\[3pt]
+     \texttt{g++ -std=c++17}\\
+     C++ unit tests\\
+     ASan + UBSan\\[3pt]
+     static metrics\\
+     token \& time logs};
+
+  % Edges
+  \draw[arr] (task.east) -- ++(0.3,0) |- (gcpp.west);
+  \draw[arr] (task.east) -- (gpy.west);
+  \draw[arr] (task.east) -- ++(0.3,0) |- (ref.west);
+  \draw[arr] (gpy) -- (prep1);
+  \draw[arr] (ref) -- (prep2);
+  \foreach \nd in {a, a1, b} {
+    \draw[arr] (prep1.east) -- ++(0.25,0) |- (\nd.west);
+  }
+  \foreach \nd in {ao, a1o, bo} {
+    \draw[arr] (prep2.east) -- ++(0.25,0) |- (\nd.west);
+  }
+  \foreach \nd in {a, a1, b, ao, a1o, bo} {
+    \draw[arr] (\nd.east) -- (\nd.east -| eval.west);
+  }
+  \draw[arr] (gcpp.east) -- (gcpp.east -| eval.west)
+    node[midway, above, font=\footnotesize] {C++ \textbf{(C0)}};
+\end{tikzpicture}%
+}
+\caption{Experimental conditions. Blue steps call the LLM, orange steps are deterministic tools, and
+  gray boxes are data. Within each branch, every translator receives byte-identical Python. Stage-1
+  Python is also run against the task's Python tests.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Study Design}
+
+\subsection{Tasks}
+
+Tasks come from the 558 HumanEval and MBPP problems that MultiPL-E translates to C++ (161 and 397).
+Each has a prompt with a fixed function signature, a reference Python solution, Python tests, and an
+assert-based C++ test program. A task is kept if (a)~a C++ harness exists, (b)~the reference solution
+passes its own tests, and (c)~its types map unambiguously to C++ (tentatively excluding the roughly
+41 signatures that need \texttt{std::any} or \texttt{std::optional}). All of the roughly 500
+remaining tasks are used, and every exclusion is reported with its reason. HumanEval-X solutions,
+adapted to MultiPL-E signatures, serve only to validate the harness. All sources are pinned.
+
+\subsection{Conditions}
+
+The seven conditions in Figure~\ref{fig:pipeline} form three branches:
+\begin{itemize}
+  \item \textbf{Direct generation (C0):} the LLM receives MultiPL-E's C++ prompt and writes C++.
+  \item \textbf{LLM Python pipeline (A, \Ap, B):} the LLM receives the typed-Python prompt for the same
+        problem and writes Python (stage~1), which py2many (A), Shed Skin (\Ap), or the same LLM with
+        a translation prompt (B) then translates to C++.
+  \item \textbf{Oracle pipeline (A-, \Ap-, B-oracle):} the same translators receive the reference
+        Python instead, isolating translation quality from generation quality.
+\end{itemize}
+Within a branch, differences come only from the translation step. The cleanest RQ1 comparison is
+A-oracle vs.\ B-oracle; A vs.\ B repeats it on realistic, possibly buggy input. RQ2 compares A and B
+with C0. A transpiler that rejects its input is scored as an \emph{Unsupported Construct} failure.
+Shed Skin is provisional: it runs only on its supported subset and is dropped, with reasons reported,
+if its integration does not work by the end of the pilot.
+
+\subsection{Input Preparation}
+
+py2many needs type hints, which MBPP solutions lack. Every Python input is therefore run under
+RightTyper against its task's Python tests, and the inferred annotations are written into the source.
+An AST round trip then strips docstrings, comments, and top-level statements other than imports,
+definitions, and constants. The resulting file goes to every translator, including the LLM, so no
+translator gets type information the others lack, and the LLM cannot re-solve the task from its
+description. The LLM's prompt asks for C++ that behaves exactly like the Python and gives the
+signature the harness calls. Transpiler output is instead bridged to the harness by a fixed per-tool
+adapter (e.g., from \texttt{std::vector<long>} to py2many's \texttt{std::vector<int>\&}) that
+converts values exactly as C++ would and never edits generated code, so an overflow of a tool's
+chosen type counts against the tool.
+
+\subsection{Models and Tools}
+
+The two models differ only in size: Qwen2.5-Coder-7B-Instruct (8-bit) and
+Qwen2.5-Coder-14B-Instruct (4-bit)~\cite{hui2024qwen25coder}, run locally with llama.cpp on one
+RTX~3080. Open weights allow pinned, reproducible inference; mid-sized models avoid the ceiling
+effect of frontier models on these benchmarks; and neither emits reasoning tokens, so token counts
+are comparable. All calls are zero-shot with greedy decoding and a fixed seed, and the C0 and
+stage-1 prompts are identical apart from the language. py2many is the primary transpiler and Shed
+Skin a sanity check. All model files, tools, and the sandbox image are pinned.
+
+\subsection{Evaluation}
+
+All untrusted code runs in a network-isolated Docker sandbox. Each C++ output is placed
+\emph{before} the MultiPL-E harness in one translation unit, so the harness's \texttt{\#include}
+lines cannot rescue it, then compiled with \texttt{g++ -std=c++17} under AddressSanitizer and
+UndefinedBehaviorSanitizer~\cite{serebryany2012asan} and run against the C++ tests with a timeout.
+Shed Skin output, which needs its own runtime library, is by default built as a Python extension
+module and run against the equivalent Python tests.
+
+Code is extracted from LLM responses with fixed rules (e.g., a missing code fence or an extra
+\texttt{main()} is a failure). Because format errors can mask correct logic~\cite{macedo2024format},
+every output is scored twice: \emph{Track~1} (primary) as generated, and \emph{Track~2} after a fixed
+set of semantics-preserving repairs (e.g., removing \texttt{main()}, adding headers) applied to every
+condition alike. The gap between them is what each condition loses to format alone.
+Table~\ref{tab:metrics} lists the metrics.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Metrics. Rates are over all tasks, so a failure at any step counts against the condition.
+  ``--'' marks a supplementary metric.}
+\label{tab:metrics}
+\begin{tabularx}{\textwidth}{@{}l c X@{}}
+\toprule
+Metric & RQ & Definition \\
+\midrule
+Compilation rate          & 1, 2 & Share of tasks whose C++ compiles. \\
+pass@1 (primary)          & 1, 2 & Share of tasks whose as-generated C++ passes every test (Track~1). \\
+Post-processed pass@1     & 1, 2 & pass@1 on Track~2; its difference from Track~1 is the
+                                   \emph{format gap}. \\
+Transpiler support rate   & 1, 4 & Share of inputs a transpiler accepts (reference and LLM Python). \\
+Stage-1 outcome breakdown & 2, 4 & Python pass/fail $\times$ C++ pass/fail: \emph{success},
+                                   \emph{translation error}, \emph{generation error}, or
+                                   \emph{repair} (Python fails, C++ passes). \\
+Token cost                & 3    & Tokens of all LLM calls in a condition, in total and per
+                                   correct solution; transpilation costs none. \\
+Wall-clock time           & 3    & Time per stage (generation, annotation, translation,
+                                   compilation, testing) on fixed hardware. \\
+Code quality              & --   & Cyclomatic complexity (lizard) and clang-tidy warnings for the
+                                   target function. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Statistical Analysis}
+
+Outcomes are paired and binary, since all conditions run on the same tasks. Pairwise differences are
+tested with McNemar's test~\cite{mcnemar1947}, with odds ratios as effect sizes, and an omnibus
+comparison uses Cochran's Q~\cite{cochran1950}, with Holm correction~\cite{holm1979}. Pass rates
+carry 95\% Wilson intervals~\cite{wilson1927}. Each model is analyzed separately, and \Ap{} is
+compared with A only on tasks Shed Skin supports. If compute allows, pass@$k$ is added using the
+estimator of Chen et al.~\cite{chen2021codex}.
+
+\subsection{Failure Taxonomy and Pilot}
+
+Failures are first classified automatically by failing step and compiler diagnostic. A stratified
+sample of the rest is coded manually against the codebook in Table~\ref{tab:taxonomy}, which grows as
+new categories emerge; a second rater codes at least 20\% of it, and agreement is reported as Cohen's
+$\kappa$~\cite{cohen1960kappa}. Before the main run, a pilot on a small fixed sample checks the
+harness, adapters, Shed Skin integration, and extraction and transpiler support rates. Any resulting
+changes are documented and the configuration is frozen. All raw responses and results are committed,
+so every reported number can be recomputed without regenerating anything.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Initial failure taxonomy (RQ4). Each failure receives exactly one primary code.}
+\label{tab:taxonomy}
+\begin{tabularx}{\textwidth}{@{}XXX@{}}
+\toprule
+Rule-based & Neural & Shared \\
+\midrule
+Type inference collapse            & API hallucination                      & Numeric semantics (\texttt{//}, \texttt{\%}) \\
+Unsupported construct              & Missing \texttt{\#include}             & Integer overflow \\
+Unmapped library equivalent        & Signature/interface mismatch           & Collection and string semantics \\
+Runtime/interface incompatibility  & Semantic drift                         & \\
+                                   & Memory and undefined behavior          & \\
+                                   & Silent repair (unfaithful translation) & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Threats to Validity}
+
+\begin{itemize}
+  \item \textbf{Contamination.} The benchmarks and their translations are probably in the models'
+        training data, which may favor C0 and B-oracle. If time permits, recent problems (e.g., from
+        LiveCodeBench~\cite{jain2025livecodebench}) serve as a check.
+  \item \textbf{Test adequacy.} MBPP has three tests per task, so incorrect solutions can pass;
+        EvalPlus~\cite{liu2023evalplus} can measure how much this matters.
+  \item \textbf{Test-derived types.} RightTyper's annotations reflect only the types the tests
+        exercise and leak type information from them, equally for every translator.
+  \item \textbf{Asymmetries.} Only the LLM translator sees the target signature; Shed Skin may be
+        tested without sanitizers; and MultiPL-E's machine-translated C++ prompts are harder to read
+        than the Python ones. Stage-1 prompts also carry Python type annotations, although MultiPL-E
+        found no significant overall effect of annotations on Codex's pass@1~\cite{cassano2023multiple}.
+        Each is reported rather than corrected.
+  \item \textbf{Scope.} Results cover two quantized models from one family, two transpilers, and
+        single-function problems, not multi-file migration. GPU inference is not bit-for-bit
+        deterministic, so regenerated outputs may differ slightly from the committed ones.
+\end{itemize}
+
+\section{Timeline and Deliverables}
+
+\noindent
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+Weeks & Milestone \\
+\midrule
+1    & Task curation; sandbox image with compilers, sanitizers, and tools; evaluation harness. \\
+2--3 & Annotation, transpiler integration, adapters, and prompts; pilot run; Shed Skin keep-or-drop
+       decision at the end of week~3. \\
+4--5 & Main run of all conditions for both models. \\
+6--7 & Statistical analysis, failure coding, and inter-rater agreement. \\
+8    & Final report; buffer for overruns. \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\noindent
+The pinned dataset fetcher, experiment configuration, prompt templates, and sandbox image definition
+are already in place. Deliverables are the final report, the pipeline code with all run outputs, and
+the result tables and figures. Optional extensions are a larger model on the university cluster,
+pass@$k$ sampling, the contamination and test-adequacy checks, and a reproducibility rerun.
+
+\small
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}

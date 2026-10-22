@@ -1,0 +1,266 @@
+%==============================================================================
+%  CSCI 680 · AI for Software Engineering · Fall 2026
+%  PROJECT PROPOSAL — LaTeX template
+%
+%  HOW TO USE THIS FILE
+%  --------------------
+%  1. Compile it once, unchanged, to check your toolchain works.
+%  2. Read the guidance pages it produces. They tell you what each section
+%     has to contain and how it is marked.
+%  3. Set  \showguidance{false}  below. The guidance disappears and you are
+%     left with the section skeleton. Write your proposal into it.
+%  4. If your project builds a product or a service rather than answering a
+%     research question, set  \producttrack{true}  as well. Three sections
+%     change; the rest do not.
+%
+%  Compiles with pdflatex, xelatex or lualatex. XeLaTeX/LuaLaTeX will pick up
+%  Source Serif 4 if you have it and fall back silently if you do not.
+%
+%  LIMIT: five pages, excluding references. There is no minimum.
+%==============================================================================
+\documentclass[11pt,letterpaper]{article}
+
+%------------------------------------------------------------------ switches
+\newif\ifguidance   \guidancetrue     % <-- set to \guidancefalse when writing
+\newif\ifproduct    \productfalse     % <-- set to \producttrue for the product track
+
+%------------------------------------------------------------------- packages
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\else
+  \usepackage{fontspec}
+  % Uses Source Serif 4 if the machine has it, and the default serif if not.
+  % Both compile; only the look changes.
+  \IfFontExistsTF{Source Serif 4}{\setmainfont{Source Serif 4}}{}
+\fi
+\usepackage[margin=1in]{geometry}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\usepackage{needspace}
+\usepackage[hidelinks]{hyperref}
+
+%---------------------------------------------------------------- the system
+% One accent, one rule weight — the same system as the syllabus.
+\definecolor{wmgreen}{HTML}{004E38}
+\definecolor{wmink}{HTML}{1A2320}
+\definecolor{wmbody}{HTML}{3D4643}
+\definecolor{wmmuted}{HTML}{7B8582}
+\definecolor{wmrule}{HTML}{DDE1E0}
+
+\color{wmbody}
+\renewcommand{\baselinestretch}{1.08}
+
+\newcommand{\hairline}{\par\vspace{2pt}{\color{wmrule}\hrule height 0.4pt}\par}
+
+% Section heads: a hairline above, the number in muted grey, the title in green.
+\titleformat{\section}
+  {\needspace{3\baselineskip}\normalfont\large\color{wmgreen}}
+  {\color{wmmuted}\thesection\hspace{0.8em}}{0pt}{}
+  [{\vspace{-6pt}}]
+\titlespacing*{\section}{0pt}{18pt plus 4pt minus 2pt}{7pt}
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries\color{wmink}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{12pt plus 2pt}{4pt}
+
+% A small letter-spaced label, the only "display" element in the document.
+\newcommand{\smalllabel}[1]{%
+  {\footnotesize\bfseries\color{wmgreen}\MakeUppercase{#1}}}
+
+\setlist[itemize]{leftmargin=1.2em,itemsep=2pt,topsep=4pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=2pt,topsep=4pt}
+
+% Guidance text. Everything wrapped in \g{...} vanishes when \guidancefalse.
+\newcommand{\g}[1]{\ifguidance{\small\color{wmmuted}\itshape #1\par\vspace{4pt}}\fi}
+% Body captured with +b so the conditional stays balanced: an \ifguidance
+% opened in \begin and closed in \end breaks TeX's conditional scanner.
+\NewDocumentEnvironment{guide}{+b}
+  {\ifguidance{\small\color{wmmuted}\itshape #1\par\vspace{4pt}}\fi}{}
+
+% The product-track alternative to a section: #1 names it, #2 is the guidance.
+% Shown only while the guidance is on, and only to readers who have not already
+% switched to the product track.
+\newcommand{\alt}[2]{%
+  \ifguidance
+    \par\vspace{7pt}{\color{wmrule}\hrule height 0.4pt}\vspace{7pt}
+    \smalllabel{Product or service track — #1}%
+    \par\vspace{4pt}
+    {\small\color{wmmuted}\itshape #2\par}
+    \vspace{6pt}{\color{wmrule}\hrule height 0.4pt}\vspace{8pt}
+  \fi}
+
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{wmrule}\hrule height 0.4pt}}
+\lhead{\footnotesize\color{wmmuted}CSCI 680 · Project Proposal}
+\rhead{\footnotesize\color{wmmuted}Fall 2026}
+\cfoot{\footnotesize\color{wmmuted}\thepage}
+
+%================================================================== front matter
+\newcommand{\proposaltitle}{\ifguidance Project Proposal\else%
+  YOUR PROJECT TITLE HERE\fi}
+\newcommand{\team}{\ifguidance Team member one, Team member two, Team member three%
+  \else Name One, Name Two, Name Three\fi}
+
+\begin{document}
+
+\begin{center}
+  {\footnotesize\bfseries\color{wmmuted}%
+   \MakeUppercase{CSCI 680 · AI for Software Engineering · Fall 2026}}\\[10pt]
+  {\LARGE\color{wmgreen}\proposaltitle}\\[8pt]
+  {\normalsize\color{wmink}\team}\\[3pt]
+  {\footnotesize\color{wmmuted}%
+   \ifproduct Product / service track\else Research track\fi
+   \quad·\quad William \& Mary}
+\end{center}
+\vspace{4pt}
+{\color{wmgreen}\hrule height 0.8pt}
+\vspace{14pt}
+
+\ifguidance
+%------------------------------------------------------------------- the rules
+\begin{center}\begin{minipage}{\textwidth}
+{\color{wmrule}\hrule height 0.4pt}\vspace{8pt}
+\smalllabel{Read this once, then switch the guidance off}\par\vspace{6pt}
+{\small
+\begin{tabular}{@{}p{0.20\textwidth}p{0.76\textwidth}@{}}
+\textbf{Length} & At most five pages excluding references. There is no
+  minimum; a tight three-page proposal beats a padded five.\\[4pt]
+\textbf{Team} & At most three students. A team of one is graded on the same
+  scale as a team of three.\\[4pt]
+\textbf{Topic} & Either propose your own or take one from the list I
+  circulate. The two are worth exactly the same.\\[4pt]
+\textbf{Track} & Most of the projects I propose are research-driven — they ask
+  a question and answer it with evidence. If you are building a product or a
+  service instead, set \texttt{\textbackslash producttrue}: sections 2, 4 and
+  5 change and the rest stay as they are.\\[4pt]
+\textbf{Weight} & 5 of the 40 points the project carries. The proposal is
+  marked on whether the plan is executable and whether the evaluation would
+  actually test the claim — not on ambition.\\
+\end{tabular}}
+\vspace{8pt}{\color{wmrule}\hrule height 0.4pt}
+\end{minipage}\end{center}
+\vspace{14pt}
+
+\g{Write in continuous prose. Do not leave the guidance in, do not answer the
+prompts as a questionnaire, and do not paste this template's wording into your
+own text. Everything in grey italic disappears when you set
+\texttt{\textbackslash guidancefalse}.}
+\fi
+
+%==============================================================================
+\section{Problem and motivation}
+\begin{guide}
+Half a page. What is the problem, and why does it matter to somebody who is not
+you? Be concrete about who is affected and what it costs them today. If the
+honest answer is that the problem is interesting to you and nobody is currently
+suffering from it, write that — it is a legitimate motivation in a research
+seminar and it is more convincing than an industrial story nobody believes.
+Close the section with one sentence naming the gap you intend to fill.
+\end{guide}
+
+%==============================================================================
+\section{Research questions}
+\begin{guide}
+One to three questions, numbered, each phrased so that a result could answer it
+either way. \emph{Does X improve Y under condition Z?} is answerable.
+\emph{Investigating the role of X} is not a question. Under each, add one
+sentence saying what you expect to find, and one saying what result would
+surprise you. Writing the surprise down now is what stops you from finding only
+what you went looking for.
+\end{guide}
+\alt{product definition and scope}{Who the user is — a role, not a market. The
+job the software does for them, and what they do today instead. What is in the
+first version and what is deliberately outside it: a boundary you can defend is
+worth more than an ambitious list. Then one sentence of the form \emph{this
+works if a user can do X in under Y} — that sentence is what section 5 tests.}
+
+%==============================================================================
+\section{Related work}
+\begin{guide}
+Half a page, five to ten references. For each, a clause on what it did and
+where it stops. This is not a literature survey — it is the argument that your
+question is not already answered. If the closest prior work is one of the
+course readings, say so; that is a strength. If you cannot find anything close,
+that usually means you have not looked hard enough, and it is worth another
+hour before you commit to a semester.
+\end{guide}
+
+%==============================================================================
+\section{Approach}
+\begin{guide}
+What you will actually build or run, in enough detail that another team in this
+room could start it on Monday. Name the models, the harness, the datasets, the
+repositories, the tools. Where a step is uncertain, mark it uncertain rather
+than hiding it — I am reading this section for whether you know where the risk
+sits, not for whether you have removed it.
+\end{guide}
+\alt{system design and build plan}{The components and the data that moves
+between them, with the model or models placed in that picture. What already
+exists that you will use, against what you have to write yourself. And the
+failure modes you are designing against: what the software does when the model
+is wrong, which on this track is the interesting engineering.}
+
+%==============================================================================
+\section{Evaluation plan}
+\begin{guide}
+This is the section I read most closely and the one most proposals get wrong.
+Answer all five questions explicitly and in this order.
+\end{guide}
+\ifguidance
+{\small
+\begin{tabular}{@{}p{0.22\textwidth}p{0.71\textwidth}@{}}
+\toprule
+\textbf{On what} & The benchmark, dataset or task set. Where it came from, how
+  many instances, and whether your models could plausibly have seen it in
+  training.\\
+\textbf{Against what} & The baseline. \emph{No baseline} is an acceptable
+  answer only if you argue for it.\\
+\textbf{Measured how} & The metric, defined precisely enough that somebody else
+  could implement it. If it is pass@k, say what $k$ is and why.\\
+\textbf{How many runs} & These systems are stochastic. One run is an anecdote.
+  Say how many, and how you will report the spread.\\
+\textbf{At what cost} & Tokens, dollars, wall-clock. Every result in this
+  course reports cost alongside accuracy.\\
+\bottomrule
+\end{tabular}}
+\fi
+\alt{acceptance criteria and validation}{The acceptance criteria: the specific,
+checkable conditions under which you would call the first version done. The
+validation: who tries it, on what task, and what you record while they do —
+three real users beat a hundred synthetic ones. The cost line still applies:
+what does one use of your system cost to run?}
+
+%==============================================================================
+\section{Threats to validity, and what you will not measure}
+\begin{guide}
+Written specifically, not generically. \emph{Our sample may not generalise} is
+a sentence, not a threat. Name the three most plausible ways this project
+produces a result that looks right and is not — contamination, a metric that
+does not measure what you claim it does, a baseline you tuned less carefully
+than your own system.
+
+Then, in two or three sentences, say what this project leaves out and why that
+is acceptable here. Both halves of this section are required in the final
+report; starting them now is easier than starting them when you write the
+final report.
+\end{guide}
+
+%==============================================================================
+\section{Timeline and contributions}
+\begin{guide}
+Three or four bullets on what will exist at the end of the semester that does
+not exist now — a dataset, a harness, a benchmark, a measurement, a running
+system — and which of those you intend to make public.
+\end{guide}
+
+%==============================================================================
+\section*{References}
+\g{Any consistent style. References do not count against the five pages.}
+
+\end{document}

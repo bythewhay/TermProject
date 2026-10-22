@@ -1,23 +1,33 @@
-# Technical Design Document: Empirical Evaluation of Deterministic vs. Neural Transpilation (Python to C++)
+# Technical Design Document: The Python Detour — Token and Time Costs of Reaching C++ Through Transpilers and LLMs
 
 **Author:** Nicholas Whay  
 **Target Class:** CSCI680: AI for Software Engineering  
 **Instructor:** Prof. Antonio Mastropaolo  
 **Date:** October 2026  
+**Status:** Matches `proposal/proposal.tex` as of 22 Oct 2026. Where the two disagree, the proposal wins; record the disagreement in Section 13.
 
 ---
 
 ## 1. Executive Summary
-This project investigates the trade-offs between **Symbolic/Rule-Based Transpilation** and **Neural Code Translation (LLMs)** when migrating Python code to C++. The rule-based side uses existing open-source transpilers: **py2many** as the primary tool, with **Shed Skin** as a sanity check on the tasks it supports. The project also tests whether using Python as a concise, human-fluent intermediate representation improves the correctness of generated code compared with generating the more verbose target language directly. It also analyzes net token costs and failure modes.
+Code generation with LLMs is paid for in tokens and time, and reasoning models multiply both. There is evidence that models are cheapest when they write Python, and that coding agents detour through Python on their own before writing other languages. This project measures what a *deliberate* detour costs: an LLM writes Python, and then either a rule-based transpiler (**py2many**, zero tokens) or a second LLM call translates it to C++. These pipelines are compared with generating C++ directly.
+
+The primary measures are **tokens per correct solution** and **seconds per correct solution**, with every LLM call's tokens split into **input, reasoning, and output**. One model, **Qwen3-8B**, runs each pipeline in three configurations: thinking off, thinking off with few-shot examples, and thinking on. The study also tracks two behaviors: whether the model drafts Python inside its reasoning when asked for C++ ("spontaneous Python detours"), and whether an LLM translator silently fixes buggy Python instead of translating it faithfully ("silent repair").
 
 ---
 
 ## 2. Research Questions (RQs)
 
-* **RQ1 (Functional Correctness):** How does deterministic/rule-based Python-to-C++ translation (py2many, Shed Skin) compare to ML-based (LLM) translation in terms of compilation rates and unit test pass rates (`pass@1`), both on known-correct reference Python (oracle input) and on LLM-generated Python?
-* **RQ2 (Intermediate Representation Efficacy):** Does generating code in a concise intermediate language (Python) before translating to C++ improve target functional correctness compared to direct C++ generation?
-* **RQ3 (Token & Computational Cost Efficiency):** What is the net token cost efficiency (input/output tokens) of two-stage Python $\rightarrow$ C++ pipelines versus direct C++ generation?
-* **RQ4 (Failure Mode Taxonomy):** What are the characteristic failure modes of deterministic transpilation versus neural LLM translation (e.g., type inference errors and unsupported constructs vs. API hallucinations)?
+The expected and surprising outcomes are drafts and should be confirmed before the main run. They are written down now so the analysis is not fitted to the results.
+
+* **RQ1 (Language):** Given the same task, does the model spend fewer tokens and less time writing Python than writing C++?
+  * *Expected:* Python is cheaper, mostly in reasoning rather than in shorter final code, and part of the C++ reasoning goes to drafting Python.
+  * *Surprising:* reasoning tokens are the same in both languages and only the output code differs.
+* **RQ2 (Pipelines):** Counting every stage, does routing through Python reach a correct C++ solution for fewer tokens or less time than generating C++ directly?
+  * *Expected:* the transpiled pipeline is cheaper per call but struggles with translation, so its cost per correct solution ends up worse than direct generation. The LLM-translated pipeline costs more, but its accuracy rises because it partly re-solves the task instead of translating it, which shows up as Python drafts and silent repairs of buggy Python.
+  * *Surprising:* the LLM-translated pipeline is cheaper per correct solution than direct generation.
+* **RQ3 (Thinking):** Does thinking mode raise pass@1 enough to justify its cost, compared with spending tokens on few-shot examples instead?
+  * *Expected:* thinking gives the highest pass@1 at several times the cost per correct solution; few-shot lands between thinking and zero-shot at a lower token cost.
+  * *Surprising:* neither thinking nor few-shot examples raises pass@1 at all.
 
 ---
 
@@ -29,263 +39,342 @@ This project investigates the trade-offs between **Symbolic/Rule-Based Transpila
             ┌─────────────────────────────────┬─────────────────────┴─────────────────────┐
             ▼                                 ▼                                           ▼
  [1. Direct Generation]           [2. LLM Python Pipeline]                      [3. Oracle Pipeline]
-     Model: Code LLM                   Model: Code LLM                            Dataset reference
+     Model: Qwen3-8B                   Model: Qwen3-8B                            Dataset reference
       Prompt -> C++                   Prompt -> Python                             Python (no LLM)
             │                                 │                                           │
             │                                 ▼                                           ▼
             │                      [RightTyper Annotation]                     [RightTyper Annotation]
             │                                 │                                           │
-            │                   ┌─────────────┼─────────────┐               ┌─────────────┼─────────────┐
-            │                   ▼             ▼             ▼               ▼             ▼             ▼
-            │                py2many      Shed Skin        LLM           py2many      Shed Skin        LLM
-            │               (Cond. A)    (Cond. A′)     (Cond. B)      (A-oracle)    (A′-oracle)   (B-oracle)
-            │                   │             │             │               │             │             │
-            ▼                   ▼             ▼             ▼               ▼             ▼             ▼
-     {C++ (Cond. 0)}          {C++}         {C++}         {C++}           {C++}         {C++}         {C++}
-            │                   │             │             │               │             │             │
-            └───────────────────┴─────────────┴─────────────┴───────┬───────┴─────────────┴─────────────┘
+            │                          ┌──────┴──────┐                             ┌──────┴──────┐
+            │                          ▼             ▼                             ▼             ▼
+            │                       py2many         LLM                         py2many         LLM
+            │                      (Cond. A)     (Cond. B)                    (A-oracle)    (B-oracle)
+            │                          │             │                             │             │
+            ▼                          ▼             ▼                             ▼             ▼
+     {C++ (Cond. 0)}                 {C++}         {C++}                         {C++}         {C++}
+            │                          │             │                             │             │
+            └──────────────────────────┴─────────────┴──────────────┬──────────────┴─────────────┘
                                                                     ▼
                                                       [Automated Evaluation Engine]
-                                                  1. `g++` / `clang++` Compiler Check
-                                                  2. Functional Unit Tests (with sanitizers)
-                                                  3. Static Complexity & Quality Metrics
-                                                  4. Python Tests on Stage-1 Python (branch 2 only)
+                                                  1. `g++ -std=c++17` compile
+                                                  2. C++ unit tests (ASan + UBSan, timeout)
+                                                  3. Python tests on stage-1 Python (branch 2 only)
+                                                  4. Per-call token and per-stage timing logs
+                                                  5. Python-draft detection on reasoning traces
 ```
 
+Every LLM step (the two generation boxes and both LLM translators) runs in each of the three configurations in Section 4.3. A-oracle uses no LLM at all.
+
 ---
 
-## 4. Methodology & Experimental Conditions
+## 4. Methodology
 
-### 4.1 Test Dataset
-* **Dataset:** All eligible tasks (after the selection criteria below) from the 558 HumanEval and MBPP problems with C++ translations in MultiPL-E (161 HumanEval, 397 MBPP); roughly 500 tasks are expected. No subsampling is applied. The existing C++ prompt and test translations in **MultiPL-E** are used rather than writing C++ tests by hand. MultiPL-E also provides type-annotated Python prompts for both benchmarks.
-* **Requirements:** Each task includes a ground-truth Python implementation (HumanEval's `canonical_solution` field, MBPP's `code` field), Python tests, and an assert-based C++ test program that calls a fixed, pre-specified function signature.
-* **Selection Criteria:** Tasks are included only if (a) a C++ test harness exists in MultiPL-E, (b) the reference Python solution passes its own tests, and (c) the task's input/output types map unambiguously to C++ types (e.g., excluding tasks that return mixed-type values). Excluded tasks and the reasons for excluding them will be reported.
-* **Harness Validation:** **HumanEval-X** provides hand-written C++ reference solutions for HumanEval. It is used *only* to check that the C++ test harness works (a known-good solution must compile and pass), not as an experimental condition. HumanEval-X uses different C++ signatures from MultiPL-E (e.g., `int` / `vector<int>` vs. `long` / `std::vector<long>`), so each solution is adapted to the MultiPL-E signature where this can be done mechanically. HumanEval-X covers HumanEval only. For MBPP tasks, and for any HumanEval task that cannot be adapted, tasks that fail in *every* condition are inspected manually for harness errors.
-* **Contamination:** See Section 7. If time permits, a smaller set of recent problems (e.g., from LiveCodeBench) will be added as a contamination check.
+### 4.1 Tasks
+* **Source:** the 558 HumanEval and MBPP problems that **MultiPL-E** translates to C++ (161 HumanEval, 397 MBPP). Each has a fixed-signature prompt, a reference Python solution (HumanEval `canonical_solution`, MBPP `code`), Python tests, and an assert-based C++ test program. MultiPL-E also provides type-annotated Python prompts. Sources are pinned in `configs/datasets.yaml`.
+* **Selection:** a task is kept if (a) a C++ harness exists, (b) its reference solution passes its own tests, and (c) its types map unambiguously to C++, which excludes roughly 41 signatures that need `std::any` or `std::optional`. Every exclusion is reported with its reason.
+* **Few-shot hold-out:** three kept tasks are set aside as few-shot examples (Section 4.3) and are not evaluated. Roughly 500 tasks remain, and all of them are used.
+* **Harness validation:** HumanEval-X's hand-written C++ solutions, mechanically adapted to MultiPL-E signatures (e.g., `int` → `long`), are used only to check that the harness accepts known-good code. For MBPP, and for HumanEval tasks that cannot be adapted, tasks that fail in every condition are inspected by hand for harness errors.
 
-### 4.2 Translation Conditions
-1. **Condition 0 (Baseline - Direct Generation):** Prompt $\rightarrow$ Direct C++ Code generation via Code LLM.
-2. **Condition A (Deterministic Pipeline):** Prompt $\rightarrow$ Python Code (LLM) $\rightarrow$ **py2many** $\rightarrow$ C++ Code.
-   * **Condition A′ (Sanity Check):** The same Python code $\rightarrow$ **Shed Skin** $\rightarrow$ C++ Code. Runs only on tasks whose Python falls within Shed Skin's supported subset. It is reported separately to show whether Condition A's results reflect rule-based transpilation in general or py2many specifically.
-3. **Condition B (Neural Pipeline):** Prompt $\rightarrow$ Python Code (LLM) $\rightarrow$ LLM Transpilation Prompt $\rightarrow$ C++ Code.
+### 4.2 Conditions
+Five conditions form three branches:
 
-**Oracle Conditions (Branch 3; Translation in Isolation):** A separate run in which the same translators receive the dataset's reference Python solutions instead of LLM output. No LLM is involved in producing the input. This separates translation quality from stage-1 generation quality. Comparing each translator's oracle result with its result on LLM-generated Python (e.g., A-oracle vs. A) also shows how much the source of the Python input affects that translator. The oracle input is identical across translators and across both models, and it covers every task.
-* **A-oracle:** Reference Python $\rightarrow$ py2many $\rightarrow$ C++ Code.
-* **A′-oracle:** Reference Python $\rightarrow$ Shed Skin $\rightarrow$ C++ Code (supported subset only).
-* **B-oracle:** Reference Python $\rightarrow$ LLM Transpilation Prompt (same prompt as Condition B) $\rightarrow$ C++ Code.
+| Condition | Input | Translator | LLM calls |
+| :--- | :--- | :--- | :--- |
+| **C0** (direct generation) | MultiPL-E C++ prompt | none | 1 (generate C++) |
+| **A** | LLM-written Python (stage 1) | py2many | 1 (stage 1) |
+| **B** | LLM-written Python (stage 1) | same LLM | 2 (stage 1 + translation) |
+| **A-oracle** | Reference Python | py2many | 0 |
+| **B-oracle** | Reference Python | same LLM | 1 (translation) |
 
-Condition 0 has no oracle counterpart because it has no Python stage.
+* **Shared input:** within a configuration and run, A and B translate the *same* stage-1 Python, and the oracle conditions translate the same reference Python, so differences within a branch come only from the translation step.
+* **Cost floor:** A-oracle uses no tokens and sets the floor against which LLM translation (B-oracle) is priced.
+* **Rejection:** a transpiler that rejects its input (unsupported construct, crash, timeout, or output without the target function) counts as a failure at the *transpiler rejection* step.
+* **Excluded: Shed Skin.** Shed Skin, the other maintained Python-to-C++ compiler, was considered and excluded. It compiles only an implicitly statically typed subset of Python, and its output depends on its own C++ runtime and the Boehm garbage collector, which conflicts with the sanitizers every other condition is tested under. Evaluating it would have needed a separate harness (a Python extension module tested without sanitizers). The rule-based findings are scoped to py2many.
 
-Conditions A, A′ and B all use the **same** stage-1 Python output for each task, and the oracle conditions all use the same reference Python. Within each group, differences come only from the translation step. When a transpiler rejects input because it falls outside the supported Python subset, the task is recorded as an **Unsupported Construct** failure, not as a crash of the evaluation pipeline.
+### 4.3 Model Configurations
+Every LLM call runs in one of three configurations:
 
-### 4.3 Type Annotation Pre-processing
-py2many relies on Python type hints, and MBPP reference solutions are unannotated. Before translation, **every** Python input is annotated with **RightTyper**: both the reference Python (oracle conditions) and the LLM-generated Python (Conditions A, A′, B). RightTyper is a hybrid tool that observes types at runtime and refines them with static analysis (Python 3.12+).
-* **Procedure:** Each Python solution is run under RightTyper against its task's Python tests, and the inferred argument and return annotations are written into the source. If a stage-1 solution crashes before the function is called, it is passed on without annotations.
-* **Same input for every translator:** The annotated Python is given to *all* translators, including the LLM in Conditions B and B-oracle. No translator receives type information the others lack.
-* **Recorded Data:** Whether annotation succeeded, and any functions left unannotated, are recorded per task.
-* **Limitations:** Inferred types reflect only the values the tests exercise (e.g., `list[int]` where floats would also be valid). Using the tests to infer types leaks a small amount of test information (types, not values) into the pipeline. Both are discussed in Section 7.
+| Configuration | Thinking | Examples | Where the extra tokens go |
+| :--- | :--- | :--- | :--- |
+| **baseline** | off | none (zero-shot) | — |
+| **few-shot** | off | three held-out tasks | input |
+| **thinking** | on | none (zero-shot) | reasoning |
 
-### 4.4 Models & Tools
-* **Models:** Two open-weight models from the same family, so model size is the only variable that changes:
-  * **Qwen2.5-Coder-14B-Instruct**, 4-bit GGUF quantization (Q4_K_M).
-  * **Qwen2.5-Coder-7B-Instruct**, 8-bit GGUF quantization (Q8_0).
-  * **Rationale:** Open weights are chosen for reproducibility: pinned versions and local inference. Mid-sized models also avoid a ceiling effect, because frontier-scale models come close to maxing out HumanEval/MBPP, which would leave little room for differences between conditions. Neither model produces separate reasoning ("thinking") tokens, so token counts are directly comparable across conditions. Within each model, the same model is used for every LLM stage of every condition.
-  * **Inference:** Local inference via llama.cpp (or Ollama) on a single RTX 3080 with 32 GB of system RAM. The 7B model fits entirely in GPU memory; the 14B model may need partial CPU offload. Exact model revisions, quantization files, and inference-engine versions are pinned and reported.
-  * **Token Accounting:** Prompt and completion token counts come from the inference engine's usage statistics (each model's own tokenizer).
-  * **Optional Extension:** If time permits, a larger open-weight model (e.g., a DeepSeek-V4-class model) is run on the university cluster to test whether findings hold at a larger scale.
-* **Deterministic Tools:**
-  * **py2many** (MIT; primary). Its C++ target is described by the project as production-ready. It historically supported C++14, but C++17 or later is required for its advanced features. py2many relies on Python type hints, which are supplied by the pre-processing step in Section 4.3.
-  * **Shed Skin** (GPLv3; sanity check; **provisional**). Uses whole-program type inference on implicitly statically typed Python 3, but supports only a restricted subset: no nested functions or variable arguments, and about 25 standard-library modules.
-    * **Integration challenges:** Shed Skin generates code against its own C++ runtime (its own list and string classes, `None` as a null pointer) rather than standard-library types. It requires the Boehm garbage collector and PCRE2, and the garbage collector is known to conflict with AddressSanitizer. Its type inference is expected to need call sites for the target function, which would mean adding a small driver built from the test inputs (to be confirmed in the pilot).
-    * **Evaluation approach (default):** build the output as a Python extension module and run the task's Python tests against it. This avoids a C++ adapter for Shed Skin's runtime types, but it uses a different harness from the other conditions; the test cases are the same, since MultiPL-E's C++ tests are translations of the Python tests. The alternative, a C++ adapter with the C++ tests, is used only if the pilot shows it is practical.
-    * **Drop criterion:** Shed Skin is removed from the study (Conditions A′ and A′-oracle) if integration is not working by the end of the pilot (Week 3). If dropped, it is reported as a tool that was considered and excluded, with the reasons, and RQ1's rule-based findings are scoped to py2many.
-  * There is no mature, maintained open-source Python-to-Java *source* transpiler. This is why C++ was chosen as the target: it is verbose relative to Python and has existing tools.
-  * **RightTyper** (type annotation; see Section 4.3).
-  * Tool versions will be pinned and reported.
-* **Interface Adapters:** Transpiler output may use different types from the ones the test harness expects (e.g., py2many maps Python `int` to 32-bit `int` and passes containers by reference, `std::vector<int>&`, while MultiPL-E's signatures use 64-bit `long` and `std::vector<long>`). A thin, per-tool wrapper converts the arguments, calls the generated function, and converts the result back. Each adapter is fixed in advance and applied identically to every task, and it never alters the generated function bodies.
-  * **Faithful conversion:** adapters convert values exactly as C++ would and never widen the tool's chosen types. If a test value does not fit a tool's type (e.g., a 64-bit value passed to py2many's 32-bit `int`), the resulting failure is counted against the tool (Integer Overflow, Section 6), not treated as a harness error.
-* **Execution Sandbox:** Isolated Docker containers running GCC/Clang. All conditions are compiled with the same flags under **C++17**, which py2many needs for its advanced features. Using one standard keeps any compiler-version effects equal across conditions. Tests are run with AddressSanitizer and UndefinedBehaviorSanitizer enabled and a per-test timeout.
+* **One configuration per pipeline:** all LLM calls in a pipeline use the same configuration. In B under *thinking*, both stage 1 and the translation think; under *few-shot*, both get examples.
+* **Examples by call type:** C0 calls get C++ solutions, stage-1 calls get Python solutions, and translation calls get Python–C++ pairs. MultiPL-E provides no C++ solutions, so the three C++ examples are written or adapted by hand, kept about as terse as the model's normal output (example style shifts output length), verified against each task's C++ tests, and fixed before the main run.
+* **Parallel prompts:** the C0 and stage-1 prompts are identical apart from the programming language.
+* **Thinking switch:** thinking is turned on or off with Qwen3's chat-template switch (`enable_thinking`), not the `/think` and `/no_think` soft switches, so the switch never appears in the prompt text.
+
+### 4.4 Input Preparation
+* **Annotation:** py2many needs type hints, which MBPP solutions and model-written Python do not always have. **Every** Python input, both stage-1 Python and the reference Python used by the oracle conditions, is run under **RightTyper** against its task's Python tests, and the inferred argument and return annotations are written into the source. RightTyper runs with **call sampling disabled** (`--no-call-sampling`), so the annotations are complete and repeatable; the test suites are small enough that this costs little.
+* **Normalization:** an AST round trip strips docstrings and comments, `if __name__ == "__main__":` blocks, and top-level statements other than imports, definitions, and constant assignments. Every removal is logged. The stage-1 Python pass rate is measured on the raw, un-normalized output.
+* **Same input for every translator:** within a pipeline, the same annotated, normalized file goes to py2many and to the LLM translator, so neither gets type information the other lacks, and the LLM cannot re-solve the task from the problem description.
+* **Failure handling:** if a stage-1 solution crashes before the target function is called, it is passed on without annotations, and this is recorded.
+* **Cost:** RightTyper's run time counts toward the time cost of each Python pipeline.
+* **Limitations:** annotations reflect only the types the tests exercise, and they leak a little test information (types, never values) to every translator equally (Section 9).
+
+### 4.5 Model, Inference & Sampling
+* **Model:** **Qwen3-8B**, quantized to fit one RTX 3080 (quantization level tentative; set in the pilot by the card's memory), served with **llama.cpp**. Qwen3 switches between thinking and non-thinking modes within one set of weights, so the thinking configuration changes only whether the model reasons, not which model runs.
+* **Sampling:** Qwen3's recommended settings for each mode. Greedy decoding is not used: the model card warns that in thinking mode it causes performance degradation and endless repetition.
+
+  | Mode | Temperature | Top-p | Top-k | Min-p |
+  | :--- | :--- | :--- | :--- | :--- |
+  | Thinking | 0.6 | 0.95 | 20 | 0 |
+  | Non-thinking | 0.7 | 0.8 | 20 | 0 |
+
+* **Seeds:** fixed per (task, condition, configuration, run), so a rerun on the same setup should repeat, though GPU inference is not bit-for-bit deterministic.
+* **Generation cap:** 16,384 generated tokens per call (tentative). A call that hits the cap counts as a failure at the *truncation* step and is still charged its tokens; the truncation rate is reported for every condition.
+* **Serving:** calls run one at a time (one llama.cpp slot), with prompt caching off so that prefill time reflects the full input, on a fixed GPU, model file, and llama.cpp build. Conditions are interleaved in random order across the run so that drift in GPU speed cannot line up with any one condition.
+
+### 4.6 Measurement
+* **Input tokens:** the prompt token count reported by the server.
+* **Reasoning tokens:** the `<think>…</think>` span, tokenized with the model's own tokenizer.
+* **Output tokens:** the remaining completion tokens (the visible answer).
+* **LLM time:** prefill and decode time per call, from llama.cpp's per-request timings.
+* **Deterministic stages:** annotation, transpilation, compilation, and testing are timed separately with wall-clock timestamps.
+* **Logs:** every call's prompt, raw response, reasoning trace, token counts, and timings are written to the run directory and committed, so every reported number can be recomputed without regenerating anything.
+
+### 4.7 Tools, Adapters & Sandbox
+* **py2many** (MIT). C++17 or later is required for its advanced features. Its output depends on the header-only library `cppitertools`, installed in the sandbox image.
+* **RightTyper:** see Section 4.4.
+* **Interface adapter:** py2many chooses its own types (e.g., 32-bit `int`, containers by reference such as `std::vector<int>&`), while MultiPL-E's harness calls 64-bit `long` and `std::vector<long>`. A thin wrapper with the harness's exact signature converts the arguments, calls the generated function, and converts the result back.
+  * It never edits generated code; the generated function is renamed with a preprocessor define so the wrapper can take its name.
+  * It is fixed per tool, not per task: a small set of conversion rules, applied recursively, covers MultiPL-E's types (`long`, `double`, `bool`, `std::string`, vectors, tuples, maps).
+  * It converts values exactly as C++ would and never widens a tool's types. A test value that does not fit py2many's 32-bit `int` overflows and counts against py2many.
+  * The LLM translator needs no adapter, because it is given the harness signature (Section 4.8).
+* **Sandbox:** all generated code runs in a network-isolated Docker container (`docker/sandbox/`) with the resource limits in `configs/experiment.yaml`.
   * **Common flags (all conditions):** `g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Wall -Wextra`. Warnings are recorded but never cause a failure.
-  * **Tool-specific additions:** only what a tool's output needs to build, e.g., the include path for py2many's runtime dependency `cppitertools` (a header-only library installed in the sandbox image).
-* **Static Metrics Scope:** Complexity and lint metrics are measured on the **target function only**, located by name in `lizard`'s per-function output, so tool boilerplate does not inflate them. Helper functions written by the model or tool are measured and reported separately.
+  * **Tool-specific additions:** only what a tool's output needs to build, e.g., the `cppitertools` include path.
+  * Each test run has a timeout.
+* **Pinning:** model files, tools, the sandbox image, and the llama.cpp build are pinned. The dataset fetcher, experiment configuration, prompt templates, and sandbox definition already exist.
 
-### 4.5 Sampling & Statistical Analysis
-* **Decoding:** Greedy decoding (temperature 0) for the primary `pass@1` results. If compute allows, $n$ samples per task are drawn at a fixed temperature and `pass@k` is reported using the standard unbiased estimator (Chen et al., 2021).
-* **Reproducibility:** GPU inference is not guaranteed to be bit-for-bit deterministic even at temperature 0. The pipeline addresses this in two ways:
-  * **Committed outputs are the record of the experiment.** Every raw model response, extracted program, and evaluation result is committed, so all reported numbers can be recomputed exactly from the stored outputs without regenerating anything.
-  * **Generation is made as deterministic as practical:** a fixed seed, one request at a time with a fixed batch size, and the same GPU, model files, and inference-engine version for the entire run.
-  * Regenerating the outputs from scratch may produce small differences, and this is stated as a limitation. If time permits, a random sample of generations is rerun and agreement is reported, both as identical outputs and as identical pass/fail results.
-* **Significance Testing:** All conditions run on the same tasks, so outcomes are paired binary results. Pairwise differences between conditions are tested with **McNemar's test**, and an omnibus comparison across all conditions uses **Cochran's Q**, with Holm correction for multiple comparisons. Pass rates are reported with 95% Wilson confidence intervals. Condition A′ is compared against Condition A only on the subset of tasks Shed Skin supports.
-* **Primary Comparisons:**
-  * **RQ1:** A-oracle vs. B-oracle. This is the cleanest comparison of rule-based and neural translation, with input identical and known to be correct. A vs. B gives the same comparison on realistic, LLM-generated input.
-  * **RQ2:** A and B vs. Condition 0, interpreted using the stage-1 outcome breakdown (Section 5).
-  * All analyses are run separately for each model (7B, 14B).
+### 4.8 Prompt Design
+Templates are versioned in `prompts/`. All calls use the model's chat template and one shared system prompt asking for exactly one fenced code block.
+* **C0 and stage 1 are parallel:** identical instruction text apart from the language; inputs are MultiPL-E's C++ and typed-Python prompts for the same problem. MultiPL-E's machine-translated C++ examples are harder to read than the Python originals (e.g., `(std::vector<float>({(float)1.0f, ...}))` vs. `[1.0, ...]`), a small handicap for C0 that is reported, not corrected.
+* **Target signature for the LLM translator:** the translation prompt includes the exact C++ signature the harness calls. It specifies only the interface, not the problem. py2many does not receive it; its type differences are handled by the adapter. This asymmetry is reported (Section 9).
+* **Faithfulness instruction:** the translation prompt asks for C++ that behaves exactly like the Python for every input, not for a correct solution, so any bug fix is a deviation from the instructions (silent repair, Section 6).
+* **Output contract:** every prompt asks for the complete function (signature and body), with no `main()`, tests, or example usage.
 
-### 4.6 Pilot Study
-Before the main run, every condition is run on a small, fixed random sample of tasks to check that the pipeline works. The pilot checks:
-* Every reference solution passes its Python tests (selection criterion b).
-* HumanEval-X solutions pass the C++ harness (harness validation).
-* Interface adapters work for py2many and Shed Skin output.
-* Shed Skin integration: whether a call-site driver is needed, and whether the extension-module evaluation works. If not, Shed Skin is dropped (Section 4.4).
-* Code-extraction failure rate from LLM responses.
-* Transpiler support rate on stage-1 Python (if very low, the stage-1 prompt is revisited).
-
-Acceptance thresholds for these checks are set after reviewing the pilot data and **before** the main run. Any change made because of the pilot (prompts, extraction rules, adapters) is documented, and the main run starts from a frozen configuration. Pilot tasks are part of the full task set, so pilot-driven tuning is reported as a threat to validity.
-
-### 4.7 Prompt Design
-Templates are versioned in `prompts/`. All LLM calls are zero-shot, use the model's own chat template, and share one system prompt asking for exactly one fenced code block. Few-shot examples are avoided because they would add another variable and inflate token counts (RQ3).
-* **Condition 0 and stage 1 are parallel.** The instruction text is identical apart from the language, and the inputs are MultiPL-E's C++ and typed-Python prompts for the same problem. MultiPL-E's machine-translated C++ examples are harder to read than the Python originals (e.g., `(std::vector<float>({(float)1.0f, ...}))` vs. `[1.0, ...]`). This is a small handicap for Condition 0 and is reported, not corrected, to avoid editing benchmark prompts.
-* **Pure translation in Conditions B and B-oracle.** Before translation, the Python is normalized by parsing it into an AST and regenerating the source:
-  * Docstrings and comments are stripped.
-  * `if __name__ == "__main__":` blocks and top-level statements other than imports, function/class definitions, and constant assignments (e.g., stray test calls or prints) are removed.
-  * The same normalized Python is given to **every** translator (py2many, Shed Skin, LLM), so the input stays identical. The LLM translator therefore cannot read the problem description and re-solve the task; its only source for the behavior is the code.
-  * Normalization prepares the input; it does not rescue failures. It is applied in both scoring tracks (Section 4.8), every removal is logged, and the stage-1 Python pass rate is measured on the raw, un-normalized output.
-* **Target signature supplied to the LLM translator.** The translation prompt includes the exact C++ signature the test harness calls (from MultiPL-E). The signature specifies only the interface, not the problem. py2many and Shed Skin do not receive it; their type differences are handled by the fixed interface adapters (Section 4.4). This asymmetry is reported.
-* **Faithfulness instruction.** The translation prompt asks for C++ that behaves exactly like the Python for every input, not for a correct solution. Any bug fix by the translator is therefore a deviation from the instructions, captured as Silent Repair.
-* **Output contract.** Every prompt asks for the complete function (signature and body), with no `main()`, tests, or example usage. Responses that break this contract are handled by the extraction rules (Section 4.8).
-
-### 4.8 Code Extraction, Assembly & Compilation
-**Extraction rules (LLM responses).** These are fixed before the main run. Each failure is recorded with a reason code.
+### 4.9 Extraction, Assembly & Compilation
+**Extraction rules (LLM responses).** Fixed before the main run; each failure is recorded with a reason code.
+0. **Visible answer only:** code is extracted from the text after `</think>`. Code inside the reasoning trace is never used as the answer; it is analyzed only by the Python-draft detector (Section 6).
 1. **No fenced code block:** extraction failure.
-2. **Multiple code blocks:** the block that defines the target function (matched by name) is used. If no block defines it, this is an extraction failure.
-3. **A `main()` function in the output:** failure, recorded as "extra main" (it would conflict with the harness's `main()`).
-4. **Helper functions, structs, and constants:** kept, since they are legitimate parts of a solution.
-5. **Target function inside a class or namespace:** Signature/Interface Mismatch, because the harness calls a free function.
-6. **`using namespace std;`, missing `std::` prefixes, and similar:** left exactly as generated. The code either compiles or it does not.
+2. **Multiple code blocks:** the block that defines the target function (matched by name and language) is used. If none does, extraction failure.
+3. **A `main()` function in the output:** failure ("extra main"; it would conflict with the harness's `main()`).
+4. **Helper functions, structs, and constants:** kept.
+5. **Target function inside a class or namespace:** signature/interface mismatch, because the harness calls a free function.
+6. **`using namespace std;`, missing `std::` prefixes, and similar:** left as generated. The code either compiles or it does not.
 
-**Assembly.** Each C++ output is assembled into one translation unit: the generated code (including any `#include` lines the model or tool produced) **first**, followed by the test harness with its own includes. Because of this order, the harness's includes cannot satisfy the generated code.
+**Assembly.** Each C++ output becomes one translation unit: the generated code (with any `#include` lines the model or tool produced) **first**, then the test harness with its own includes, so the harness's includes cannot rescue the generated code.
 
-**Scoring tracks.** Every output is scored twice:
-* **Track 1, As-Generated (primary):** the extraction rules above are applied literally, and the assembled file is compiled and tested as-is. Any format violation (no fence, extra `main()`, missing include, class/namespace wrapper) is a failure.
-* **Track 2, Post-Processed (secondary):** outputs that failed Track 1 for a *format* reason receive a fixed, ordered set of mechanical repairs, then are recompiled and retested:
+**Scoring.** One track: outputs are compiled and tested exactly as extracted. No format repairs are applied.
 
-| # | Repair | Addresses |
+### 4.10 Pilot
+Before the main run, every condition and configuration runs on a small, fixed random sample of tasks. The pilot settles the values marked tentative and checks the pipeline:
+* Every reference solution passes its Python tests (selection criterion b), and adapted HumanEval-X solutions pass the C++ harness.
+* The py2many adapter works, and RightTyper's annotations are accepted by py2many.
+* Extraction failure rate, and py2many's support rate on stage-1 Python (if very low, the stage-1 prompt is revisited).
+* Throughput (tokens per second), thinking-trace lengths, and truncation rate at the cap; the quantization level that fits the RTX 3080's memory.
+* Run-to-run variation, to confirm that three runs are enough (Section 7).
+* Development traces for the Python-draft detector (Section 6).
+
+Acceptance thresholds are set after reviewing the pilot data and **before** the main run. Every change made because of the pilot is documented, and the main run starts from a frozen configuration. Pilot tasks are part of the full task set, so pilot-driven tuning is reported as a threat to validity.
+
+---
+
+## 5. Metrics
+
+**Cost of a condition on a task:** the sum of its LLM calls' tokens, split into input, reasoning, and output, and the sum of its stages' times. Each pipeline is charged the full cost of its stage 1, even though A and B share the same stage-1 output.
+
+| Metric | RQ | Definition |
 | :--- | :--- | :--- |
-| R1 | No fenced block: use the entire response as code | Extraction rule 1 |
-| R2 | Remove the model's `main()` | Extraction rule 3 |
-| R3 | Prepend `#include <bits/stdc++.h>` | Missing headers; the missing header names are taken from the compiler's "did you forget to `#include`" diagnostics |
-| R4 | Function in a namespace: add a `using ns::func;` declaration | Extraction rule 5 (namespace) |
-| R5 | Static class method: add a free function that forwards to it | Extraction rule 5 (static method) |
+| **Tokens per correct solution** (primary) | 2, 3 | All tokens spent on all tasks, failures included, ÷ number of tasks solved. Computed per run. |
+| **Seconds per correct solution** (primary) | 2, 3 | All seconds spent on all tasks, failures included, ÷ number of tasks solved. Computed per run. |
+| **pass@1** | 1–3 | Share of tasks whose C++ compiles, runs without a sanitizer error or timeout, and passes every test, averaged over runs. $k = 1$ because each pipeline delivers one solution per task. |
+| **Tokens by kind and stage** | 1–3 | Input, reasoning, and output tokens per call, summed per stage and condition; reported as totals and per-task medians (token counts are heavy-tailed). |
+| **Time by stage** | 1–3 | Prefill, decode, annotation, transpilation, compilation, testing. |
+| **Truncation rate** | 1–3 | Share of calls that hit the generation cap. |
+| **Stage-1 Python pass rate** | 1 | Share of tasks whose stage-1 Python passes its Python tests (compared with C0's C++ pass@1 for RQ1). |
+| **Python-draft rate** | 1, 2 | Share of reasoning traces containing Python not copied from the prompt, and the tokens inside it: in C0 traces (RQ1) and translation traces (RQ2). |
+| **Transpiler support rate** | 2 | Share of inputs for which py2many produces C++ rather than rejecting them; reported separately for reference and stage-1 Python. |
+| **Stage-1 outcome breakdown** | 2 | Python pass/fail × C++ pass/fail for A and B, with the tokens spent on each outcome. |
+| **Silent repair rate** | 2 | Share of tasks with failing stage-1 Python whose LLM translation passes. |
 
-* Repairs never change semantics. Non-static class methods, wrong function names, and wrong parameter or return types are **not** repaired.
-* Repairs are applied identically to every condition, including transpiler output, and every applied repair is logged per task.
-* The gap between the two tracks measures how much each condition loses purely to output-format problems rather than to incorrect logic.
+**Reporting rules.**
+* The number of tasks solved is shown next to every per-correct-solution ratio, so a small denominator is visible.
+* RQ3 repeats every metric for each configuration.
+* HumanEval and MBPP are reported separately as well as combined.
 
 ---
 
-## 5. Metrics & Evaluation Criteria
+## 6. Failure Accounting, Silent Repair & Python Detours
 
-| Metric Category | Metric Name | Description / Formula |
+### 6.1 Failure steps
+Every failure is assigned to the first step at which it occurs: **truncation**, **extraction**, **transpiler rejection**, **compilation error**, **sanitizer error**, **timeout**, or **failed test**. Classification is automatic; there is no manual failure taxonomy.
+
+### 6.2 Stage-1 outcomes and silent repair
+For A and B, each task's stage-1 outcome is recorded:
+
+| | C++ passes | C++ fails |
 | :--- | :--- | :--- |
-| **Compilation** | Compilation Rate (CR) | $\frac{\text{Successfully Compiled C++ Files}}{\text{Total Tasks}} \times 100\%$ |
-| **Correctness** | Functional Pass@1 (primary) | $\frac{\text{Tasks Whose As-Generated C++ Output Passes 100\% of Tests}}{\text{Total Tasks}} \times 100\%$ (Track 1, Section 4.8). An extraction failure, non-compiling output, timeout, or sanitizer error counts as a failure. |
-| **Correctness** | Post-Processed Pass@1 | As above, but scored on Track 2 (after mechanical format repairs R1–R5). |
-| **Format Compliance** | Format Gap & Repair Rates | Post-processed minus as-generated pass@1 per condition, plus the share of tasks that needed each repair (R1–R5), per condition. |
-| **Coverage** | Transpiler Support Rate | Share of tasks whose Python each transpiler accepts without an unsupported-construct error, reported separately for reference Python (oracle) and LLM-generated Python. |
-| **Intermediate Correctness** | Stage-1 Python Pass Rate | $\frac{\text{Tasks Whose LLM-Generated Python Passes 100\% of Python Tests}}{\text{Total Tasks}} \times 100\%$ |
-| **Error Attribution** | Stage-1 Outcome Breakdown | For each pipeline condition (A, A′, B), every task is placed in one of four cells: **Success** (Python ✓, C++ ✓), **Translation Error** (Python ✓, C++ ✗), **Generation Error** (Python ✗, C++ ✗), or **Repair** (Python ✗, C++ ✓; the translator fixed a bug, possible only with the LLM translator). |
-| **Token Cost** | Total Token Cost ($T_{total}$), per condition | **Cond. 0:** $T_{prompt} + T_{completion\_cpp}$ <br> **Cond. A / A′:** $T_{prompt} + T_{completion\_python}$ (transpilation costs no tokens) <br> **Cond. B:** $T_{prompt} + T_{completion\_python} + T_{prompt\_translate} + T_{completion\_cpp}$ |
-| **Computational Cost** | Wall-Clock Time per Stage | Wall-clock time per task for each stage (LLM generation, RightTyper annotation, transpilation, compilation, test execution), summed per condition. This captures costs that token counts miss (e.g., Condition A's transpilation uses no tokens but is not free). Measured on the fixed hardware described in Section 4.4. |
-| **Cost Efficiency** | Tokens per Correct Solution | $\frac{\sum T_{total}}{\text{Number of Tasks Passing}}$, combining cost (RQ3) with correctness (RQ1/RQ2) |
-| **Code Quality** | Cyclomatic Complexity & Lint Warnings | Cyclomatic complexity via `lizard`; warning counts via `clang-tidy`. |
-| **Reliability** | Compile Error Breakdown | Share of compiler failures that are syntax errors, type errors, missing includes, or undeclared identifiers (e.g., hallucinated APIs), classified from compiler diagnostics. |
+| **Python passes** | success | translation error |
+| **Python fails** | **silent repair** | generation error |
+
+This shows whether tokens were lost to a wrong first stage or a failed second one. A silent repair is an *unfaithful* translation, since the translation prompt asks for exact behavior. In thinking mode, the translator's reasoning trace shows whether it re-solved the task. Only the LLM translator can repair: py2many translates construct by construct, and oracle input is already correct. Because the tests are weak (Section 9), some "repairs" may be coincidental passes.
+
+### 6.3 Spontaneous Python detour detector
+In thinking mode, every C++-producing reasoning trace (C0, B, B-oracle) is checked for Python drafts. The detector is deterministic and rule-based:
+1. **Find code regions:** fenced blocks (a `python`/`py` tag means Python, a `cpp`/`c++` tag means C++, untagged blocks are classified in step 2), and unfenced runs of two or more consecutive code-like lines (indentation, lines ending in `:`, `;`, or a brace, high symbol density). Inline code inside prose is ignored.
+2. **Classify each region:** Python if it parses with Python's `ast` but not cleanly with a C++ parser (`tree-sitter-cpp`). Markers break ties: Python-only (`def f(x):`, `elif`, `for x in …:`, `self.`, `True/False/None`, `and/or/not`, comprehensions) versus C++-only (trailing `;`, `std::`, `#include`, typed declarations). Pseudocode counts as Python only if it parses as Python.
+3. **Separate quoting from drafting (translation calls only):** each normalized Python line (whitespace trimmed, comments dropped) is compared with the Python in the prompt using `difflib`. A line identical or nearly identical (similarity ≥ 0.9) is a **quotation**; a similar but changed line is a **rewrite**; a line with no similar input line is a **new draft**. Rewrites and new drafts both count as drafting.
+4. **Count tokens:** each draft region is tokenized with Qwen3's tokenizer to give draft tokens as a share of reasoning tokens.
+
+**Validation (single researcher):**
+* A short labeling guide (draft, quotation, rewrite, pseudocode, inline mention) is written before labeling.
+* Traces are labeled before seeing the detector's output.
+* About 100 traces, split between C0 and translation calls and over-sampling detector-positive traces, are divided into a **development set** (from the pilot, used to tune rules) and a **held-out set** (used once to report precision and recall after the rules are frozen).
+* With no second labeler, the guide, labels, and detector rules are released so others can check them.
+
+**Analysis:** each task runs three times, so runs that drafted in Python and runs that did not can be compared on the same task, which controls for task difficulty.
 
 ---
 
-## 6. Qualitative Error Taxonomy
-
-Failures will be categorized systematically across both methods:
-
-### Deterministic Failure Modes:
-1. **Type Inference Collapse:** Failure to infer static types from dynamic Python variables (missing or ambiguous type hints for py2many; inference failure for Shed Skin).
-2. **Unsupported Construct:** The transpiler rejects valid Python outside its supported subset (e.g., nested functions, `*args`, unsupported standard-library modules).
-3. **Unmapped Library Equivalence:** Inability to map standard library functions (e.g., Python slicing, `str` methods, `itertools`) to C++ equivalents.
-4. **Runtime/Interface Incompatibility:** Generated code depends on tool-specific runtime types or headers that conflict with the test harness.
-
-### Neural / ML Failure Modes:
-1. **API Hallucination:** Generating non-existent C++ functions or methods.
-2. **Missing Include:** Using standard-library features without the required `#include`. This is detected by repair R3 (Section 4.8) and recorded separately from hallucination, because the API exists and only the header is missing.
-3. **Signature/Interface Mismatch:** Output does not match the required function signature (wrong name, parameter types, or return type), so the test harness cannot call it.
-4. **Semantic Drift:** The translation compiles but changes behavior beyond simple numeric differences (e.g., dropping edge cases or rewriting the algorithm).
-5. **Memory & Undefined Behavior:** Out-of-bounds access, dangling references, or uninitialized values, detected by sanitizers.
-6. **Unfaithful Translation (Silent Repair):** The translation's behavior departs from its Python input. When the input was buggy and the C++ passes, this improves correctness while failing as a faithful translation. It is identified from the Repair cell of the stage-1 outcome breakdown.
-
-### Shared Failure Modes (both methods):
-1. **Numeric Semantics Mismatch:** Python floor division (`//`) and modulo (`%`) round toward negative infinity, while C++'s `/` and `%` truncate toward zero.
-2. **Integer Overflow:** Python integers have unlimited size; C++ `int`/`long long` overflow (signed overflow is undefined behavior).
-3. **Collection & String Semantics:** Negative indexing, slicing, value vs. reference semantics (copies vs. references to containers), and Unicode vs. byte strings.
-
-### Coding Procedure:
-Failures are first classified automatically where possible (unsupported construct vs. compile vs. runtime vs. sanitizer vs. assertion failure, compiler diagnostic category). The remaining failures are manually coded against the taxonomy above. A random sample of at least 20% will be coded independently by a second rater, and inter-rater agreement will be reported as Cohen's $\kappa$. New categories that come up during coding will be added and documented.
+## 7. Runs & Statistical Analysis
+* **Runs:** three sampled runs of every LLM condition in every configuration.
+* **Transpiler-only conditions:** A-oracle is rerun in every run alongside the others, and its outputs (annotated Python, C++, test results) are compared across runs to confirm determinism. Any difference is reported, with the stage that changed.
+* **Spread:** reported as the range of each run's aggregate.
+* **Confidence intervals:** all comparisons are paired by task. Every difference in tokens, time, or pass@1 carries a 95% bootstrap confidence interval from resampling tasks together with their runs.
+* **Primary comparisons:**
+  * **RQ1:** C0 vs. stage 1 in the same configuration (tokens, time, pass rate), plus the Python-draft rate in C0 traces.
+  * **RQ2:** A and B vs. C0 in the same configuration, interpreted with the stage-1 outcome breakdown; A-oracle vs. B-oracle isolates translation cost.
+  * **RQ3:** thinking and few-shot vs. baseline, for every condition.
+* **External reference points (not baselines):** MultiPL-C2C's Python-to-C++ pass@1 for GPT-3.5 (76.6% zero-shot, 84.3% four-shot) for B-oracle, and Pan et al.'s finding that a transpiler can beat an LLM, which A-oracle vs. B-oracle revisits from a dynamically typed source.
+* **Frozen settings:** prompts and transpiler settings are fixed before the main run and shared by every condition.
 
 ---
 
-## 7. Threats to Validity
-
-* **Data Contamination:** HumanEval and MBPP, and possibly their reference solutions and C++ translations, are probably in the models' training data. The Qwen2.5-Coder technical report describes decontamination against these benchmarks, but leakage cannot be ruled out. Memorization may especially favor B-oracle and Condition 0.
-* **Reference Solution Style:** Oracle results reflect human-written benchmark Python, which is sometimes unidiomatic (especially MBPP). This is not necessarily representative of real-world input.
-* **Test-Derived Type Annotations:** RightTyper infers types from test runs, so annotations may be narrower than the true types, and a small amount of test information (types only) enters the pipeline. This applies equally to all translators.
-* **Tool Scope:** Results for the rule-based method reflect py2many and Shed Skin specifically. Condition A′ is included to check how far the results generalize.
-* **Shed Skin Harness Difference:** If Shed Skin is evaluated as an extension module (Section 4.4), its C++ is tested through Python tests rather than the C++ harness, without sanitizers. Bugs in Shed Skin's own Python-to-C++ glue code count against Shed Skin, whereas py2many's interface layer is the study's own adapter.
-* **Model Scope & Quantization:** Results reflect two quantized models from a single family. Quantization may lower output quality compared with full-precision weights.
-* **Test Adequacy:** MBPP tasks have only three tests each, so an incorrect solution can sometimes pass. This inflates pass rates for every condition; stricter test suites (e.g., EvalPlus MBPP+) could be used to check this.
-* **Benchmark Scope:** Algorithmic, single-function problems do not reflect migrating a multi-file project.
+## 8. Compute Budget
+* Each configuration and run needs about **2,000 LLM calls**: C0, stage 1, and the two translation steps on roughly 500 tasks each.
+* **Assumptions:** about 2,000 generated tokens per thinking call and about 80 tokens per second on the RTX 3080.
+* **Estimate:** roughly 16 GPU-hours per thinking run and 2–3 per non-thinking run, so about **60 GPU-hours** for three configurations × three runs. The pilot replaces these assumptions with measurements.
+* **Money:** inference is local, so there is no per-token charge. Every result is reported with its tokens and time.
 
 ---
 
-## 8. Timeline & Milestones
+## 9. Threats to Validity
 
-* **Week 1:** Dataset curation from MultiPL-E, containerization setup (compilers, sanitizers, py2many, Shed Skin, RightTyper), evaluation harness.
-* **Week 2-3:** RightTyper annotation step, py2many and Shed Skin integration, interface adapters, and baseline LLM prompts; pilot run on a small task sample, including the oracle conditions.
-* **Week 4-5:** Execution of all conditions, collecting token and pass rate data.
-* **Week 6-7:** Failure mode analysis, error taxonomy classification, statistical analysis.
-* **Week 8:** Final write-up; buffer for overruns from earlier phases.
+**Primary threats (as in the proposal):**
+* **Contamination:** HumanEval, MBPP, or their reference solutions may be in Qwen3's training data. A recalled solution needs little reasoning, so thinking costs measured here may understate costs on new problems, and memorization may favor C0 and the oracle translations.
+* **Limited test suites:** MBPP has three tests per task, so wrong code can pass, which inflates the number of solved tasks and makes cost per correct solution look lower. Python-to-C++ semantic bugs (floor division on negatives, integer overflow, empty inputs) are exactly the edge cases sparse tests miss. RightTyper's annotations come from the same tests, so types reflect what is tested, not what is always correct.
+* **Pipeline differences:**
+  * Only the LLM translator sees the target signature. py2many picks its own types and relies on the purpose-built adapter, whose gaps would show up as failures charged to py2many.
+  * Thinking and non-thinking modes use different recommended sampling settings, so the thinking comparison also changes temperature and top-p slightly.
+
+**Further threats (for the final report):**
+* **Time depends on the setup:** one GPU, one quantization, one inference engine, no batching. Per-call decode rates are reported so times can be recomputed for other hardware.
+* **Token counts are tokenizer-specific:** only ratios within the study carry over to other models.
+* **The cap shapes thinking-mode results:** truncated traces count as failures and are charged the full cap.
+* **Pilot tuning:** pilot tasks are part of the main task set.
+* **Reference solution style:** oracle results reflect human-written benchmark Python, which is sometimes unidiomatic (especially MBPP).
+
+**What is not measured:** one model, one transpiler, and one hardware configuration; single-function problems; single-shot pipelines rather than agents that iterate on test feedback; the runtime performance of the generated C++; hosted-API prices. The scope fits one researcher in a single semester.
 
 ---
 
-## 9. Open Items (Detail Still Needed)
+## 10. Data Licensing & Release
+* **MultiPL-E:** the GitHub repository (typed Python sources) uses a BSD 3-Clause license with an added clause: its contents may not be used as training data for any machine learning model. The Hugging Face dataset (C++ prompts and tests) is listed as MIT. The stricter license is treated as governing.
+* **HumanEval:** MIT. **MBPP:** CC BY 4.0. **HumanEval-X:** Apache-2.0 (harness validation only).
+* **Use:** evaluation only. No model weights are trained or updated. Few-shot examples are in-context and are not training.
+* **Release:** the released dataset (prompts, raw responses, reasoning traces, logs) contains MultiPL-E-derived text, so it ships with MultiPL-E's license text, copyright notice, and disclaimer, so the no-training clause carries over, plus attribution for HumanEval, MBPP, and HumanEval-X.
 
-Decisions and details not yet settled. Each should be resolved, and this list updated, before the main run.
+---
 
-### Analysis & Reporting
-* **Effect sizes:** report odds ratios (from McNemar discordant pairs) alongside p-values (Section 4.5).
-* **Per-benchmark reporting:** confirm that HumanEval and MBPP are reported separately as well as combined.
-* **Hypotheses:** write down expected outcomes for each RQ (e.g., "B-oracle > A-oracle") before the main run, so the analysis is not fitted to the results.
+## 11. Timeline & Milestones
+* **Week 1:** task curation, sandbox image, evaluation harness with per-call token and timing logs.
+* **Weeks 2–3:** RightTyper step, py2many integration and adapter, prompts and few-shot examples (including the C++ example solutions), detector development; pilot; configuration frozen at the end of week 3.
+* **Weeks 4–5:** main runs: three configurations × three runs (about 60 GPU-hours), conditions interleaved.
+* **Weeks 6–7:** detector validation on held-out labels, analysis, and final report.
+* **Week 8:** buffer for overruns.
 
-### Failure Coding (Section 6)
-* **Sampling plan:** with roughly 500 tasks, failures may number in the thousands. Decide how many failures per condition are coded manually (e.g., a stratified random sample) and how the 20% second-rater sample is drawn.
-* **Second rater:** identify who will act as the second rater.
-* **Codebook:** fill in definitions and examples in `taxonomy/codebook.md`.
+---
 
-### Dataset Stage (Section 4.1)
-* **Selection criterion (c), exact rule:** proposed to exclude tasks whose MultiPL-E C++ signature uses `std::any` or `std::optional` (about 41 tasks), and keep `std::tuple` and `std::map`. To be confirmed.
+## 12. Deliverables & Contributions
+* **A stage-by-stage cost record** of generating correct C++ directly and through a Python detour: input, reasoning, and output tokens and wall-clock time, with and without thinking.
+* **A transpiler comparison:** whether a zero-token transpiler can replace the LLM's translation step, with cost calculated per correct solution.
+* **A comparison of spending tokens on reasoning** against spending them on few-shot examples, for C++ generation and translation.
+* **A public harness:** pipeline code, prompts, sandbox definition, raw responses, reasoning traces, and per-call token and timing logs, so every reported number can be recomputed. The detector's labeling guide, labels, and rules are included.
+
+---
+
+## 13. Open Items
+
+Decisions and details not yet settled. Resolve each and update this list before the main run.
+
+### Measurement & analysis
+* **Primary token count:** all tokens in one total, or generated tokens (reasoning + output) as the headline with input reported alongside. A single total makes few-shot (extra input tokens) look more expensive than its time cost suggests.
+* **Which stages count toward time:** recommended to charge generation, annotation, transpilation, and compilation, and to report test time separately, since testing is evaluation rather than part of producing a solution. Stage-1 Python tests are never charged.
+* **Number of runs:** three, or five if the pilot's throughput allows (about 100 GPU-hours). The pilot's run-to-run variation decides.
+* **Generation cap:** 16,384 is tentative. Optional, at no extra compute: report pass@1 and cost at simulated lower caps (2k, 4k, 8k), which can be computed exactly from traces under the higher cap.
+* **Sampling settings:** per-mode recommended settings (current) vs. the thinking settings for both modes (removes the sampling confound but runs non-thinking off its recommendation).
+* **Adapter diagnostic (proposed):** compile py2many's output alone before compiling it with the adapter and harness, so adapter-caused failures can be counted separately.
+
+### Optional conditions & checks
+* **"Think once" B variant:** thinking in stage 1, non-thinking translation. About 1.5 GPU-hours for three runs; tests whether translation needs reasoning and how much silent repair comes from translation reasoning.
+* **Contamination check:** a small set of problems published after Qwen3's release.
+* **Stronger tests:** EvalPlus MBPP+/HumanEval+ (Python tests; would need translation to C++ or differential testing against the reference Python).
+* **Signature effect:** B-oracle without the target signature on a sample of tasks.
+
+### Dataset
+* **Selection criterion (c), exact rule:** exclude `std::any` and `std::optional` signatures (about 41 tasks), and keep `std::tuple` and `std::map`. To be confirmed.
 * **Prompt cleanup:** MultiPL-E's C++ prompts replace "python" with "cpp", producing "cppthon" in 133 prompts. Proposed fix: a documented, uniform text correction.
-* **MBPP reference solutions:** proposed to take the type-annotated signature from MultiPL-E's `mbpp-typed` files and keep the MBPP `code` body. To be confirmed.
-* **HumanEval-X adaptation rules:** define how HumanEval-X solutions are mechanically adapted to MultiPL-E signatures (e.g., `int` → `long`), and which tasks cannot be adapted.
+* **MBPP reference solutions:** take the type-annotated signature from MultiPL-E's `mbpp-typed` files and keep the MBPP `code` body. To be confirmed.
+* **HumanEval-X adaptation rules:** how solutions are mechanically adapted to MultiPL-E signatures, and which tasks cannot be adapted.
+* **Few-shot examples:** which three tasks are held out, and whether the C++ solutions are hand-written or adapted from HumanEval-X (adapting would add HumanEval-X to the proposal's references).
 
-### Pilot (Section 4.6)
-* **Pilot sample size** and how the sample is drawn.
-* **Acceptance thresholds** for each pilot check (set after reviewing pilot data).
-* **Timeouts and resource limits:** confirm the values in `configs/experiment.yaml`.
+### Tools & integration
+* **RightTyper:** confirm that py2many accepts its annotation style on Python 3.12, that `--no-call-sampling` still produces the needed annotations, and that it keeps existing annotations (MultiPL-E's typed signatures) rather than overwriting them.
+* **py2many runtime:** confirm whether its C++ output needs headers beyond `cppitertools`, and settle the acceptance rule for output with warnings or placeholder comments (proposed: still accepted; later failures are charged at their own step).
+* **Stage-1 Python extraction:** confirm that the extraction rules apply in the same way to Python responses.
+* **Thinking switch in llama.cpp:** confirm that `enable_thinking` can be passed per request through the chat template, and that reasoning content can be separated reliably.
 
-### Tools & Integration (Section 4.4)
-* **Shed Skin:** evaluation approach (extension module vs. C++ adapter), whether a call-site driver is needed, and the keep/drop decision by the end of Week 3.
-* **RightTyper compatibility:** confirm that py2many and Shed Skin accept the annotation style RightTyper produces on Python 3.12.
-* **py2many runtime:** confirm whether py2many's C++ output needs runtime headers beyond `cppitertools`.
-* **Stage-1 Python extraction:** confirm that the C++ extraction rules (Section 4.8: no fence, multiple blocks) apply in the same way to stage-1 Python responses.
+### Pilot
+* Pilot sample size and how the sample is drawn; acceptance thresholds for each check; timeouts and resource limits in `configs/experiment.yaml`.
 
-### Pinning & Environment
-* **Versions to pin:** model files and revisions, llama.cpp version, sandbox base-image digest, apt packages, py2many, Shed Skin, RightTyper, lizard, and the `cppitertools` commit.
-* **Hardware:** confirm the RTX 3080 variant (10 GB or 12 GB), which determines whether the 14B model needs partial CPU offload.
-* **llama.cpp server settings:** context length, batch size, and slot count (one request at a time).
+### Pinning, environment & repo
+* **Versions to pin:** the Qwen3-8B GGUF file and quantization, llama.cpp build, sandbox base-image digest, apt packages, py2many, RightTyper, `tree-sitter`/`tree-sitter-cpp`, and the `cppitertools` commit.
+* **Hardware:** confirm the RTX 3080 variant (10 GB or 12 GB). The context must hold the prompt plus 16,384 generated tokens (about 2.5 GB of KV cache for Qwen3-8B at 16-bit), which decides the quantization level.
+* **llama.cpp server settings:** context length, one slot, prompt cache off.
+* **Repo alignment:** `configs/experiment.yaml` still lists the old models (Qwen2.5-Coder 7B/14B), greedy decoding (temperature 0), and a 1,024-token cap, and has no configurations or run count. The sandbox image still installs `lizard` and `clang-tidy`, which the design no longer uses. `python3.12-dev` may also be unnecessary now that Shed Skin is gone.
 
-### Schedule & Deliverables (Section 8)
-* **Course deliverables:** confirm the required report format, page limit, presentation, and code artifact for CSCI680.
-* **Calendar dates:** map the 8-week timeline to actual dates, including the Week 3 pilot checkpoint.
+### Schedule & deliverables
+* **Course deliverables:** confirm the report format, page limit, presentation, and code artifact for CSCI680.
+* **Calendar dates:** map the 8-week timeline to actual dates, including the week-3 pilot checkpoint.
 
-### Optional Extensions (if time permits)
-* Larger model on the university cluster (Section 4.4).
-* Contamination check on recent problems, e.g., LiveCodeBench (Section 4.1).
-* `pass@k` with multiple samples (Section 4.5).
-* Reproducibility rerun of a sample of generations (Section 4.5).
-* Stricter test suites, e.g., EvalPlus MBPP+ (Section 7).
+---
+
+## 14. Changes from the Accuracy-Focused Design
+The previous version of this document studied correctness. These parts were removed or replaced:
+* **Framing:** accuracy RQs (rule-based vs. neural correctness, failure taxonomy) → cost RQs (tokens and time per correct solution).
+* **Models:** Qwen2.5-Coder-7B and 14B (no reasoning tokens) → Qwen3-8B with thinking on and off.
+* **Decoding:** greedy, one run → Qwen3's recommended sampling, three runs.
+* **Conditions:** Shed Skin (A′, A′-oracle) removed.
+* **Configurations:** zero-shot only → baseline, few-shot, and thinking.
+* **Scoring:** the second, format-repaired scoring track (R1–R5) removed; one as-generated track.
+* **Metrics:** static code-quality metrics (`lizard`, `clang-tidy`) and the compile-error breakdown removed; token split, timing, Python-draft rate, and per-correct-solution costs added.
+* **Failure analysis:** manual failure taxonomy with a second rater and Cohen's κ → automatic classification by failure step, plus the Python-draft detector.
+* **Statistics:** McNemar's test, Cochran's Q, Holm correction, and Wilson intervals → paired bootstrap confidence intervals.
+
+---
+
+## 15. References
+The proposal cites these 10 sources; full entries are in `proposal/references.bib`.
+1. Cassano et al., *MultiPL-E*, IEEE TSE 2023 (`cassano2023multiple`).
+2. Yang et al., *Qwen3 Technical Report*, arXiv:2505.09388 (`yang2025qwen3`).
+3. *py2many* (`py2many`).
+4. Dufour, *Shed Skin* (excluded tool) (`dufour2006shedskin`).
+5. Altmayer Pizzorno & Berger, *Getting Python Types Right with RightTyper*, arXiv:2507.16051 (`pizzorno2025righttyper`).
+6. Wu, Anderson & Guha, *The Best Programming Language for Tokenmaxxing*, arXiv:2607.22807 (`wu2026tokenmaxxing`).
+7. Moumoula et al., *XL-CoGen*, arXiv:2509.19918 (`moumoula2025xlcogen`).
+8. Tang et al., *Explain-then-Translate* (MultiPL-C2C), Findings of EMNLP 2023 (`tang2023explain`).
+9. Zhou et al., *SACTOR*, arXiv:2503.12511 (`zhou2025sactor`).
+10. Pan et al., *Lost in Translation*, ICSE 2024 (`pan2024lost`).
