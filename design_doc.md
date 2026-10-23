@@ -71,8 +71,8 @@ Every LLM step (the two generation boxes and both LLM translators) runs in each 
 
 ### 4.1 Tasks
 * **Source:** the 558 HumanEval and MBPP problems that **MultiPL-E** translates to C++ (161 HumanEval, 397 MBPP). Each has a fixed-signature prompt, a reference Python solution (HumanEval `canonical_solution`, MBPP `code`), Python tests, and an assert-based C++ test program. MultiPL-E also provides type-annotated Python prompts. Sources are pinned in `configs/datasets.yaml`.
-* **Selection:** a task is kept if (a) a C++ harness exists, (b) its reference solution passes its own tests, and (c) its types map unambiguously to C++, which excludes roughly 41 signatures that need `std::any` or `std::optional`. Every exclusion is reported with its reason.
-* **Few-shot hold-out:** three kept tasks are set aside as few-shot examples (Section 4.3) and are not evaluated. Roughly 500 tasks remain, and all of them are used.
+* **Selection:** a task is kept if (a) a C++ harness exists, (b) its reference solution passes its own tests, (c) its types map unambiguously to C++, which excludes 41 tasks whose signatures need `std::any` or `std::optional`, and (d) its reference solution has the signature the harness calls. Criterion (d) excludes 40 MBPP tasks where MultiPL-E renamed the function (16) or dropped parameters, mostly C-style length arguments (24), so MBPP's reference solution cannot be called by the harness; they are excluded from the whole study, not only from the oracle conditions. Every exclusion is reported with its reason.
+* **Few-shot hold-out:** three kept tasks are set aside as few-shot examples (Section 4.3) and are not evaluated (provisionally `HumanEval_14_all_prefixes`, `mbpp_62_smallest_num`, `mbpp_88_freq_count`). **474 tasks** remain (154 HumanEval, 320 MBPP), and all of them are used.
 * **Harness validation:** HumanEval-X's hand-written C++ solutions, mechanically adapted to MultiPL-E signatures (e.g., `int` → `long`), are used only to check that the harness accepts known-good code. For MBPP, and for HumanEval tasks that cannot be adapted, tasks that fail in every condition are inspected by hand for harness errors.
 
 ### 4.2 Conditions
@@ -114,7 +114,7 @@ Every LLM call runs in one of three configurations:
 * **Limitations:** annotations reflect only the types the tests exercise, and they leak a little test information (types, never values) to every translator equally (Section 9).
 
 ### 4.5 Model, Inference & Sampling
-* **Model:** **Qwen3-8B**, quantized to fit one RTX 3080 (quantization level tentative; set in the pilot by the card's memory), served with **llama.cpp**. Qwen3 switches between thinking and non-thinking modes within one set of weights, so the thinking configuration changes only whether the model reasons, not which model runs.
+* **Model:** **Qwen3-8B**, quantized to 4 bits (Q4_K_M), which fits entirely on the 10 GB RTX 3080 (memory peaked at 8.8 GB in the pilot, with the card also driving a display), served with **llama.cpp**. Qwen3 switches between thinking and non-thinking modes within one set of weights, so the thinking configuration changes only whether the model reasons, not which model runs.
 * **Sampling:** Qwen3's recommended settings for each mode. Greedy decoding is not used: the model card warns that in thinking mode it causes performance degradation and endless repetition.
 
   | Mode | Temperature | Top-p | Top-k | Min-p |
@@ -123,7 +123,7 @@ Every LLM call runs in one of three configurations:
   | Non-thinking | 0.7 | 0.8 | 20 | 0 |
 
 * **Seeds:** fixed per (task, condition, configuration, run), so a rerun on the same setup should repeat, though GPU inference is not bit-for-bit deterministic.
-* **Generation cap:** 16,384 generated tokens per call (tentative). A call that hits the cap counts as a failure at the *truncation* step and is still charged its tokens; the truncation rate is reported for every condition.
+* **Generation cap:** 16,384 generated tokens per call. In the pilot no thinking call reached it (longest 14,608); one non-thinking call did, in a repetition loop. A call that hits the cap counts as a failure at the *truncation* step and is still charged its tokens; the truncation rate is reported for every condition.
 * **Serving:** calls run one at a time (one llama.cpp slot), with prompt caching off so that prefill time reflects the full input, on a fixed GPU, model file, and llama.cpp build. Conditions are interleaved in random order across the run so that drift in GPU speed cannot line up with any one condition.
 
 ### 4.6 Measurement
@@ -254,9 +254,10 @@ In thinking mode, every C++-producing reasoning trace (C0, B, B-oracle) is check
 ---
 
 ## 8. Compute Budget
-* Each configuration and run needs about **2,000 LLM calls**: C0, stage 1, and the two translation steps on roughly 500 tasks each.
-* **Assumptions:** about 2,000 generated tokens per thinking call and about 80 tokens per second on the RTX 3080.
-* **Estimate:** roughly 16 GPU-hours per thinking run and 2–3 per non-thinking run, so about **60 GPU-hours** for three configurations × three runs. The pilot replaces these assumptions with measurements.
+* Each configuration and run needs **1,896 LLM calls**: C0, stage 1, and the two translation steps on 474 tasks each.
+* **Measured (pilot-01, 60 tasks, one run):** decoding at 111 tokens per second (`llama bench`: 119 at an empty context, 84 at 16k); thinking calls generated a median of 1,748 tokens (mean 2,392, p90 4,280).
+* **Projection to 474 tasks** (95% bootstrap intervals over tasks): about 11.4 GPU-hours per thinking run (9.8–13.3), 1.0 per baseline run, and 0.5 per few-shot run, so about **39 GPU-hours** for three configurations × three runs (33–45), or about 65 for five runs.
+* **Not included:** RightTyper, py2many, compilation, and tests, which run on the CPU.
 * **Money:** inference is local, so there is no per-token charge. Every result is reported with its tokens and time.
 
 ---
@@ -327,7 +328,7 @@ Decisions and details not yet settled. Resolve each and update this list before 
 ### Dataset
 * **Selection criterion (c), exact rule:** exclude `std::any` and `std::optional` signatures (about 41 tasks), and keep `std::tuple` and `std::map`. To be confirmed.
 * **Prompt cleanup:** MultiPL-E's C++ prompts replace "python" with "cpp", producing "cppthon" in 133 prompts. Proposed fix: a documented, uniform text correction.
-* **MBPP reference solutions:** take the type-annotated signature from MultiPL-E's `mbpp-typed` files and keep the MBPP `code` body. To be confirmed.
+* **MBPP reference solutions:** resolved. MultiPL-E's typed signature is merged onto the MBPP `code` body where the function name and parameter count match; the 40 tasks where they do not are excluded (criterion d).
 * **HumanEval-X adaptation rules:** how solutions are mechanically adapted to MultiPL-E signatures, and which tasks cannot be adapted.
 * **Few-shot examples:** which three tasks are held out, and whether the C++ solutions are hand-written or adapted from HumanEval-X (adapting would add HumanEval-X to the proposal's references).
 
@@ -335,14 +336,14 @@ Decisions and details not yet settled. Resolve each and update this list before 
 * **RightTyper:** confirm that py2many accepts its annotation style on Python 3.12, that `--no-call-sampling` still produces the needed annotations, and that it keeps existing annotations (MultiPL-E's typed signatures) rather than overwriting them.
 * **py2many runtime:** confirm whether its C++ output needs headers beyond `cppitertools`, and settle the acceptance rule for output with warnings or placeholder comments (proposed: still accepted; later failures are charged at their own step).
 * **Stage-1 Python extraction:** confirm that the extraction rules apply in the same way to Python responses.
-* **Thinking switch in llama.cpp:** confirm that `enable_thinking` can be passed per request through the chat template, and that reasoning content can be separated reliably.
+* **Thinking switch in llama.cpp:** resolved. `enable_thinking` passed per request through `chat_template_kwargs` matched the presence of reasoning on all 720 pilot calls, with configurations interleaved on one server.
 
 ### Pilot
 * Pilot sample size and how the sample is drawn; acceptance thresholds for each check; timeouts and resource limits in `configs/experiment.yaml`.
 
 ### Pinning, environment & repo
 * **Versions to pin:** the Qwen3-8B GGUF file and quantization, llama.cpp build, sandbox base-image digest, apt packages, py2many, RightTyper, `tree-sitter`/`tree-sitter-cpp`, and the `cppitertools` commit.
-* **Hardware:** confirm the RTX 3080 variant (10 GB or 12 GB). The context must hold the prompt plus 16,384 generated tokens (about 2.5 GB of KV cache for Qwen3-8B at 16-bit), which decides the quantization level.
+* **Hardware:** resolved. RTX 3080, 10 GB, also driving a display; Q4_K_M with a 20,480-token context fits fully on the GPU.
 * **llama.cpp server settings:** context length, one slot, prompt cache off.
 * **Repo alignment:** `configs/experiment.yaml` still lists the old models (Qwen2.5-Coder 7B/14B), greedy decoding (temperature 0), and a 1,024-token cap, and has no configurations or run count. The sandbox image still installs `lizard` and `clang-tidy`, which the design no longer uses. `python3.12-dev` may also be unnecessary now that Shed Skin is gone.
 

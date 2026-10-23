@@ -1,0 +1,100 @@
+from pathlib import Path
+
+import pytest
+
+from transpile_study.dataset.tasks import (
+    cpp_signature,
+    load_tasks,
+    merge_annotations,
+    parse_task_name,
+    split_typed_original,
+    type_excluded,
+)
+
+RAW = Path(__file__).resolve().parents[1] / "data" / "raw"
+
+
+@pytest.mark.parametrize(
+    "name, expected",
+    [
+        ("HumanEval_0_has_close_elements", ("humaneval", 0, "has_close_elements")),
+        ("mbpp_6_differ_At_One_Bit_Pos", ("mbpp", 6, "differ_At_One_Bit_Pos")),
+        ("mbpp_798__sum", ("mbpp", 798, "_sum")),
+    ],
+)
+def test_parse_task_name(name, expected):
+    assert parse_task_name(name) == expected
+
+
+def test_cpp_signature_is_last_prompt_line_without_brace():
+    prompt = (
+        "#include<assert.h>\n#include<bits/stdc++.h>\n// Check things.\n"
+        "bool has_close_elements(std::vector<float> numbers, float threshold) {\n"
+    )
+    assert cpp_signature(prompt) == "bool has_close_elements(std::vector<float> numbers, float threshold)"
+
+
+def test_split_typed_original_returns_prompt_and_solution():
+    text = (
+        "from typing import List\n\n\ndef f(xs: List[int]) -> int:\n"
+        '    """ Doc.\n    """\n'
+        "    ### Canonical solution below ###\n"
+        "    return min(xs)\n\n"
+        "### Unit tests below ###\n"
+        "def check(candidate):\n    assert candidate([1]) == 1\n"
+    )
+    prompt, solution = split_typed_original(text)
+    assert prompt == 'from typing import List\n\n\ndef f(xs: List[int]) -> int:\n    """ Doc.\n    """'
+    assert solution == "    return min(xs)"
+
+
+def test_merge_annotations_copies_typed_signature_onto_reference_code():
+    typed = (
+        "from typing import List, Dict, Tuple\n\n"
+        'def smallest_num(xs: List[int]) -> int:\n    """\n\tFind it.\n\t"""\n    pass'
+    )
+    merged = merge_annotations(typed, "def smallest_num(xs):\n  return min(xs)\n", "smallest_num")
+    assert "from typing import List, Dict, Tuple" in merged
+    assert "def smallest_num(xs: List[int]) -> int:" in merged
+    assert "return min(xs)" in merged
+
+
+def test_merge_annotations_returns_none_when_entry_point_missing():
+    typed = "def f(x: int) -> int:\n    pass"
+    assert merge_annotations(typed, "def g(x):\n    return x\n", "f") is None
+
+
+def test_merge_annotations_returns_none_when_arity_differs():
+    typed = "def f(x: int, y: int) -> int:\n    pass"
+    assert merge_annotations(typed, "def f(x):\n    return x\n", "f") is None
+
+
+@pytest.mark.parametrize(
+    "signature, excluded",
+    [
+        ("std::optional<long> f(std::vector<long> x)", True),
+        ("long f(std::any x)", True),
+        ("std::map<std::string,long> f(std::tuple<long, long> t)", False),
+    ],
+)
+def test_type_excluded(signature, excluded):
+    assert type_excluded(signature) is excluded
+
+
+@pytest.mark.skipif(not (RAW / "multipl-e").exists(), reason="run `study fetch` first")
+def test_load_tasks_on_fetched_data():
+    tasks = load_tasks(RAW)
+    by_id = {t.task_id: t for t in tasks}
+    assert len(tasks) == 558
+    assert sum(t.source == "humaneval" for t in tasks) == 161
+    assert sum(type_excluded(t.cpp_signature) for t in tasks) == 41
+
+    he = by_id["HumanEval_0_has_close_elements"]
+    assert he.entry_point == "has_close_elements"
+    assert he.python_prompt.startswith("from typing import List")
+    assert "Canonical solution" not in he.python_prompt
+    assert "for idx, elem in enumerate(numbers):" in he.reference_python
+
+    mb = by_id["mbpp_62_smallest_num"]
+    assert "def smallest_num(xs: List[int]) -> int:" in mb.reference_python
+    assert "return min(xs)" in mb.reference_python

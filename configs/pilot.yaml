@@ -1,0 +1,48 @@
+# Pilot (design doc §4.10): Qwen3-8B throughput on llama.cpp and a projected runtime for the full
+# experiment. A copy is written to runs/<run_id>/manifest.json at run start.
+
+model: qwen3-8b                     # configs/models/<model>.yaml
+llama_bin: ~/.local/bin/llama
+
+server:
+  host: 127.0.0.1
+  port: 8091
+  ctx_size: 20480                   # room for the longest prompt (few-shot translation) + max_tokens
+  n_gpu_layers: all
+  flash_attn: "on"
+  cache_type: f16                   # KV cache type for K and V
+  startup_timeout_s: 300
+
+sample:
+  n_tasks: 60                       # stratified by dataset (HumanEval / MBPP), fixed by the seed
+  seed: 680
+
+runs: 1
+max_tokens: 16384                   # generation cap (§4.5, tentative)
+
+configurations:                     # §4.3
+  baseline: {thinking: false, few_shot: false}
+  few-shot: {thinking: false, few_shot: true}
+  thinking: {thinking: true, few_shot: false}
+
+sampling:                           # Qwen3's recommended settings (§4.5)
+  thinking: {temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0.0}
+  non_thinking: {temperature: 0.7, top_p: 0.8, top_k: 20, min_p: 0.0}
+
+prompts:
+  system: prompts/system.txt
+  direct_cpp: prompts/direct_cpp.txt
+  stage1_python: prompts/stage1_python.txt
+  translate_py_cpp: prompts/translate_py_cpp.txt
+  few_shot: prompts/fewshot/pilot_examples.yaml
+
+bench:                              # `llama bench`: raw prefill and decode speed by context depth
+  n_prompt: [512, 2048]
+  n_gen: 128
+  depths: [0, 4096, 8192, 16384]
+  repetitions: 3
+
+projection:
+  runs: [3, 5]                      # §7 and §13: three runs, or five if throughput allows
+  caps: [2048, 4096, 8192, 16384]   # §13: cost at simulated lower caps
+  bootstrap: 2000

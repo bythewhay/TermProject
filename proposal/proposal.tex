@@ -171,22 +171,25 @@ seminar and it is more convincing than an industrial story nobody believes.
 Close the section with one sentence naming the gap you intend to fill.
 \end{guide}
 
-Code generation with LLMs is paid for in tokens and time. This is only multiplied by 
-reasoning models. A reasoning model has been shown to use more tokens than non-reasoning models~\cite{zhou2025sactor}.
-Any user who wants C++ from a model, whether porting code or developing low level tooling, pays that bill on every API call, but how
-that work is staged may also affect the cost. There is evidence for models being cheaper in Python, and that coding agents spend significantly more output tokens in Java, Rust, or OCaml than in Python on the same problems. ~\cite{wu2026tokenmaxxing}.
+Code generation with LLMs is paid for in tokens and time, and reasoning models
+multiply both~\cite{zhou2025sactor}. Any user who wants C++ from a model, whether
+porting code or developing low-level tooling, pays that bill on every call, but
+how the work is staged may change it. There is evidence that models are cheaper
+in Python: coding agents spend significantly more output tokens in Java, Rust,
+or OCaml than in Python on the same problems~\cite{wu2026tokenmaxxing}.
 
-I suggest making that detour deliberate: generate Python, then translate it
-to C++. Using either with a rule-based transpiler which costs no tokens, or with a
-second LLM call, it can be tracked as to whether this saves time or tokens. This staging also allows the tracking of reasons for failure, such as a transpiler rejecting Python code outside its
-supported subset; the transpiler needing type information that Python does not state, or if the
-translator must reproduce Python's unbounded integers and floor division in a
-language that has neither.
+I suggest making a detour through Python deliberately, generating Python then
+translating it to C++, either with a rule-based transpiler that costs no tokens or
+with a second LLM call, and tracking whether this saves time, tokens, both, or neither. This staging
+also shows where failures arise, such as a transpiler rejecting Python outside its
+supported subset, needing type information that Python does not state, or a
+translator having to reproduce Python's unbounded integers and floor division in
+a language that has neither.
 
-To my knowledge, no study before this one has measured where the tokens are allotted (input, reasoning,
-and output) or cumulative execution time of each stage when generating C++ through a Python intermediary 
-rather than generated directly, nor has it been tested whether a zero-token transpiler can
-stand in for the LLM's translation step. 
+To my knowledge, no study has measured where in the translation chain the input, reasoning,
+and output tokens are concentrated, how long each stage takes when C++ is generated through Python
+rather than directly, or tested whether a zero-token transpiler can stand in for
+the LLM's translation step.
 
 %==============================================================================
 \section{Research questions}
@@ -207,11 +210,11 @@ works if a user can do X in under Y} — that sentence is what section 5 tests.}
 % TODO(review): the expected and surprising outcomes below are drafts, written
 % while reframing the study around cost. Confirm or replace them before submitting.
 \begin{enumerate}[label=\textbf{RQ\arabic*.},leftmargin=*,itemsep=5pt]
-  \item \textbf{ Given the same task, does the model spend fewer tokens and less time writing Python than writing C++?} I expect Python to be cheaper, mostly shown in reasoning rather than in shorter final code, and expect part of the C++ reasoning to go to Python. I would be surprised if reasoning tokens were the same in both languages and only the output code differed.
+  \item \textbf{Given the same task, does the model spend fewer tokens and less time writing Python than writing C++?} I expect Python to be cheaper, the difference shown more clearly in reasoning rather than in shorter final code, and expect part of the C++ reasoning to go to Python. I would be surprised if reasoning tokens were similar in both languages and only the output code differed.
   
-  \item \textbf{Counting every stage, does routing through Python to reach a correct C++ solution cost fewer tokens or less time than generating C++ directly?} I expect the transpiled pipeline to be cheaper but to struggle with translation, such that its cost per correct solution ends up worse than direct generation, and the LLM-translated pipeline to cost more, but for accuracy to increase due to partly re-solving the task rather than translating it, which shows up as Python drafts and silent repairs of buggy Python. I would be surprised if the Python to C++ LLM-translated pipeline were cheaper per correct solution than direct generation into C++.
+  \item \textbf{Counting every stage, does routing through Python to reach a correct C++ solution cost fewer tokens or less time than generating C++ directly?} I expect the transpiled pipeline to be cheaper per call but to fail often enough that its cost per correct solution is worse than direct generation, and the LLM-translated pipeline to cost more but gain accuracy by partly re-solving the task. I would be surprised if the LLM-translated pipeline were cheaper per correct solution than direct generation or transpilation.
   
-  \item \textbf{Does thinking mode raise pass@1 per token compared with spending tokens on few-shot examples instead?} I expect thinking to give the highest pass@1, but for the cost to be multiple times higher per correct solution, and for few-shot examples to land between that and zero-shot but at a lower token cost. I would be surprised if thinking or few-shot examples did not raise pass@1 at all.
+  \item \textbf{Does thinking mode cost less per correct solution when compared with spending tokens on few-shot examples?} I expect thinking to give the highest pass@1, but for the cost to be multiple times higher per correct solution, and for few-shot examples to land between that and zero-shot but at a lower token cost. I would be surprised if thinking or few-shot examples did not raise pass@1 at all.
 \end{enumerate}
 
 %==============================================================================
@@ -239,21 +242,19 @@ LLM translate it into the target. Their system uses no transpiler and does not
 report token or time costs.
 
 \textbf{Explain-then-Translate.} Tang et al.~\cite{tang2023explain} translate
-MultiPL-E's canonical Python into 18 languages (the MultiPL-C2C benchmark), on
-which GPT-3.5 reaches 76.6\% pass@1 on Python-to-C++ zero-shot and 84.3\% with
-four examples, but cost is not reported. These results are a point of
-comparison for my oracle pipeline.
+MultiPL-E's canonical Python into 18 languages (the MultiPL-C2C benchmark), where GPT-3.5 reaches 76.6\% pass@1 on Python-to-C++ zero-shot and 84.3\% with
+four examples, but cost is not reported. This serves as a measuring stick for my oracle pipeline.
 
 \textbf{SACTOR.} Zhou et al.~\cite{zhou2025sactor} report token use per
 C-to-Rust translation, with a reasoning model using 3--7$\times$ more than the
-others, but do not separate reasoning from output.
+others, but do not separate reasoning from output or include Python in the study.
 
 \textbf{Lost in Translation.} Pan et al.~\cite{pan2024lost} compared rule-based
 translators with GPT-4 and found that an LLM is not strictly better than a
 transpiler (C2Rust 95\% against GPT-4's 61\%), but measured only accuracy, and
 every language in that comparison was statically typed.
 
-None of this work measures reasoning tokens across a two-stage pipeline, or tests whether a transpiler, which uses no tokens, can replace an LLM as a second stage to code generation. They are ordered from closest related to least.
+None of this work measures reasoning tokens across a two-stage pipeline, or tests whether a transpiler, which uses no tokens, can replace an LLM as a second stage of code generation.
 
 
 %==============================================================================
@@ -271,9 +272,9 @@ exists that you will use, against what you have to write yourself. And the
 failure modes you are designing against: what the software does when the model
 is wrong, which on this track is the interesting engineering.}
 
-\begin{figure}[t]
+\begin{figure}[h]
 \centering
-\resizebox{\textwidth}{!}{%
+\resizebox{0.85\textwidth}{!}{%
 \begin{tikzpicture}[
   >={Stealth[length=2mm]},
   box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
@@ -333,60 +334,86 @@ is wrong, which on this track is the interesting engineering.}
 \label{fig:pipeline}
 \end{figure}
 
-\subsection{Coding Tasks}
+The study uses one model, Qwen3-8B~\cite{yang2025qwen3}, quantized to 4 bits
+(Q4\_K\_M) to fit entirely on one RTX~3080 and served with llama.cpp. Because
+Qwen3 switches between thinking and non-thinking modes within one set of weights,
+reasoning can be isolated: every LLM call runs in one of three configurations,
+\emph{baseline} (thinking off, zero-shot), \emph{few-shot} (thinking off, three
+examples), or \emph{thinking} (thinking on, zero-shot). The switch is made per
+request through Qwen3's chat template, so all three configurations share one
+server. Few-shot examples are written in the language of the call, or as
+Python--C++ pairs using held-out known solutions. Sampling uses Qwen3's recommended settings
+for each mode rather than greedy decoding, so every call is repeated across
+several runs. Each call is capped at 16,384 generated tokens; a call that hits
+the cap counts as a failure, and the truncation rate is reported.
 
-558 HumanEval and MBPP problems that MultiPL-E~\cite{cassano2023multiple} translates to C++ (161 and 397) will be used to judge the model. Each has a fixed-signature prompt, a reference Python solution, Python tests, and an assert-based C++ test program. A task is kept if a C++ harness exists, its reference solution passes its own tests, and its types map unambiguously to C++, which excludes roughly 41 signatures that need \texttt{std::any} or \texttt{std::optional}. Three tasks are set aside as few-shot examples. The remaining roughly 500 others are used, and every exclusion is reported.
+The harness logs every call's input tokens, reasoning tokens (the
+\texttt{<think>} span, tokenized with the model's tokenizer), output tokens, and
+prefill and decode time, and it times the deterministic stages (annotation,
+transpilation, compilation, and testing) separately. Calls run one at a time,
+with prompt caching off, on a fixed GPU, model file, and llama.cpp build,
+interleaved in random order. On a 60-task sample, thinking calls generated a
+median of 1,748 tokens (mean 2,392, longest 14,608) and none reached the cap.
+One non-thinking call did, in a repetition loop. GPU memory peaked at 8.8
+of 10\,GB. Because the card also drives a display, other use of the machine adds
+timing noise and memory overhead. All generated code runs in a network-isolated Docker sandbox. Each
+C++ output is placed \emph{before} its task's test harness, so the harness's
+\texttt{\#include} lines cannot supply a header the translation left out. It is then compiled with
+\texttt{g++ -std=c++17} (AddressSanitizer and UndefinedBehaviorSanitizer flags) and
+run against the C++ tests with a timeout. 
 
-\subsection{Conditions}
-The five conditions in Figure~\ref{fig:pipeline} form three branches. In
-\emph{direct generation} (C0) the LLM receives MultiPL-E's C++ prompt and
-writes C++. In the \emph{LLM Python pipeline} it writes Python from the
-typed-Python prompt for the same problem (stage~1), which
-py2many~\cite{py2many} (A) or the same LLM (B) then translates to C++. The
-\emph{oracle pipeline} gives the same translators the reference Python,
-separating the cost of translation from the cost of generation; A-oracle uses no
-tokens at all and sets the cost floor. A transpiler that rejects its input
-counts as a failure. 
+The tasks come from the 558 HumanEval and MBPP problems that
+MultiPL-E~\cite{cassano2023multiple} translates to C++ (161 and 397). Each has a
+fixed-signature prompt, a reference Python solution, Python tests, and an
+assert-based C++ test program. A task is kept if a C++ harness exists, its
+reference solution passes its own tests, it has the signature the harness calls,
+and its types map unambiguously to C++. This excludes 41 tasks whose signatures
+need \texttt{std::any} or \texttt{std::optional}, and 40 MBPP tasks whose
+reference solution drops a parameter or uses a different function name. Three
+more are set aside as few-shot examples, leaving 474 tasks (154 HumanEval, 320
+MBPP). Every exclusion is reported.
 
-\subsection{Model Configurations}
-Every LLM call runs in one of three configurations: \emph{baseline} (thinking off, zero-shot), \emph{few-shot} (thinking
-off, three examples), or \emph{thinking} (thinking on, zero-shot). Translation prompts use the examples as
-Python--C++ pairs with known solutions. All LLM calls in a pipeline use
-the same configuration, and the C0 and stage-1 prompts are identical apart from
-the programming language.
+Each task runs under the five conditions in Figure~\ref{fig:pipeline}, which form
+three branches. In \emph{direct generation} (C0) the LLM receives MultiPL-E's C++
+prompt and writes C++. In the \emph{LLM Python pipeline} it writes Python from the
+typed-Python prompt for the same problem (stage~1), which py2many~\cite{py2many}
+(A) or the same LLM (B) then translates to C++. The \emph{oracle pipeline} gives
+the same translators the reference Python, separating the cost of translation
+from the cost of generation; A-oracle uses no tokens at all and sets the cost
+floor. All LLM calls in a pipeline use the same configuration, and the C0 and
+stage-1 prompts are identical apart from the programming language. A transpiler
+that rejects its input counts as a failure, and because py2many's support rate on
+model-written Python is unknown, condition A may have a high rejection rate.
 
-\subsection{Input preparation}
-LLM prompts are standardized prompts with the tests and examples injected. py2many needs type hints. MBPP solutions and generated code will not always have type hints, so every Python input is run through RightTyper~\cite{pizzorno2025righttyper}, the code updated to include the typing, then
-docstrings and comments are removed. For each pipeline, the same file goes to every translator. The LLM translator is asked for C++ that
-behaves exactly like the Python and is given the harness's signature. Transpiler output is instead bridged to the harness by an adapter
-that never edits generated code. RightTyper's run time counts toward the time cost of each Python pipeline.
+Before translation, every Python input goes through the same preparation.
+py2many needs type hints, which MBPP solutions and generated code do not always
+have, so each input is run through RightTyper~\cite{pizzorno2025righttyper}, the
+inferred types are written into the code, and docstrings and comments are
+removed. Within a pipeline, the resulting file goes to every translator. The LLM
+translator is asked for C++ that behaves exactly like the Python and is given the
+harness's signature; py2many's output is instead bridged to the harness by an
+adapter that never edits generated code. RightTyper's run time counts toward each
+Python pipeline's time. It is unconfirmed whether py2many accepts RightTyper’s annotations, whether RightTyper keeps MultiPL-E’s signature types rather than replacing them, and whether the adapter covers every type py2many emits. A failure of either
+is a failure in the py2many stage.
 
-\subsection{Model, measurement, and sandbox}
-The model is Qwen3-8B~\cite{yang2025qwen3}, quantized to fit one RTX~3080 (tenatively) and
-served with llama.cpp. Qwen3 switches between thinking and non-thinking modes, which allows me to isolate reasoning. Sampling uses Qwen3's recommended settings for each mode, not greedy decoding, with each pipeline run multiple times. Each call is
-capped at 16,384 generated tokens. A call that
-hits the cap counts as a failure, and the truncation rate is reported. For every
-call, the harness records input tokens, reasoning tokens by
-tokenizing the \texttt{<think>} span with the model's tokenizer, and output tokens. Prefill and decode time is recorded. Annotation, transpilation,
-compilation, and testing are timed separately. Calls run one at a time, with prompt caching off, on a
-fixed GPU, model file, and llama.cpp build, with conditions interleaved in
-random order.
+Each failure is assigned to the step where it occurs: truncation, extraction,
+transpiler rejection, compilation error, sanitizer error, timeout, or a failed
+test. For the Python pipelines, each task's stage-1 outcome is also recorded,
+which shows whether tokens were lost to a wrong first stage or a failed second
+one. A token is considered lost if it was spent on a task that fails. When the stage-1 Python fails its tests but the C++ passes, the result is
+labeled a \emph{silent repair}. Because the translation prompt asks for C++ that
+behaves exactly like the Python, a repair is an unfaithful translation. If a repair happens in thinking mode, the reasoning traces show it. Silent
+repairs may be too rare to analyze. 
 
-All generated code runs in a network-isolated Docker sandbox. Each C++ output
-is placed \emph{before} the MultiPL-E harness so that the harness's \texttt{\#include} lines cannot restore a failed translation. This is then compiled with
-\texttt{g++ -std=c++17} with AddressSanitizer and UndefinedBehaviorSanitizer,
-and run against the C++ tests with a timeout. Model files, tools, and the sandbox image are pinned; the dataset
-fetcher, configuration, prompt templates, and sandbox definition already exist.
-
-\subsection{Failure accounting, silent repair, and reasoning}
-Failures are classified by the following steps: truncation, extraction, transpiler rejection, compilation error, sanitization error, timeout, or a failed test. For the Python pipelines, each task's stage-1 outcome is recorded, which tracks if tokens were lost to a wrong first stage or a failed second one. If a Python stage fails its tests but the C++ passes, this will be labeled a \emph{silent repair}. The translation prompt asks for C++ that behaves exactly like the Python, so a repair is an unfaithful translation.
-
-In thinking mode, every C++-producing reasoning trace is checked for Python
+In thinking mode, every C++-producing trace is checked for Python
 drafts: fenced Python blocks, or lines with Python-only syntax such as
-\texttt{def f(x):} or \texttt{elif}. This covers two cases. In C0 the prompt
-contains no Python, so a draft is a detour the model chose. In the translation
-calls (B and B-oracle) the Python is already in the prompt, so lines matching the prompt are treated as a quotation, and only Python that does not appear in the input counts as a draft, which indicates that the model is re-solving the program rather than translating it. The draft detector is deterministic and validated against a sample of traces labeled by hand. Labels and detector rules will be released. 
-
+\texttt{def f(x):} or \texttt{elif}. In C0 the prompt contains no Python, so a
+draft is a detour the model chose. In the translation calls (B and B-oracle) the
+Python is already in the prompt, so lines matching it are treated as a quotation,
+and only Python that does not appear in the input counts as a draft. The draft detector is
+deterministic and validated against a sample of traces labeled by hand. It sees
+only thinking-mode traces, and its labels come from a single labeler. The labels
+and detector rules will be released.
 
 %==============================================================================
 \section{Evaluation plan}\label{sec:eval}
@@ -418,14 +445,14 @@ validation: who tries it, on what task, and what you record while they do —
 three real users beat a hundred synthetic ones. The cost line still applies:
 what does one use of your system cost to run?}
 
-\textbf{On what.} The roughly 500 curated HumanEval and MBPP tasks mentioned in
+\textbf{On what.} The 474 curated HumanEval and MBPP tasks mentioned in
 Section~\ref{sec:approach}, run under all five conditions in all three
-configurations. Both benchmarks are public since 2021, so Qwen3 has
+configurations. Both benchmarks have been public since 2021, so Qwen3 has
 probably seen them.
 
 \textbf{Against what.} The cost baseline for every pipeline is direct
-generation (C0) in the tested model configuration, and which uses the same model and
-instruction text. It differs only in having no Python stage. A-oracle, which uses no tokens,
+generation (C0) in the tested model configuration using the same model and
+instruction text. A-oracle, which uses no tokens,
 is the floor against which the LLM translation cost (B-oracle) is compared. For RQ3 the baseline is the thinking off,
 zero-shot configuration. These results can be referenced against MultiPL-C2C's Python-to-C++ pass@1 for B-oracle~\cite{tang2023explain}
 and Pan et al.'s finding that a transpiler can beat an
@@ -434,30 +461,31 @@ main run.
 
 \textbf{Measured how.} A condition's cost on a task is the sum of its calls'
 tokens, split into input, reasoning, and output, and its time is the sum over
-its stages, both logged as described in Section~\ref{sec:approach}. The
+its stages, logged as described in Section~\ref{sec:approach}. The
 primary metrics are \emph{tokens per correct solution} and \emph{seconds per
-correct solution}: everything spent on all tasks, failures included, divided by
+correct solution}. Everything spent on all tasks, failures included, is divided by
 the number of tasks solved, so wasted work is charged to the condition that
 wasted it. pass@1 is the share of tasks whose C++ compiles, runs without a
-sanitizer error or timeout, and passes every test, averaged over runs; $k=1$
-because each pipeline delivers one solution per task. Because token counts are
-"heavy-tailed"~\cite{wu2026tokenmaxxing}, per-task medians are reported alongside
-totals, and the truncation rate is reported for every condition. Each question also has its own measures, defined in Section~\ref{sec:approach}. RQ1 compares C0 with stage~1, scored on the task’s Python tests, and counts Python drafts in C0 traces. RQ2 adds the share of inputs py2many accepts (the input Python code for which it produces C++ rather than rejecting it), the stage-1 outcomes and the tokens spent on each, silent repairs, and Python drafts in translation traces. RQ3 repeats all of these for each configuration.
+sanitizer error or timeout, and passes every test. $k=1$ was chosen 
+because each pipeline delivers one solution per task. Because token counts are ``heavy-tailed''~\cite{wu2026tokenmaxxing}, per-task medians are reported alongside
+totals, and the truncation rate is reported for every condition. Secondary measures are defined in Section~\ref{sec:approach}: for RQ1, the stage-1 Python pass rate and Python drafts in C0 traces; for RQ2, the transpiler support rate (the share of inputs py2many accepts), stage-1 outcomes, silent repairs, and Python drafts in translation traces. RQ3 compares all of them across configurations.
 
 \textbf{How many runs.} Three sampled runs of every LLM condition in every
 configuration. The transpiler-only conditions are also rerun alongside them, with RightTyper sampling disabled. Comparisons are paired by task, recording every difference in tokens, time, or pass@1. The spread across runs is reported as the range of each run's aggregate. 
 
-\textbf{At what cost.} Each configuration and run needs about 2,000 LLM calls:
-C0, stage~1, and the two translation steps on roughly 500 tasks each. Assuming
-about 2,000 generated tokens per thinking call and about 80 tokens per second,
-a thinking run takes roughly 14 GPU-hours and a non-thinking run 2--3, so the
-study needs about 60 GPU-hours on an RTX~3080. Inference is local, so there is no per-token
-charge, and every result is reported with its tokens and time.
+\textbf{At what cost.} Each configuration and run needs 1,896 LLM calls: C0,
+stage~1, and the two translation steps on 474 tasks each. Measured on a 60-task
+sample, decoding runs at 111 tokens per second, and a run takes about 11.4
+GPU-hours with thinking, 1.0 for the baseline, and 0.5 with few-shot examples,
+so three runs of every configuration need about 39 GPU-hours on the RTX~3080
+(95\% interval 33--45). These figures cover LLM inference only; RightTyper,
+py2many, compilation, and tests run on the CPU. Inference is local, so there is
+no per-token charge, and every result is reported with its tokens and time. 
 
 %==============================================================================
 \section{Threats to validity, and what you will not measure}\label{sec:threats}
 \begin{guide}
-Written specifically, not generically. \emph{Our sample may not generalise} is
+Written specifically, not generically. \emph{Our sample may not generalize} is
 a sentence, not a threat. Name the three most plausible ways this project
 produces a result that looks right and is not — contamination, a metric that
 does not measure what you claim it does, a baseline you tuned less carefully
@@ -468,17 +496,30 @@ is acceptable here. Both halves of this section are required in the final
 report; starting them now is easier than starting them when you write the
 final report.
 \end{guide}
+First, HumanEval, MBPP, and their reference solutions may be in Qwen3's
+training data: the benchmarks were released in 2021, while Qwen3 was released in 2025. A model that recalls a solution needs little reasoning, so the
+thinking costs measured here may understate the cost on new problems, and
+memorization may favor C0 and the LLM translations of the oracle code.
 
-\textbf{Contamination.} HumanEval, MBPP, or their
-reference solutions may have been in Qwen3's training data, so the thinking costs measured here may
-understate the cost on new problems, and memorization may skew toward C0 or Oracle translations
+Second, the pass@1 metric can credit technically incorrect code, which would make a condition
+look cheaper per correct solution than it is. MBPP has only three tests per
+task, so a buggy solution passes whenever no test exercises the input that
+breaks it. RightTyper's annotations are derived from the same tests, so types
+reflect what is tested rather than what is always correct.
 
-\textbf{Limited test suites.} MBPP only has three tests per task, so buggy solutions could still pass in the right scenarios. RightTyper's annotations are derived from the tests, so typing is defined by what is tested and not what is always correct.
+Third, the translators are not treated identically. Only the LLM
+translator sees the harness's signature in its prompt; py2many must pick its own
+types from the Python source and relies on a purpose-built adapter, whose gaps
+would show up as failures charged to py2many. The thinking and non-thinking
+modes also use Qwen3's different recommended temperature and top-p values, so
+the thinking comparison also changes sampling slightly.
 
-\textbf{Pipeline Differences.} Only the LLM translator sees the signature of the target test as part of the prompt. The transpiler must pick its own types from the Python source. This is addressed by a purpose-built function wrapper, but may leave gaps in typing that show up as failures. Additionally, the thinking and non-thinking Qwen3 settings recommend different temperature and top-p values.
-
-\textbf{What is not measured.} The study uses one model, one transpiler, and one hardware configuration. It tests single-function problems, using single-shot pipelines rather than agents. It does not measure how fast the generated code runs, or what a paid model would charge. This is justified due to a team of one researcher in a single semester.
-
+Beyond these, the study leaves several things out: it uses one model, one transpiler, and one
+GPU. It tests single-function problems with single-shot pipelines rather than
+agents, and measures neither how fast the generated code runs nor what a paid
+model would charge. That is acceptable here because the questions concern how staging
+changes cost under controlled conditions, which these small, tested problems
+isolate. 
 %==============================================================================
 \section{Timeline and contributions}
 \begin{guide}
@@ -490,18 +531,17 @@ system — and which of those you intend to make public.
 By the end of the semester the following will exist:
 \begin{itemize}
   \item \textbf{A stage-by-stage cost record} of generating correct C++
-    directly and through a Python detour.
-    \subitem Input, reasoning, and output tokens, and wall-clock time (with and without thinking)
-  \item \textbf{Transpiler comparison} for if a transpiler can replace
-    the LLM's translation step.
-    \subitem Cost calculated per correct solution.
+    directly and through a Python detour: input, reasoning, and output tokens and
+    wall-clock time, with and without thinking.
+  \item \textbf{A transpiler comparison} of whether a transpiler can replace the
+    LLM's translation step, with cost calculated per correct solution.
   \item \textbf{A comparison of spending tokens on reasoning} against spending
     them on few-shot examples, for C++ generation and translation.
-  \item \textbf{A public harness}
-    \subitem The pipeline code, prompts, sandbox definition, raw responses, reasoning trace, and per-call
-    token and timing log, so that every reported number can be recomputed.
+  \item \textbf{A public harness}: the pipeline code, prompts, sandbox
+    definition, raw responses, reasoning traces, and per-call token and timing
+    logs, so that every reported number can be recomputed.
 \end{itemize}
-
+\pagebreak
 %==============================================================================
 \section*{References}
 \g{Any consistent style. References do not count against the five pages.}

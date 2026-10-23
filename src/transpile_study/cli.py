@@ -28,6 +28,13 @@ def main() -> None:
     p = sub.add_parser("dataset", help="Select tasks and build data/tasks/tasks.jsonl + exclusions.csv")
     p.add_argument("--config", default="configs/experiment.yaml")
 
+    p = sub.add_parser("pilot", help="Pilot: llama bench + every LLM call type on a task sample, runtime projection")
+    p.add_argument("--config", default="configs/pilot.yaml")
+    p.add_argument("--run-id", default="pilot-01", help="Run directory under runs/; rerun the same id to resume")
+    p.add_argument("--limit", type=int, help="Use only this many of the sampled tasks (smoke test)")
+    p.add_argument("--skip-bench", action="store_true", help="Do not run llama bench")
+    p.add_argument("--report-only", action="store_true", help="Rebuild report.md from existing calls")
+
     for name, help_text in RUN_STAGES.items():
         p = sub.add_parser(name, help=help_text)
         p.add_argument("--config", default="configs/experiment.yaml")
@@ -42,6 +49,11 @@ def main() -> None:
         from transpile_study.dataset.fetch import fetch
 
         fetch(args.config, args.raw_dir, args.force)
+        return
+    if args.stage == "pilot":
+        from transpile_study.pilot.run import run_pilot
+
+        run_pilot(args.config, args.run_id, args.limit, args.skip_bench, args.report_only)
         return
     raise SystemExit(f"stage '{args.stage}' is not implemented yet")
 
