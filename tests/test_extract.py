@@ -1,4 +1,4 @@
-from transpile_study.shared.extract import extract_answer, split_reasoning
+from transpile_study.shared.extract import defines_function, extract_answer, split_reasoning
 
 
 def test_split_reasoning_separates_think_span_from_answer():
@@ -79,3 +79,10 @@ def test_python_block_is_extracted():
 def test_python_method_inside_class_is_interface_mismatch():
     raw = "```python\nclass Solution:\n    def f(self, x):\n        return x\n```"
     assert extract_answer(raw, "python", "f").status == "in_class_or_namespace"
+
+
+def test_defines_function():
+    assert defines_function("inline int f(int x) {\nreturn x;\n}", "cpp", "f")
+    assert not defines_function("inline int g(int x) {\nreturn x;\n}", "cpp", "f")
+    assert defines_function("def f(x):\n    return x\n", "python", "f")
+    assert not defines_function("x = f(1)\n", "python", "f")

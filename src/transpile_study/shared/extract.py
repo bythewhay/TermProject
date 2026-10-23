@@ -51,6 +51,10 @@ def _defines(code: str, language: str, function: str) -> re.Match | None:
     return re.search(rf"(?<![\w:.>]){name}\s*\([^;]*?\)[^;{{]*\{{", code, re.DOTALL)
 
 
+def defines_function(code: str, language: str, function: str) -> bool:
+    return bool(_defines(code, language, function))
+
+
 def _cpp_brace_depth(code: str, stop: int) -> int:
     """Brace depth at `stop`, ignoring braces in comments and string/char literals."""
     depth, i = 0, 0
