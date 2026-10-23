@@ -4,6 +4,8 @@ import random
 from collections import defaultdict
 from statistics import fmean
 
+from transpile_study.shared.caps import simulate_cap  # noqa: F401  (re-exported for the pilot)
+
 
 def _by_stratum(rows: list[tuple[str, float]]) -> dict[str, list[float]]:
     groups: dict[str, list[float]] = defaultdict(list)
@@ -34,16 +36,3 @@ def bootstrap_total(rows: list[tuple[str, float]], sizes: dict[str, int], n_boot
     )
     tail = (1 - level) / 2
     return totals[int(tail * (n_boot - 1))], totals[round((1 - tail) * (n_boot - 1))]
-
-
-def simulate_cap(call: dict, cap: int) -> tuple[float, bool]:
-    """Seconds a call would take under a lower generation cap, and whether it would be truncated.
-
-    A call longer than the cap is cut at the cap at its own average decode rate. That rate includes
-    the slower decoding late in long traces, so the estimate is slightly high.
-    """
-    seconds = (call["prompt_ms"] + call["predicted_ms"]) / 1000
-    n = call["completion_tokens"]
-    if n <= cap:
-        return seconds, False
-    return (call["prompt_ms"] + call["predicted_ms"] * cap / n) / 1000, True
