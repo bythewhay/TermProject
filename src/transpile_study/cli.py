@@ -7,10 +7,6 @@ tasks that already have a result, so stages can be rerun or resumed independentl
 import argparse
 
 RUN_STAGES = {
-    "generate": "LLM generation from the task prompt: C0 (direct C++) and stage-1 Python",
-    "annotate": "RightTyper annotation of stage-1 and reference Python",
-    "translate": "LLM translation of annotated Python: B and B_oracle",
-    "transpile": "py2many translation of annotated Python: A and A_oracle",
     "evaluate": "Compile and test C++, run Python tests on stage-1 output, static metrics",
     "analyze": "Aggregate results, outcome breakdown, statistical tests, tables and figures",
 }

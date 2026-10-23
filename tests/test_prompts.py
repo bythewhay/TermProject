@@ -1,6 +1,6 @@
 import pytest
 
-from transpile_study.prompts import build_messages, render
+from transpile_study.shared.prompts import build_messages, render
 
 
 def test_render_substitutes_placeholders():

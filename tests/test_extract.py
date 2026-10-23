@@ -1,4 +1,4 @@
-from transpile_study.extract import extract_answer, split_reasoning
+from transpile_study.shared.extract import extract_answer, split_reasoning
 
 
 def test_split_reasoning_separates_think_span_from_answer():

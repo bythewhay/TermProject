@@ -6,8 +6,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from statistics import fmean, median
 
-from transpile_study.pilot.bench import bench_sort_key, bench_table
-from transpile_study.pilot.projection import (
+from transpile_study.pilot.components.bench import bench_sort_key, bench_table
+from transpile_study.pilot.components.projection import (
     bootstrap_total,
     project_total,
     simulate_cap,

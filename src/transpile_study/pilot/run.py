@@ -22,12 +22,12 @@ from pathlib import Path
 
 import yaml
 
-from transpile_study.annotate.normalize import normalize_python
-from transpile_study.dataset.tasks import Task, load_tasks, type_excluded
-from transpile_study.extract import extract_answer
-from transpile_study.inference.client import LlamaClient
-from transpile_study.inference.server import LlamaServer, gpu_snapshot, llama_version
-from transpile_study.prompts import build_messages, load_template, render
+from transpile_study.shared.normalize import normalize_python
+from transpile_study.shared.tasks import Task, load_tasks, type_excluded
+from transpile_study.shared.extract import extract_answer
+from transpile_study.shared.inference.client import LlamaClient
+from transpile_study.shared.inference.server import LlamaServer, gpu_snapshot, llama_version
+from transpile_study.shared.prompts import build_messages, load_template, render
 
 INDEPENDENT_KINDS = ("C0", "S1", "BO")
 LANGUAGE = {"C0": "cpp", "S1": "python", "B": "cpp", "BO": "cpp"}
@@ -252,8 +252,8 @@ class Pilot:
 
 
 def run_pilot(config_path: str, run_id: str, limit: int | None, skip_bench: bool, report_only: bool) -> None:
-    from transpile_study.pilot.bench import run_bench
-    from transpile_study.pilot.report import write_report
+    from transpile_study.pilot.components.bench import run_bench
+    from transpile_study.pilot.components.report import write_report
 
     pilot = Pilot(config_path, run_id)
     if not report_only:

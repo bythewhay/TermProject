@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from transpile_study.pilot.projection import (
+from transpile_study.pilot.components.projection import (
     bootstrap_total,
     project_total,
     simulate_cap,
@@ -78,7 +78,7 @@ def test_simulate_cap_leaves_short_calls_alone():
 
 
 def test_per_task_seconds_sums_every_call_of_a_task_within_the_chosen_configurations():
-    from transpile_study.pilot.report import per_task_seconds
+    from transpile_study.pilot.components.report import per_task_seconds
 
     calls = [
         {"task_id": "a", "source": "he", "config": "baseline", "wall_s": 1.0},

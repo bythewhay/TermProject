@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass
 
 import httpx
 
-from transpile_study.extract import split_reasoning
+from transpile_study.shared.extract import split_reasoning
 
 
 def split_token_counts(raw: str, completion_tokens: int, thinking: bool, count_tokens: Callable[[str], int]) -> tuple[int, int]:

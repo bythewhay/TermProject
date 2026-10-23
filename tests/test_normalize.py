@@ -1,6 +1,6 @@
 import ast
 
-from transpile_study.annotate.normalize import normalize_python
+from transpile_study.shared.normalize import normalize_python
 
 
 def _top_level_kinds(code: str) -> list[str]:

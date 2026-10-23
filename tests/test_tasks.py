@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from transpile_study.dataset.tasks import (
+from transpile_study.shared.tasks import (
     cpp_signature,
     load_tasks,
     merge_annotations,

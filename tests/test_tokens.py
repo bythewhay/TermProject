@@ -1,4 +1,4 @@
-from transpile_study.inference.client import split_token_counts
+from transpile_study.shared.inference.client import split_token_counts
 
 
 def words(text: str) -> int:
