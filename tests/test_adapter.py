@@ -107,3 +107,11 @@ def test_tool_name_may_differ_from_the_harness_name(sandbox, cfg):   # HumanEval
     tests = '}\nint main() {\n    auto candidate = ::string_length;\n    assert(candidate(("abc")) == (3));\n}\n'
     tu = assemble_adapted(gen, "strlen", sig, cpp_harness(HP.format(sig=sig), tests))
     assert evaluate_cpp(sandbox, cfg, tu).outcome == "pass"
+
+
+def test_wrapper_renames_parameters_and_opens_the_tool_namespace():
+    h = parse_signature("std::string flip_case(std::string string)")
+    t = find_signature("using namespace std;\nstring filp_case(string str){\n", "filp_case")
+    text = wrapper(h, t)
+    assert text.startswith("std::string flip_case(std::string p0) {\n    using namespace tool;\n")
+    assert "string a0 = adapt::convert<string>(p0);" in text
