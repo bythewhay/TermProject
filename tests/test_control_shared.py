@@ -101,3 +101,10 @@ def test_run_parallel_runs_on_result_in_the_calling_thread():
     threads = []
     run_parallel(range(5), lambda i: i, 3, lambda item, r: threads.append(threading.current_thread()))
     assert set(threads) == {threading.current_thread()}
+
+
+@pytest.mark.parametrize("workers", [0, -3])
+def test_run_parallel_treats_non_positive_workers_as_one(workers):
+    seen = []
+    run_parallel([1, 2, 3], lambda i: i, workers, lambda item, r: seen.append(item))
+    assert seen == [1, 2, 3]

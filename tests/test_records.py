@@ -82,3 +82,11 @@ def test_load_state_keys_every_record_type(tmp_path):
 def test_load_state_of_an_empty_directory_is_empty(tmp_path):
     state = load_state(tmp_path)
     assert state.calls == state.annotations == state.transpiles == state.evals == {}
+
+
+def test_records_with_unicode_line_separators_survive_a_round_trip(tmp_path):
+    log = JsonlLog(tmp_path / "x.jsonl")
+    tricky = {"text": "a b\x85c d\x0be\x0cf\x1c"}
+    log.append(tricky)
+    log.append({"text": "next"})
+    assert log.records() == [tricky, {"text": "next"}]

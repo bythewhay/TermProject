@@ -64,7 +64,7 @@ class JsonlLog:
     def records(self) -> list[dict]:
         if not self.path.exists():
             return []
-        lines = self.path.read_text(encoding="utf-8").splitlines()
+        lines = self.path.read_text(encoding="utf-8").split("\n")
         while lines and not lines[-1].strip():
             lines.pop()
         out = []

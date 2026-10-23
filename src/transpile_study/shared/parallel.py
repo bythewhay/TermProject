@@ -20,6 +20,7 @@ def run_parallel(items: Iterable[T], fn: Callable[[T], R], workers: int,
     A failing item is printed and left unrecorded. Once `stop` is set no new item starts and in-flight
     items finish. Returns the number of items not started.
     """
+    workers = max(1, workers)
     it = iter(items)
     pending: dict[Future, T] = {}
 
@@ -34,7 +35,7 @@ def run_parallel(items: Iterable[T], fn: Callable[[T], R], workers: int,
                 continue
             on_result(item, result)
 
-    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+    with ThreadPoolExecutor(max_workers=workers) as pool:
         while not (stop and stop.is_set()):
             if len(pending) >= workers:
                 drain(block=True)
