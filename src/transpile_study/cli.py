@@ -7,7 +7,6 @@ tasks that already have a result, so stages can be rerun or resumed independentl
 import argparse
 
 RUN_STAGES = {
-    "evaluate": "Compile and test C++, run Python tests on stage-1 output, static metrics",
     "analyze": "Aggregate results, outcome breakdown, statistical tests, tables and figures",
 }
 
@@ -41,6 +40,11 @@ def main() -> None:
     p.add_argument("--sample", help="Only the tasks listed in this pilot sample.json")
     p.add_argument("--limit", type=int, help="Only the first N tasks (smoke test)")
     p.add_argument("--allow-dirty", action="store_true", help="Start a main run from uncommitted code")
+
+    p = sub.add_parser("evaluate", help="Compile and test a run's C++, run the stage-1 Python tests")
+    p.add_argument("--config", default="configs/experiment.yaml")
+    p.add_argument("--path", required=True, help="Run directory, e.g. runs/main/run-1")
+    p.add_argument("--redo", action="store_true", help="Archive evals.jsonl and evaluate everything again")
 
     for name, help_text in RUN_STAGES.items():
         p = sub.add_parser(name, help=help_text)
@@ -91,6 +95,22 @@ def main() -> None:
         except LockHeld as e:   # another process holds this run id, or the GPU
             raise SystemExit(str(e)) from None
         print(f"run {status}" + ("; rerun the same command to resume" if status == "stopped" else ""))
+        return
+    if args.stage == "evaluate":
+        from pathlib import Path
+
+        from transpile_study.evaluate.stage import evaluate_run
+        from transpile_study.shared.control import LockHeld, StopFlag, run_lock
+        from transpile_study.shared.records import run_id_of
+
+        stop = StopFlag()
+        stop.install()
+        try:
+            with run_lock(run_id_of(Path(args.path))):
+                status = evaluate_run(args.config, Path(args.path), args.redo, stop)
+        except LockHeld as e:
+            raise SystemExit(str(e)) from None
+        print(f"evaluate {status}" + ("; rerun the same command to resume" if status == "stopped" else ""))
         return
     raise SystemExit(f"stage '{args.stage}' is not implemented yet")
 
