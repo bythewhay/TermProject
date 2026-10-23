@@ -1,0 +1,85 @@
+import pytest
+
+from transpile_study.shared.cpp import assemble, classify, cpp_harness, evaluate_cpp
+from transpile_study.shared.sandbox.runner import StepResult
+
+PROMPT = "#include<assert.h>\n#include<bits/stdc++.h>\n// Doc.\nlong f(long x) {\n"
+TESTS = "}\nint main() {\n    auto candidate = ::f;\n    assert(candidate(1) == 2);\n}\n"
+
+
+def test_harness_is_prompt_includes_then_tests_without_the_closing_brace():
+    assert cpp_harness(PROMPT, TESTS) == (
+        "#include<assert.h>\n#include<bits/stdc++.h>\nint main() {\n    auto candidate = ::f;\n    assert(candidate(1) == 2);\n}\n")
+
+
+def test_generated_code_comes_before_the_harness():
+    tu = assemble("long f(long x) { return x + 1; }", cpp_harness(PROMPT, TESTS))
+    assert tu.index("long f") < tu.index("#include<assert.h>")
+
+
+def r(name, exit_code=0, timed_out=False, stderr=""):
+    return StepResult(name, None if timed_out else exit_code, timed_out, 0.1, "", stderr)
+
+
+@pytest.mark.parametrize("steps, outcome, detail", [
+    ([r("compile", 1, stderr="error: 'vector' was not declared")], "compile_error", None),
+    ([r("compile", timed_out=True)], "compile_error", "compile_timeout"),
+    ([r("compile"), r("run", timed_out=True)], "timeout", None),
+    ([r("compile"), r("run", 1, stderr="==1==ERROR: AddressSanitizer: heap-buffer-overflow")], "sanitizer_error", "asan"),
+    ([r("compile"), r("run", 23, stderr="==1==ERROR: LeakSanitizer: detected memory leaks")], "sanitizer_error", "lsan"),
+    ([r("compile"), r("run", 1, stderr="main.cpp:3:7: runtime error: signed integer overflow")], "sanitizer_error", "ubsan"),
+    ([r("compile"), r("run", -6, stderr="main: main.cpp:9: int main(): Assertion `candidate(1) == 2' failed.")], "failed_test", "assertion"),
+    ([r("compile"), r("run", -6, stderr="terminate called after throwing an instance of 'std::out_of_range'")], "failed_test", "uncaught_exception"),
+    ([r("compile"), r("run", -11)], "failed_test", "signal_11"),
+    ([r("compile"), r("run", 3)], "failed_test", "exit_3"),
+    ([r("compile"), r("run")], "pass", None),
+])
+def test_classify(steps, outcome, detail):
+    o = classify(steps)
+    assert (o.outcome, o.detail) == (outcome, detail)
+
+
+def test_warnings_are_counted_but_never_fail():
+    o = classify([r("compile", stderr="a.cpp:1: warning: unused\na.cpp:2: warning: sign\n"), r("run")])
+    assert (o.outcome, o.warnings) == ("pass", 2)
+
+
+def test_standalone_diagnostic_does_not_affect_the_outcome():
+    o = classify([r("syntax_check", 1, stderr="error: x"), r("compile"), r("run")])
+    assert (o.outcome, o.standalone_compiles) == ("pass", False)
+    assert classify([r("syntax_check"), r("compile"), r("run")]).standalone_compiles is True
+    assert classify([r("compile"), r("run")]).standalone_compiles is None
+
+
+H = cpp_harness("#include<assert.h>\n#include<bits/stdc++.h>\nlong f(long x) {\n",
+                "}\nint main() {\n    auto candidate = ::f;\n    assert(candidate((1)) == (1));\n}\n")
+
+
+@pytest.mark.sandbox
+@pytest.mark.parametrize("generated, outcome, detail", [
+    ("long f(long x) { return x; }", "pass", None),
+    ("long f(long x) { std::vector<long> v{x}; return v[0]; }", "compile_error", None),   # harness includes come later
+    ("long f(long x) { return x + 1; }", "failed_test", "assertion"),
+    ("long f(long x) { int* p = new int[1]; long y = p[x]; delete[] p; return y; }", "sanitizer_error", "asan"),
+    ("long f(long x) { volatile long spin = x; while (spin > 0) {} return x; }", "timeout", None),
+])
+def test_known_programs(sandbox, cfg, generated, outcome, detail):
+    o = evaluate_cpp(sandbox, cfg, assemble(generated, H))
+    assert (o.outcome, o.detail) == (outcome, detail)
+
+
+@pytest.mark.sandbox
+def test_undefined_behavior_with_passing_asserts_is_a_sanitizer_error(sandbox, cfg):
+    gen = "long f(long x) { int a = 2147483647; a += (int)x; return 1; }"
+    o = evaluate_cpp(sandbox, cfg, assemble(gen, H))
+    assert (o.outcome, o.detail) == ("sanitizer_error", "ubsan")
+
+
+@pytest.mark.sandbox
+def test_harness_reference_survives_using_namespace_std(sandbox, cfg):   # harness as corrected by Task 9
+    gen = ("#include <algorithm>\n#include <vector>\nusing namespace std;\n"
+           "long max_element(vector<long> l) { return *std::max_element(l.begin(), l.end()); }")
+    harness = cpp_harness("#include<assert.h>\n#include<bits/stdc++.h>\nlong max_element(std::vector<long> l) {\n",
+        "}\nint main() {\n    auto candidate = ::max_element;\n"
+        "    assert(candidate((std::vector<long>({(long)1, (long)3, (long)2}))) == (3));\n}\n")
+    assert evaluate_cpp(sandbox, cfg, assemble(gen, harness)).outcome == "pass"
