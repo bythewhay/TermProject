@@ -1,5 +1,7 @@
+import csv
 import json
 import math
+import shutil
 from collections import Counter
 
 import pytest
@@ -65,7 +67,8 @@ def test_draws_without_solves_are_skipped_not_fatal():
     assert all(math.isnan(v) for v in (diff, lo, hi))
 
 
-def test_write_analysis_smoke(tmp_run, tmp_path):  # noqa: F811
+def analysis_config(tmp_run, tmp_path):
+    """A config for the tmp_run fixture, whose records are renamed to the configured baseline."""
     tasks_file = tmp_path / "tasks.jsonl"
     rows = [{"task_id": t, "source": s.source, "entry_point": "f", "cpp_prompt": "", "cpp_signature": "",
              "cpp_tests": "", "python_prompt": "", "reference_python": None, "python_tests": "", "cpp_name": "f"}
@@ -77,16 +80,79 @@ def test_write_analysis_smoke(tmp_run, tmp_path):  # noqa: F811
         "analysis": {"bootstrap": 30, "seed": 1, "caps": [64]},
         "dataset": {"tasks_file": str(tasks_file), "harness_validation_file": str(tmp_path / "missing.csv")},
     }))
-    # the fixture's records use configuration "c1"; rename it to the configured baseline
     for name in ("calls", "annotations", "transpiles", "evals"):
         f = tmp_run / f"{name}.jsonl"
         f.write_text(f.read_text().replace('"c1"', '"baseline"'))
+    return str(config)
+
+
+def read_csv(path):
+    with open(path, newline="") as f:
+        return list(csv.DictReader(f))
+
+
+@pytest.fixture
+def analysed(tmp_run, tmp_path):  # noqa: F811
     out = tmp_path / "out"
-    write_analysis(str(config), [tmp_run], out)
-    summary = (out / "summary.md").read_text()
+    write_analysis(analysis_config(tmp_run, tmp_path), [tmp_run], out)
+    return out
+
+
+def test_write_analysis_smoke(analysed):
+    summary = (analysed / "summary.md").read_text()
     assert "tokens per correct" in summary
     assert "RQ1" in summary and "A_oracle determinism" in summary
-    assert (out / "performance.csv").exists() and (out / "rq2.csv").exists()
+    assert (analysed / "performance.csv").exists() and (analysed / "rq2.csv").exists()
+
+
+def test_comparisons_report_each_subset_with_solved_counts_and_generated_tokens(analysed):
+    rows = [r for r in read_csv(analysed / "rq2.csv") if r["comparison"] == "baseline: A vs C0"]
+    assert {r["subset"] for r in rows} == {"humaneval", "mbpp", "combined"}
+    pick_ = {(r["subset"], r["metric"]): r for r in rows}
+    he = pick_["humaneval", "tokens per correct"]       # t1: A passes with 250 tokens, C0 with 160
+    assert (float(he["x value"]), float(he["y value"]), he["tasks"]) == (250.0, 160.0, "1")
+    assert (he["x solved per run"], he["y solved per run"]) == ("1", "1")
+    assert pick_["mbpp", "pass@1"]["x solved per run"] == "0"      # t2 fails in both
+    assert float(pick_["humaneval", "generated tokens per correct"]["x value"]) == 50.0   # 30 + 20, no input
+    assert pick_["combined", "pass@1"]["x solved per run"] == "1"
+
+
+def test_rq1_has_generated_tokens_per_call_and_caps_have_solved_counts(analysed):
+    rq1 = {(r["subset"], r["metric"]): r for r in read_csv(analysed / "rq1.csv") if r["comparison"].startswith("baseline")}
+    assert float(rq1["combined", "tokens per call"]["y value"]) == 250.0          # S1: 200 + 30 + 20
+    assert float(rq1["combined", "generated tokens per call"]["y value"]) == 50.0
+    caps = read_csv(analysed / "caps.csv")
+    assert {"solved per run", "tokens per correct (generated)"} <= set(caps[0])
+
+
+def test_tokens_by_stage_splits_b_into_its_two_calls(analysed):
+    rows = {(r["condition"], r["call"]): r for r in read_csv(analysed / "tokens_by_stage.csv") if r["configuration"] == "baseline"}
+    assert set(rows) == {("C0", "C0"), ("A", "S1"), ("B", "S1"), ("B", "B"), ("B_oracle", "BO")}
+    b = rows["B", "B"]
+    assert (b["calls"], b["input total"], b["reasoning total"], b["output total"]) == ("2", "600", "20", "80")
+    assert b["output median per task"] == "40.0"
+    assert rows["B", "S1"]["input total"] == "400"
+
+
+def test_csv_values_are_raw_and_markdown_rounded_and_compile_is_charged(analysed):
+    perf = [r for r in read_csv(analysed / "time_by_stage.csv") if r["condition"] == "B"][0]
+    assert perf["prefill total s"] == "2.2"
+    summary = (analysed / "summary.md").read_text()
+    assert "Test seconds are measured but not charged" in summary
+    assert "Compile and test" not in summary
+
+
+def test_csv_keeps_full_precision(tmp_path):
+    from transpile_study.analysis.report import _cell
+    assert _cell(1 / 3) == repr(1 / 3) and _cell(1 / 3, True) == "0.3333"
+
+
+def test_a_run_number_in_two_paths_is_an_error(tmp_run, tmp_path):  # noqa: F811
+    config = analysis_config(tmp_run, tmp_path)
+    copy = tmp_path / "other" / "run-1"
+    shutil.copytree(tmp_run, copy)
+    with pytest.raises(ValueError, match="run 1 appears in more than one --path"):
+        write_analysis(config, [tmp_run, copy], tmp_path / "out")
 
 
 def test_determinism_lists_tasks_whose_oracle_differs_across_runs(tmp_path):

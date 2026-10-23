@@ -22,16 +22,17 @@ def summary_tables(attempts: Sequence[Attempt], cfg: dict) -> dict[str, list[lis
     return {
         "performance": t.performance_table(attempts, configs),
         "never_solved": t.never_solved_table(attempts, defects),
-        "tokens_by_stage": t.tokens_by_stage_table(attempts, configs),
+        "tokens_by_condition": t.tokens_by_stage_table(attempts, configs),
         "time_by_stage": t.time_by_stage_table(attempts, configs),
     }
 
 
-def _cell(value: object) -> str:
+def _cell(value: object, digits: bool = False) -> str:
+    """CSV cells are raw; the markdown view rounds floats to four significant digits."""
     if value is None:
         return ""
     if isinstance(value, float):
-        return "nan" if math.isnan(value) else f"{value:.4g}"
+        return "nan" if math.isnan(value) else f"{value:.4g}" if digits else repr(value)
     return str(value)
 
 
@@ -43,7 +44,7 @@ def _write_csv(path: Path, table: list[list]) -> None:
 def _markdown(table: list[list]) -> str:
     if len(table) == 1:
         return "_none_\n"
-    rows = [[_cell(v).replace("|", "\\|").replace("\n", " ") for v in row] for row in table]
+    rows = [[_cell(v, True).replace("|", "\\|").replace("\n", " ") for v in row] for row in table]
     lines = ["| " + " | ".join(rows[0]) + " |", "|" + "---|" * len(rows[0])]
     lines += ["| " + " | ".join(r) + " |" for r in rows[1:]]
     return "\n".join(lines) + "\n"
@@ -54,8 +55,10 @@ SECTIONS = [
     ("performance", "Performance: pass@1, tokens per correct, seconds per correct, wall time, truncation",
      "Per configuration and condition. Each metric shows its mean over runs, the per-run values and their range. "
      "Tokens and seconds per correct divide a run's whole cost, failures included, by its solved attempts."),
-    ("tokens_by_stage", "Tokens by kind", "Totals, and the median over tasks of a task's mean over its runs."),
-    ("time_by_stage", "Time by stage", "Compile and test seconds are measured but not charged."),
+    ("tokens_by_condition", "Tokens by kind", "Totals, and the median over tasks of a task's mean over its runs."),
+    ("tokens_by_stage", "Tokens by stage (per call)",
+     "Each condition's tokens split into its LLM calls, as totals and per-task medians."),
+    ("time_by_stage", "Time by stage", "Test seconds are measured but not charged; every other stage is charged."),
     ("never_solved", "Tasks never solved (any condition, configuration or run)",
      "For hand inspection (§4.1). Harness defects are marked from harness_validation.csv when it exists."),
     ("stage1", "Stage-1 pass rate", "Python tests on the stage-1 output; a truncated or unextracted stage 1 counts as a failure."),
@@ -75,6 +78,16 @@ SECTIONS = [
 ]
 
 
+def _require_unique_runs(attempts: Sequence[Attempt]) -> None:
+    seen = set()
+    for a in attempts:
+        key = (a.task_id, a.condition, a.config, a.run)
+        if key in seen:
+            raise ValueError(f"run {a.run} appears in more than one --path (first duplicate: {a.task_id}, "
+                             f"{a.condition}, {a.config}); give each run directory a distinct run number")
+        seen.add(key)
+
+
 def write_analysis(config_path: str, paths: Sequence[Path], out_dir: Path) -> None:
     cfg = load_config(config_path)
     configs = list(cfg["configurations"])
@@ -84,9 +97,11 @@ def write_analysis(config_path: str, paths: Sequence[Path], out_dir: Path) -> No
     calls = {key: rec for s in states for key, rec in s.calls.items()}
 
     attempts = build_attempts(paths, tasks, configs)
+    _require_unique_runs(attempts)
     s1 = s1_python_passed(paths, tasks)
     tables = summary_tables(attempts, cfg)
     tables.update({
+        "tokens_by_stage": t.tokens_by_call_table(attempts, calls, configs),
         "stage1": t.stage1_table(attempts, s1, configs),
         "support": rt.support_table(states),
         "annotation": rt.annotation_table(states),

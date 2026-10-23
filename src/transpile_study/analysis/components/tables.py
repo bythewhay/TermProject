@@ -62,6 +62,10 @@ def _cost_per_correct(rows: Sequence[Attempt], cost: Callable[[Attempt], float])
     return [v for v, _ in per_correct(rows, cost).values()]
 
 
+def _solved_per_run(rows: Sequence[Attempt]) -> str:
+    return "/".join(str(sum(a.passed for a in r)) for r in _by_run(rows).values())
+
+
 def _spread_columns(name: str) -> list[str]:
     return [name, f"{name}, per run", f"{name}, range"]
 
@@ -136,8 +140,33 @@ def tokens_by_stage_table(attempts: Sequence[Attempt], configs: Sequence[str]) -
     return table
 
 
+def tokens_by_call_table(attempts: Sequence[Attempt], calls: dict[tuple, dict], configs: Sequence[str]) -> Table:
+    """Tokens by stage: each condition's tokens split into its LLM calls (A: S1; B: S1 and B; C0; B_oracle: BO),
+    as totals and as the median over tasks of a task's mean over its runs."""
+    kinds = ("input", "reasoning", "output")
+    field = {"input": "prompt_tokens", "reasoning": "reasoning_tokens", "output": "output_tokens"}
+    call_kinds = {"C0": ("C0",), "A": ("S1",), "B": ("S1", "B"), "B_oracle": ("BO",)}
+    table = [["configuration", "condition", "call", "calls", *(f"{k} total" for k in kinds),
+              *(f"{k} median per task" for k in kinds)]]
+    for config in configs:
+        for condition, names in call_kinds.items():
+            keys = {(a.task_id, a.run) for a in select(attempts, config, condition)}
+            for kind in names:
+                rows = [c for (task_id, k, cfg_name, run), c in calls.items()
+                        if k == kind and cfg_name == config and (task_id, run) in keys]
+                if not rows:
+                    continue
+                per_task: dict[str, list[dict]] = defaultdict(list)
+                for c in rows:
+                    per_task[c["task_id"]].append(c)
+                table.append([config, condition, kind, len(rows),
+                              *(sum(c.get(field[k]) or 0 for c in rows) for k in kinds),
+                              *(median(fmean(c.get(field[k]) or 0 for c in r) for r in per_task.values()) for k in kinds)])
+    return table
+
+
 def time_by_stage_table(attempts: Sequence[Attempt], configs: Sequence[str]) -> Table:
-    """Seconds by stage. Compile and test are measured but not charged."""
+    """Seconds by stage. Test seconds are measured but not charged; every other stage is."""
     table = [["configuration", "condition", *(f"{s} total s" for s in STAGES), *(f"{s} mean s per attempt" for s in STAGES)]]
     for config in configs:
         for condition in CONDITIONS:
@@ -182,14 +211,16 @@ def silent_repair_table(attempts: Sequence[Attempt], s1_passed: dict[tuple[str, 
 
 def cap_table(by_cap: dict[str, Sequence[Attempt]], configs: Sequence[str]) -> Table:
     """Pass@1 and cost at each simulated lower generation cap (combined over both benchmarks)."""
-    table = [["cap", "configuration", "condition", "pass@1", "tokens per correct (total)", "seconds per correct", "truncation rate"]]
+    table = [["cap", "configuration", "condition", "pass@1", "solved per run", "tokens per correct (total)", "tokens per correct (generated)",
+              "seconds per correct", "truncation rate"]]
     for cap, attempts in by_cap.items():
         for config in configs:
             for condition in CONDITIONS:
                 rows = select(attempts, config, condition)
                 if rows:
-                    table.append([cap, config, condition, pass_at_1(rows),
+                    table.append([cap, config, condition, pass_at_1(rows), _solved_per_run(rows),
                                   spread(_cost_per_correct(rows, total_tokens))[0],
+                                  spread(_cost_per_correct(rows, generated_tokens))[0],
                                   spread(_cost_per_correct(rows, charged_seconds))[0], truncation_rate(rows)])
     return table
 
@@ -211,18 +242,26 @@ def mean_cost(cost: Callable[[Attempt], float]) -> Callable[[Sequence[Attempt]],
 METRICS: dict[str, Callable[[Sequence[Attempt]], float]] = {
     "pass@1": pass_at_1,
     "tokens per correct": mean_per_correct(total_tokens),
+    "generated tokens per correct": mean_per_correct(generated_tokens),
     "seconds per correct": mean_per_correct(charged_seconds),
 }
-COMPARISON_HEADER = ["comparison", "metric", "x", "y", "x value", "y value", "difference (x - y)", "CI low", "CI high",
-                     "tasks", "draws skipped"]
+COMPARISON_HEADER = ["comparison", "subset", "metric", "x", "y", "x value", "y value", "difference (x - y)", "CI low",
+                     "CI high", "tasks", "x solved per run", "y solved per run", "draws skipped"]
 
 
 def comparison_rows(label: str, x: Sequence[Attempt], y: Sequence[Attempt], x_name: str, y_name: str, cfg: dict,
                     metrics: dict[str, Callable[[Sequence[Attempt]], float]] = METRICS) -> Table:
+    """One row per subset (HumanEval, MBPP, combined) and metric. Solved counts are per run, over the common tasks."""
     out = []
-    for metric, statistic in metrics.items():
-        b = bootstrap(x, y, statistic, cfg["analysis"]["bootstrap"], cfg["analysis"]["seed"])
-        out.append([label, metric, x_name, y_name, b.x_value, b.y_value, b.diff, b.lo, b.hi, b.n_tasks, b.skipped])
+    for subset in SUBSETS:
+        xs = [a for a in x if subset == "combined" or a.source == subset]
+        ys = [a for a in y if subset == "combined" or a.source == subset]
+        common = {a.task_id for a in xs} & {a.task_id for a in ys}
+        solved = [_solved_per_run([a for a in side if a.task_id in common]) for side in (xs, ys)]
+        for metric, statistic in metrics.items():
+            b = bootstrap(xs, ys, statistic, cfg["analysis"]["bootstrap"], cfg["analysis"]["seed"])
+            out.append([label, subset, metric, x_name, y_name, b.x_value, b.y_value, b.diff, b.lo, b.hi, b.n_tasks,
+                        *solved, b.skipped])
     return out
 
 
@@ -273,7 +312,8 @@ def call_attempts(attempts: Sequence[Attempt], s1_passed: dict[tuple[str, str, i
 def rq1_table(attempts: Sequence[Attempt], s1_passed: dict[tuple[str, str, int], bool], calls: dict[tuple, dict],
               cfg: dict) -> Table:
     """The C0 call against the S1 call: pass rate (C0 against the stage-1 Python), tokens and time."""
-    metrics = {**METRICS, "tokens per call": mean_cost(total_tokens), "seconds per call": mean_cost(charged_seconds)}
+    metrics = {**METRICS, "tokens per call": mean_cost(total_tokens),
+               "generated tokens per call": mean_cost(generated_tokens), "seconds per call": mean_cost(charged_seconds)}
     table = [COMPARISON_HEADER]
     for config in cfg["configurations"]:
         c0, s1 = call_attempts(attempts, s1_passed, calls, config)
