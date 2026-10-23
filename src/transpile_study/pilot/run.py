@@ -27,18 +27,11 @@ from transpile_study.shared.tasks import Task, load_tasks, type_excluded
 from transpile_study.shared.extract import extract_answer
 from transpile_study.shared.inference.client import LlamaClient
 from transpile_study.shared.inference.server import LlamaServer, gpu_snapshot, llama_version
-from transpile_study.shared.prompts import build_messages, load_template, render
+from transpile_study.shared.prompts import LANGUAGE, build_messages, call_seed, load_template, user_prompt
 
 INDEPENDENT_KINDS = ("C0", "S1", "BO")
-LANGUAGE = {"C0": "cpp", "S1": "python", "B": "cpp", "BO": "cpp"}
 
 Call = tuple[str, str, str]  # (task_id, kind, configuration)
-
-
-def call_seed(task_id: str, kind: str, config: str, run: int) -> int:
-    """Fixed sampling seed per (task, call type, configuration, run) (§4.5)."""
-    digest = hashlib.sha256(f"{task_id}|{kind}|{config}|{run}".encode()).digest()
-    return int.from_bytes(digest[:4], "big") % 2**31
 
 
 def stratified_sample(tasks: list, n: int, seed: int) -> list:
@@ -117,13 +110,6 @@ class Pilot:
 
     # ---- prompts -----------------------------------------------------------------------------
 
-    def _user_prompt(self, task: Task, kind: str, python_code: str | None = None) -> str:
-        if kind == "C0":
-            return render(self.templates["direct_cpp"], cpp_prompt=task.cpp_prompt.strip())
-        if kind == "S1":
-            return render(self.templates["stage1_python"], python_prompt=task.python_prompt)
-        return render(self.templates["translate_py_cpp"], cpp_signature=task.cpp_signature, python_code=python_code)
-
     def few_shot_examples(self, kind: str, tasks: dict[str, Task]) -> list[tuple[str, str]]:
         examples = []
         for spec in self.few_shot_spec:
@@ -131,9 +117,9 @@ class Pilot:
             reference, _ = normalize_python(task.reference_python)
             cpp_answer = f"```cpp\n{spec['cpp'].strip()}\n```"
             if kind == "S1":
-                examples.append((self._user_prompt(task, kind), f"```python\n{reference}\n```"))
+                examples.append((user_prompt(self.templates, task, kind), f"```python\n{reference}\n```"))
             else:
-                examples.append((self._user_prompt(task, kind, reference), cpp_answer))
+                examples.append((user_prompt(self.templates, task, kind, reference), cpp_answer))
         return examples
 
     # ---- run ---------------------------------------------------------------------------------
@@ -206,7 +192,7 @@ class Pilot:
                     python_code, input_removed = normalize_python(s1["code"])
                 elif kind == "BO":
                     python_code, input_removed = normalize_python(task.reference_python)
-                messages = build_messages(self.system, self._user_prompt(task, kind, python_code), examples[(kind, config)])
+                messages = build_messages(self.system, user_prompt(self.templates, task, kind, python_code), examples[(kind, config)])
                 thinking = configs[config]["thinking"]
                 seed = call_seed(task_id, kind, config, run)
                 result = client.chat(

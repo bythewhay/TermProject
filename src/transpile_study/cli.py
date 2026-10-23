@@ -34,6 +34,14 @@ def main() -> None:
     p.add_argument("--skip-bench", action="store_true", help="Do not run llama bench")
     p.add_argument("--report-only", action="store_true", help="Rebuild report.md from existing calls")
 
+    p = sub.add_parser("run", help="Execute one run's generation units (LLM calls, RightTyper, py2many), one step at a time")
+    p.add_argument("--config", default="configs/experiment.yaml")
+    p.add_argument("--run-id", required=True, help="Run directory under runs/ (e.g. main, pilot-02, debug-01); rerun to resume")
+    p.add_argument("--run", type=int, help="Run number, written to runs/<run-id>/run-<n>/ (default: pilot-01's flat layout, run 1)")
+    p.add_argument("--sample", help="Only the tasks listed in this pilot sample.json")
+    p.add_argument("--limit", type=int, help="Only the first N tasks (smoke test)")
+    p.add_argument("--allow-dirty", action="store_true", help="Start a main run from uncommitted code")
+
     for name, help_text in RUN_STAGES.items():
         p = sub.add_parser(name, help=help_text)
         p.add_argument("--config", default="configs/experiment.yaml")
@@ -70,6 +78,19 @@ def main() -> None:
         from transpile_study.pilot.run import run_pilot
 
         run_pilot(args.config, args.run_id, args.limit, args.skip_bench, args.report_only)
+        return
+    if args.stage == "run":
+        from transpile_study.run.orchestrate import run_main
+        from transpile_study.shared.control import LockHeld, StopFlag, run_lock
+
+        stop = StopFlag()
+        stop.install()
+        try:
+            with run_lock(args.run_id):
+                status = run_main(args.config, args.run_id, args.run, args.sample, args.limit, args.allow_dirty, stop)
+        except LockHeld as e:   # another process holds this run id, or the GPU
+            raise SystemExit(str(e)) from None
+        print(f"run {status}" + ("; rerun the same command to resume" if status == "stopped" else ""))
         return
     raise SystemExit(f"stage '{args.stage}' is not implemented yet")
 

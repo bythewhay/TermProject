@@ -79,15 +79,37 @@ Rerunning the same `--run-id` resumes an interrupted run. Output in `runs/pilot-
 
 ### Main run
 
-Start a llama.cpp server with the model from `configs/models/`, then run the stages in order:
+Settings in `configs/experiment.yaml`. Every command that needs the model starts and stops its own llama.cpp server.
+
+What runs where (commands marked *planned* are not written yet):
+
+| Command | When | What it does |
+| :--- | :--- | :--- |
+| `study fetch` | once | Downloads pinned sources into `data/raw/` |
+| `study dataset` | once, and again at freeze to verify | Applies and records corrections, selects tasks, prepares few-shot examples (`data/tasks/`) |
+| `study check-harness` | once | Stub-compiles every task's harness; validates HumanEval tasks with HumanEval-X |
+| `study run --run-id X --run N` | per run (~15 h) | Executes the run's generation units in shuffled order, one step at a time (below) |
+| `study evaluate --path P` | per run (~2 h), *planned* | Compiles and tests all five conditions, runs the Python tests on S1 output |
+| `study start / stop / resume / status --run-id X` | wraps the above, *planned* | run → evaluate for each run, then analyze, in the background |
+| `study analyze`, `study classify-failures`, `study detect` | after the runs, *planned* | Tables and bootstrap CIs; failure causes on harness-defect tasks; Python-draft detector |
+
+Each generation unit runs its steps in order, and finishes before the next unit starts:
+
+| Unit (one per …) | Steps in `study run` | Evaluated afterwards as |
+| :--- | :--- | :--- |
+| **C0** (task, config) | C0 call | C0 |
+| **S1** (task, config) | S1 call → RightTyper → py2many → B call | S1_python, A, B |
+| **B-oracle** (task, config) | reference RightTyper (first unit of the run that needs it) → B-oracle call | B_oracle |
+| **A-oracle** (task) | reference RightTyper (first unit of the run that needs it) → py2many | A_oracle |
+
+A truncated or unextractable S1 skips its RightTyper, py2many and B steps. The llama server starts only when a unit first needs an LLM call, so completing a run whose calls all exist uses no GPU.
 
 ```bash
-uv run study fetch      # pinned sources from configs/datasets.yaml -> data/raw/
-uv run study dataset
-uv run study generate --run-id pilot-01 --model qwen2.5-coder-7b
-uv run study annotate --run-id pilot-01
-uv run study translate --run-id pilot-01 --model qwen2.5-coder-7b
-uv run study transpile --run-id pilot-01
-uv run study evaluate --run-id pilot-01
-uv run study analyze --run-id pilot-01
+uv run study run --run-id main --run 1                     # one main run; rerun the same command to resume
+uv run study run --run-id debug-01 --run 1 --sample runs/pilot-01/sample.json --limit 4   # smoke test
+uv run study run --run-id pilot-01 --sample runs/pilot-01/sample.json   # complete pilot-01 (flat layout, run 1)
 ```
+
+- **Output:** `runs/<run-id>/run-<n>/{calls,annotations,transpiles}.jsonl` and `server.log`; `runs/<run-id>/manifest.json` holds the model's sha256 (hashed once) and one entry per run (git commit, config, llama.cpp version, sandbox image and tool versions, GPU snapshots). Without `--run`, the run writes pilot-01's flat layout, `runs/<run-id>/`.
+- **Stopping:** Ctrl-C (or SIGTERM) finishes the step in flight, records it, and exits; a second Ctrl-C stops at once, and that step is redone on resume. Each step appends one record as it finishes, so a rerun continues every unit at its first missing step.
+- **Clean tree:** a run refuses to start from uncommitted changes outside `runs/` and `results/`, unless its id starts with `pilot-` or `debug-`, or `--allow-dirty` is passed.

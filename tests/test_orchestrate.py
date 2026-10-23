@@ -1,0 +1,274 @@
+import hashlib
+import itertools
+import json
+import subprocess
+from contextlib import contextmanager
+from dataclasses import asdict
+from pathlib import Path
+
+import pytest
+import yaml
+
+from transpile_study.run.components.messages import extraction_name, few_shot_messages
+from transpile_study.run.components.py2many import Transpile
+from transpile_study.run.orchestrate import Collaborators, RunExecutor, require_clean_tree, run_main
+from transpile_study.shared.control import StopFlag
+from transpile_study.shared.inference.client import ChatResult
+from transpile_study.shared.prompts import call_seed, load_template, user_prompt
+from transpile_study.shared.records import (
+    ANNOTATION_KEY, CALL_KEY, TRANSPILE_KEY, JsonlLog, by_key, run_path,
+)
+from transpile_study.shared.righttyper import Annotation
+from transpile_study.shared.sandbox.runner import SandboxError
+from transpile_study.shared.tasks import FewShotExample, Task
+from transpile_study.shared.units import STEPS
+
+REPO = Path(__file__).resolve().parents[1]
+TEMPLATES = {k: load_template(REPO / "prompts" / f"{k}.txt") for k in ("direct_cpp", "stage1_python", "translate_py_cpp")}
+
+S1_CODE = "def f(x: int) -> int:\n    return x"
+REFERENCE = "def f(x: int) -> int:\n    return 0 + x\n"
+# One block per language, so the same answer extracts for every call type.
+ANSWER = f"```python\n{S1_CODE}\n```\n\n```cpp\nint f(int x) {{ return x; }}\n```"
+EXAMPLE = FewShotExample(
+    task_id="ex", cpp_prompt="#include <vector>\nint g(int y) {\n", python_prompt="def g(y: int) -> int:\n",
+    cpp_signature="int g(int y)", python="def g(y: int) -> int:\n    return y + 1\n",
+    cpp="#include <vector>\nint g(int y) { return y + 1; }",
+)
+
+
+def task(task_id: str, entry_point: str = "f", cpp_name: str = "f") -> Task:
+    return Task(
+        task_id=task_id, source="humaneval", entry_point=entry_point,
+        cpp_prompt=f"#include <string>\nint {cpp_name}(int x) {{\n", cpp_signature=f"int {cpp_name}(int x)",
+        cpp_tests="", python_prompt=f"def {entry_point}(x: int) -> int:\n", reference_python=REFERENCE,
+        python_tests="def check(candidate):\n    assert candidate(1) == 1\n", cpp_name=cpp_name,
+    )
+
+
+class LoggingExecutor(RunExecutor):
+    """Records (unit, step) in execution order."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.log = []
+
+    def run_step(self, unit, step, task, state):
+        self.log.append((unit, step))
+        return super().run_step(unit, step, task, state)
+
+
+class FakeRun:
+    """A RunExecutor with fake model, sandbox and clock, working in a temporary directory."""
+
+    def __init__(self, root: Path):
+        self.root = root
+        self.models_opened = 0
+        self.in_flight: list[str] = []        # the clock's reading during each chat
+        self.annotated: list[str] = []        # code given to annotate
+        self.transpiled: list[str] = []       # code given to transpile
+        self.ticks = itertools.count()
+        self.stop = StopFlag()
+        self.stop_during = None               # predicate on a call's user prompt: set the stop flag during it
+        self.annotate_error = None            # raised by the next annotate
+        self.status = None                    # what the last execute returned
+
+    def now(self) -> str:
+        return f"t{next(self.ticks):06d}"
+
+    @contextmanager
+    def open_model(self):
+        self.models_opened += 1
+        yield self.chat
+
+    def chat(self, messages, *, thinking, sampling, max_tokens, seed):
+        if self.stop_during and self.stop_during(messages[-1]["content"]):
+            self.stop.set()
+        self.in_flight.append(self.now())
+        return ChatResult(raw=ANSWER, finish_reason="stop", prompt_tokens=100, completion_tokens=20,
+                          reasoning_tokens=0, output_tokens=20, cached_tokens=0, prompt_ms=1.0,
+                          predicted_ms=2.0, wall_s=0.01)
+
+    def annotate(self, code, task):
+        if self.annotate_error:
+            error, self.annotate_error = self.annotate_error, None
+            raise error
+        self.annotated.append(code)
+        return Annotation("annotated", None, f"# annotated\n{code}", ["docstring"], 0, 0.5, 0, "")
+
+    def transpile(self, code, task):
+        self.transpiled.append(code)
+        return Transpile("ok", None, "int f(int x) { return x; }", 0.25, "")
+
+    def write_config(self, configs: list[str]) -> Path:
+        cfg = yaml.safe_load((REPO / "configs" / "experiment.yaml").read_text())
+        cfg["configurations"] = {c: cfg["configurations"][c] for c in configs}
+        cfg["prompts"] = {k: str(REPO / v) for k, v in cfg["prompts"].items()}
+        cfg["dataset"]["few_shot_file"] = str(self.root / "fewshot.jsonl")
+        (self.root / "fewshot.jsonl").write_text(json.dumps(asdict(EXAMPLE)) + "\n")
+        path = self.root / "experiment.yaml"
+        path.write_text(yaml.safe_dump(cfg))
+        return path
+
+    def execute_and_log(self, tasks, configs, run_id="main", run=1):
+        self.stop = StopFlag()
+        collaborators = Collaborators(open_model=self.open_model, annotate=self.annotate, transpile=self.transpile,
+                                      gpu=dict, now=self.now)
+        executor = LoggingExecutor(str(self.write_config(configs)), run_id, run, self.stop,
+                                   collaborators=collaborators)
+        self.status = executor.execute([task(t) for t in tasks])
+        return executor.log
+
+    def records(self, name, run_id="main", run=1):
+        return JsonlLog(run_path(run_id, run) / f"{name}.jsonl").records()
+
+
+@pytest.fixture
+def fake_executor(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    return FakeRun(tmp_path)
+
+
+def unique_keys(fake, run_id="main", run=1):
+    """Every record's key, asserting none repeats."""
+    keys = []
+    for name, fields in (("calls", CALL_KEY), ("annotations", ANNOTATION_KEY), ("transpiles", TRANSPILE_KEY)):
+        records = fake.records(name, run_id, run)
+        assert len(by_key(records, fields)) == len(records), f"duplicate keys in {name}"
+        keys += [(name, *k) for k in by_key(records, fields)]
+    return keys
+
+
+def test_executes_each_unit_end_to_end_in_order(fake_executor):
+    log = fake_executor.execute_and_log(tasks=["t1"], configs=["baseline"])   # [(unit, step), ...] in execution order
+    assert [step for unit, step in log if unit == ("t1", "S1", "baseline")] == list(STEPS["S1"])
+    runs_of_units = [unit for i, (unit, _) in enumerate(log) if i == 0 or log[i - 1][0] != unit]
+    assert len(runs_of_units) == len(set(runs_of_units))   # each unit's steps are contiguous
+    assert fake_executor.status == "finished"
+    assert len(log) == len(unique_keys(fake_executor)) == 4 + 2 + 2   # 4 calls, 2 annotations, 2 transpiles
+
+
+def test_stop_finishes_the_step_in_flight_then_returns(fake_executor):
+    fake_executor.stop_during = lambda prompt: prompt.startswith("Complete the following Python")   # the S1 call
+    log = fake_executor.execute_and_log(tasks=["t1", "t2"], configs=["baseline"])
+    assert fake_executor.status == "stopped"
+    assert log[-1][1] == "call:S1"
+    assert fake_executor.records("calls")[-1]["kind"] == "S1"           # the step in flight was recorded
+    assert len(unique_keys(fake_executor)) == len(log)                  # and nothing after it
+
+
+def test_resume_continues_each_unit_at_its_first_missing_step(fake_executor):
+    fake_executor.stop_during = lambda prompt: prompt.startswith("Complete the following Python")
+    first = fake_executor.execute_and_log(tasks=["t1", "t2"], configs=["baseline", "thinking"])
+    stopped_unit = first[-1][0]
+    fake_executor.stop_during = None
+    second = fake_executor.execute_and_log(tasks=["t1", "t2"], configs=["baseline", "thinking"])
+    assert fake_executor.status == "finished"
+    assert second[0] == (stopped_unit, "annotate:S1")
+    keys = unique_keys(fake_executor)                                   # no step was repeated
+    # per task and configuration: 4 calls, an S1 annotation and transpile; per task: the reference's two
+    assert len(keys) == len(first) + len(second) == 2 * (2 * (4 + 1 + 1) + 2)
+
+
+def test_no_server_when_every_call_exists(fake_executor):
+    # pilot-01's flat layout: runs/pilot-01, run index 1, every LLM call already made.
+    calls = JsonlLog(run_path("pilot-01", None) / "calls.jsonl")
+    for kind, extra in (("C0", {}), ("S1", {"code": S1_CODE}), ("B", {}), ("BO", {})):
+        calls.append({"run": 1, "task_id": "t1", "kind": kind, "config": "baseline", "truncated": False,
+                      "extraction": "ok", **extra})
+    log = fake_executor.execute_and_log(tasks=["t1"], configs=["baseline"], run_id="pilot-01", run=None)
+    assert fake_executor.models_opened == 0
+    assert sorted(step for _, step in log) == ["annotate:S1", "annotate:reference", "transpile:S1",
+                                                "transpile:reference"]
+    assert [r["run"] for r in fake_executor.records("annotations", "pilot-01", None)] == [1, 1]
+
+
+def test_call_records_carry_their_input_and_timestamps(fake_executor):
+    fake_executor.execute_and_log(tasks=["t1"], configs=["baseline"])
+    calls = {r["kind"]: r for r in fake_executor.records("calls")}
+    annotations = {r["input"]: r for r in fake_executor.records("annotations")}
+    for kind, source in (("B", "S1"), ("BO", "reference")):
+        code = annotations[source]["code"]
+        assert calls[kind]["messages"][-1]["content"] == user_prompt(TEMPLATES, task("t1"), kind, code)
+        assert calls[kind]["input_status"] == "annotated"
+        assert calls[kind]["input_sha256"] == hashlib.sha256(code.encode()).hexdigest()
+        assert calls[kind]["input_removed"] == ["docstring"]
+    for kind in ("C0", "S1"):
+        assert calls[kind]["input_status"] is None and calls[kind]["input_sha256"] is None
+    for r, in_flight in zip(fake_executor.records("calls"), fake_executor.in_flight, strict=True):
+        assert r["started_at"] < in_flight < r["finished_at"]
+    for kind, r in calls.items():
+        assert r["run"] == 1 and r["seed"] == call_seed("t1", kind, "baseline", 1)
+        assert r["extraction"] == "ok" and r["truncated"] is False
+    assert calls["S1"]["code"] == S1_CODE
+
+
+def test_cpu_steps_take_the_previous_steps_code(fake_executor):
+    fake_executor.execute_and_log(tasks=["t1"], configs=["baseline"])
+    assert sorted(fake_executor.annotated) == sorted([S1_CODE, REFERENCE])
+    assert sorted(fake_executor.transpiled) == sorted([f"# annotated\n{S1_CODE}", f"# annotated\n{REFERENCE}"])
+
+
+def test_a_sandbox_failure_writes_nothing_and_the_step_is_retried(fake_executor):
+    fake_executor.annotate_error = SandboxError("container failed to start")
+    with pytest.raises(SandboxError):
+        fake_executor.execute_and_log(tasks=["t1"], configs=["baseline"])
+    assert fake_executor.records("annotations") == []
+    log = fake_executor.execute_and_log(tasks=["t1"], configs=["baseline"])
+    assert log[0][1].startswith("annotate:")
+    assert len(unique_keys(fake_executor)) == 8
+
+
+def test_few_shot_configurations_send_the_examples(fake_executor):
+    fake_executor.execute_and_log(tasks=["t1"], configs=["few-shot", "baseline"])
+    for r in fake_executor.records("calls"):
+        examples = few_shot_messages(TEMPLATES, r["kind"], [EXAMPLE]) if r["config"] == "few-shot" else []
+        assert len(r["messages"]) == 2 + 2 * len(examples)
+        assert [m["content"] for m in r["messages"][1:-1]] == [text for pair in examples for text in pair]
+
+
+def git(*args):
+    subprocess.run(["git", *args], check=True, capture_output=True)
+
+
+def test_refuses_a_dirty_tree_for_main_runs(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    git("init", "-q")
+    (tmp_path / "edited.py").write_text("x = 1\n")
+    with pytest.raises(SystemExit, match="uncommitted"):
+        run_main(str(REPO / "configs" / "experiment.yaml"), "main", 1, None, None, allow_dirty=False)
+    require_clean_tree("pilot-02", allow_dirty=False)
+    require_clean_tree("debug-01", allow_dirty=False)
+    require_clean_tree("main", allow_dirty=True)
+
+
+def test_run_outputs_do_not_make_the_tree_dirty(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    git("init", "-q")
+    for path in ("runs/main/run-1/calls.jsonl", "results/main/summary.json"):
+        (tmp_path / path).parent.mkdir(parents=True)
+        (tmp_path / path).write_text("{}\n")
+    require_clean_tree("main", allow_dirty=False)
+
+
+def test_cpp_answers_are_extracted_by_the_cpp_name():
+    strlen = task("HumanEval_23_strlen", entry_point="strlen", cpp_name="string_length")
+    assert [extraction_name(strlen, k) for k in ("C0", "B", "BO")] == ["string_length"] * 3
+    assert extraction_name(strlen, "S1") == "strlen"
+
+
+def test_b_prompt_carries_the_annotated_code():
+    annotated = "def strlen(string: str) -> int:\n    return len(string)\n"
+    strlen = task("HumanEval_23_strlen", entry_point="strlen", cpp_name="string_length")
+    prompt = user_prompt(TEMPLATES, strlen, "B", annotated)
+    assert annotated in prompt and "int string_length(int x)" in prompt
+
+
+def test_few_shot_messages_pair_each_call_type_with_its_answer_language():
+    (c0_q, c0_a), = few_shot_messages(TEMPLATES, "C0", [EXAMPLE])
+    assert EXAMPLE.cpp_prompt.strip() in c0_q and c0_a == f"```cpp\n{EXAMPLE.cpp}\n```"
+    (s1_q, s1_a), = few_shot_messages(TEMPLATES, "S1", [EXAMPLE])
+    assert EXAMPLE.python_prompt in s1_q and s1_a == f"```python\n{EXAMPLE.python.strip()}\n```"
+    for kind in ("B", "BO"):
+        (q, a), = few_shot_messages(TEMPLATES, kind, [EXAMPLE])
+        assert q == user_prompt(TEMPLATES, EXAMPLE, kind, EXAMPLE.python) and a == c0_a
