@@ -11,7 +11,6 @@ from transpile_study.shared.records import RunState, needs_b, now_iso
 from transpile_study.shared.tasks import Task
 
 CONDITIONS = ("C0", "A", "B", "A_oracle", "B_oracle")
-PIPELINES = ("S1_python",) + CONDITIONS   # S1_python: the stage-1 Python, tested directly
 
 
 @dataclass(frozen=True)

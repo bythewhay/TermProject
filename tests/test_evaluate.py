@@ -130,3 +130,134 @@ def test_redo_archives_the_old_evals(tmp_path, monkeypatch):
     assert len(recs) == 1 and recs[0]["redo"] is True and recs[0]["outcome"] == "pass"
     assert stage.evaluate_run(str(cfgfile), run, sandbox=object()) == "finished"
     assert len((run / "evals.jsonl").read_text().splitlines()) == 1
+
+
+# ---- fix round 1 ------------------------------------------------------------------------------
+
+K = lambda cond, config="base": ("t1", cond, config, 1)   # noqa: E731
+
+
+@pytest.mark.parametrize("s1", [call("S1", truncated=True), call("S1", code=None, extraction="no_code_block")])
+def test_eval_keys_emit_early_failure_keys_for_a_failed_stage1(s1):
+    keys, warns = eval_keys(state([s1]), {"t1": make_task()})
+    assert sorted(keys, key=repr) == sorted([K("S1_python"), K("A"), K("B")], key=repr)
+    assert warns == []
+
+
+def test_a_waits_for_its_transpile_with_one_warning():
+    keys, warns = eval_keys(state([call("S1"), call("B")]), {"t1": make_task()})
+    assert K("A") not in keys and K("B") in keys
+    assert len(warns) == 1 and "transpile" in warns[0]
+
+
+def test_b_waits_for_its_call_with_one_warning():
+    keys, warns = eval_keys(state([call("S1")], [TR_OK]), {"t1": make_task()})
+    assert K("B") not in keys and K("A") in keys
+    assert len(warns) == 1 and "B call" in warns[0]
+
+
+def test_a_oracle_is_built_from_the_reference_transpile():
+    keys, _ = eval_keys(state([], [REF_OK]), {"t1": make_task()})
+    assert keys == [("t1", "A_oracle", None, 1)]
+    inp = eval_input(keys[0], make_task(), state([], [REF_OK]), CFG)
+    assert inp.early is None and "tool::f(" in inp.tu
+    assert inp.standalone == REF_OK[1]["code"] and inp.extra_flags == ("-DX",)
+
+
+def test_a_oracle_rejected_reference_is_a_transpiler_rejection():
+    rej = (REF_OK[0], {"status": "rejected", "reason": "unsupported", "code": None})
+    inp = eval_input(("t1", "A_oracle", None, 1), make_task(), state([], [rej]), CFG)
+    assert inp.early == ("transpiler_rejection", "unsupported")
+
+
+def test_b_oracle_uses_the_bo_code_with_the_plain_harness():
+    t = make_task()
+    inp = eval_input(K("B_oracle"), t, state([call("BO", code="int f(int x) { return 2; }")]), CFG)
+    assert inp.tu == assemble("int f(int x) { return 2; }", cpp_harness(t.cpp_prompt, t.cpp_tests))
+    assert inp.extra_flags == () and inp.standalone is None and inp.early is None
+
+
+def test_b_oracle_truncated_call_is_early():
+    inp = eval_input(K("B_oracle"), make_task(), state([call("BO", truncated=True)]), CFG)
+    assert inp.early == ("truncation", None)
+
+
+def test_adapter_error_is_a_compile_error():
+    tr = (TR_OK[0], {"status": "ok", "code": "inline int f(int x, int y) {\nreturn x;\n}\n"})   # harness takes one
+    inp = eval_input(K("A"), make_task(), state([call("S1")], [tr]), CFG)
+    assert inp.early == ("compile_error", "adapter:arity_mismatch") and inp.tu is None
+
+
+def test_adapter_diagnostic_off_means_no_standalone():
+    cfg = {**CFG, "cpp": {**CFG["cpp"], "adapter_diagnostic": False}}
+    inp = eval_input(K("A"), make_task(), state([call("S1")], [TR_OK]), cfg)
+    assert inp.standalone is None and inp.tu is not None and inp.extra_flags == ("-DX",)
+
+
+def test_eval_record_for_a_cpp_outcome():
+    import hashlib
+    inp = EvalInput(None, "tu text", "sa", None, ())
+    out = CppOutcome("sanitizer_error", "asan", 1.5, 0.25, 3, True, "log")
+    rec = eval_record(K("A"), inp, out, "start")
+    assert (rec["outcome"], rec["detail"], rec["compile_s"], rec["test_s"], rec["warnings"],
+            rec["standalone_compiles"], rec["log"]) == ("sanitizer_error", "asan", 1.5, 0.25, 3, True, "log")
+    assert rec["tu_sha256"] == hashlib.sha256(b"tu text").hexdigest()
+    assert rec["started_at"] == "start" and rec["finished_at"] and rec["redo"] is False
+    assert (rec["task_id"], rec["condition"], rec["config"], rec["run"]) == K("A")
+
+
+def test_eval_record_for_an_early_input_has_no_measurements():
+    rec = eval_record(K("A"), EvalInput(("extraction", "no_code_block"), None, None, None, ()), None, "s")
+    assert (rec["outcome"], rec["detail"]) == ("extraction", "no_code_block")
+    assert rec["compile_s"] is None and rec["test_s"] is None and rec["tu_sha256"] is None
+
+
+def _two_task_run(tmp_path, monkeypatch, fake_cpp):
+    run = tmp_path / "run-1"
+    run.mkdir()
+    rows = [{"task_id": t, "kind": "C0", "config": "base", "run": 1, **call("C0", code=f"int f(int x) {{ /*{t}*/ }}")}
+            for t in ("t1", "t2", "t3")]
+    (run / "calls.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    cfgfile = tmp_path / "cfg.yaml"
+    cfgfile.write_text(json.dumps(CFG))
+    tasks = [Task(**{**make_task().__dict__, "task_id": t}) for t in ("t1", "t2", "t3")]
+    monkeypatch.setattr(stage, "load_selected_tasks", lambda p: tasks)
+    monkeypatch.setattr(stage, "evaluate_cpp", fake_cpp)
+    return run, cfgfile
+
+
+def test_a_failing_key_stays_unrecorded_and_is_counted(tmp_path, monkeypatch, capsys):
+    def fake(sb, cfg, tu, flags, standalone):
+        if "/*t2*/" in tu:
+            raise RuntimeError("sandbox down")
+        return CppOutcome("pass", None, 1.0, 0.1, 0, None, "")
+    run, cfgfile = _two_task_run(tmp_path, monkeypatch, fake)
+    assert stage.evaluate_run(str(cfgfile), run, sandbox=object()) == "finished"
+    done = {json.loads(line)["task_id"] for line in (run / "evals.jsonl").read_text().splitlines()}
+    assert done == {"t1", "t3"}
+    assert "1 items failed" in capsys.readouterr().out
+
+
+def test_stop_flag_stops_after_the_first_item(tmp_path, monkeypatch):
+    from transpile_study.shared.control import StopFlag
+    flag = StopFlag()
+
+    def fake(sb, cfg, tu, flags, standalone):
+        flag.set()
+        return CppOutcome("pass", None, 1.0, 0.1, 0, None, "")
+    run, cfgfile = _two_task_run(tmp_path, monkeypatch, fake)
+    assert stage.evaluate_run(str(cfgfile), run, stop=flag, sandbox=object()) == "stopped"
+    assert len((run / "evals.jsonl").read_text().splitlines()) == 1
+
+
+def test_archive_names_do_not_collide(tmp_path, monkeypatch):
+    class Frozen:
+        @staticmethod
+        def now():
+            import datetime
+            return datetime.datetime(2026, 1, 1, 12, 0, 0, 5)
+    monkeypatch.setattr(stage, "datetime", Frozen)
+    for _ in range(2):
+        (tmp_path / "evals.jsonl").write_text("x\n")
+        stage.archive_evals(tmp_path)
+    assert len(list(tmp_path.glob("evals.*.jsonl"))) == 2

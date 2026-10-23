@@ -17,7 +17,7 @@ from transpile_study.shared.control import StopFlag
 from transpile_study.shared.cpp import evaluate_cpp
 from transpile_study.shared.parallel import run_parallel
 from transpile_study.shared.python_tests import run_python_tests
-from transpile_study.shared.records import EVAL_KEY, JsonlLog, load_state, now_iso, run_id_of
+from transpile_study.shared.records import JsonlLog, load_state, now_iso, run_id_of
 from transpile_study.shared.sandbox.runner import Sandbox
 from transpile_study.shared.tasks import load_selected_tasks
 
@@ -26,8 +26,11 @@ def archive_evals(path: Path) -> Path | None:
     old = path / "evals.jsonl"
     if not old.exists():
         return None
-    stamp = datetime.now().strftime("%Y%m%dT%H%M%S")
+    stamp = datetime.now().strftime("%Y%m%dT%H%M%S%f")
     new = path / f"evals.{stamp}.jsonl"
+    while new.exists():
+        stamp += "x"
+        new = path / f"evals.{stamp}.jsonl"
     old.rename(new)
     return new
 
