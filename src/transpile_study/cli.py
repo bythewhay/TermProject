@@ -46,6 +46,15 @@ def main() -> None:
 
         fetch(args.config, args.raw_dir, args.force)
         return
+    if args.stage == "dataset":
+        from transpile_study.dataset.select import build_dataset
+
+        from transpile_study.shared.control import StopFlag
+
+        stop = StopFlag()
+        stop.install()
+        build_dataset(args.config, stop=stop)
+        return
     if args.stage == "pilot":
         from transpile_study.pilot.run import run_pilot
 

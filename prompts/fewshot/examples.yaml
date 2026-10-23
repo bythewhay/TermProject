@@ -1,0 +1,24 @@
+# FINAL few-shot examples for the main run (design doc §4.3; §13 "Few-shot examples").
+# These tasks are held out of the study's task set. Python answers and translation inputs are the
+# tasks' prepared reference solutions; the C++ solutions below were written by hand, kept terse, and
+# are verified by `study dataset` against each task's (corrected) MultiPL-E C++ harness.
+tasks:
+  - task_id: HumanEval_14_all_prefixes
+    cpp: |
+      std::vector<std::string> all_prefixes(std::string string) {
+          std::vector<std::string> result;
+          for (size_t i = 1; i <= string.size(); i++) result.push_back(string.substr(0, i));
+          return result;
+      }
+  - task_id: mbpp_62_smallest_num
+    cpp: |
+      long smallest_num(std::vector<long> xs) {
+          return *std::min_element(xs.begin(), xs.end());
+      }
+  - task_id: mbpp_88_freq_count
+    cpp: |
+      std::map<long,long> freq_count(std::vector<long> list1) {
+          std::map<long,long> counts;
+          for (long x : list1) counts[x]++;
+          return counts;
+      }

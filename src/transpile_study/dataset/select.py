@@ -1,0 +1,82 @@
+"""`study dataset`: build the study's task set from the MultiPL-E tasks (design doc §4.1)."""
+
+import csv
+import json
+from collections import Counter
+from dataclasses import asdict, fields
+from pathlib import Path
+
+import yaml
+
+from transpile_study.dataset.components.corrections import correct_task, write_corrections
+from transpile_study.dataset.components.few_shot import build_few_shot
+from transpile_study.dataset.components.selection import Exclusion, screen
+from transpile_study.shared.config import load_config
+from transpile_study.shared.control import StopFlag
+from transpile_study.shared.parallel import run_parallel
+from transpile_study.shared.python_tests import run_python_tests
+from transpile_study.shared.sandbox.runner import Sandbox
+from transpile_study.shared.tasks import load_tasks, save_few_shot, save_tasks
+
+
+def _write_exclusions(exclusions: list[Exclusion], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    names = [f.name for f in fields(Exclusion)]
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=names)
+        writer.writeheader()
+        writer.writerows(asdict(e) for e in exclusions)
+
+
+def build_dataset(config_path: str, overrides: dict[str, str] | None = None, stop: StopFlag | None = None) -> None:
+    cfg = load_config(config_path)
+    ds = {**cfg["dataset"], **(overrides or {})}
+    sandbox = Sandbox(cfg["sandbox"], label="dataset")
+
+    corrected, corrections = [], []
+    for task in load_tasks(ds["raw_dir"]):
+        fixed, changes = correct_task(task)
+        corrected.append(fixed)
+        corrections += changes
+
+    screened, exclusions = screen(corrected)
+    spec = yaml.safe_load(Path(ds["few_shot_source"]).read_text(encoding="utf-8"))["tasks"]
+    few_shot_ids = [s["task_id"] for s in spec]
+    by_id = {t.task_id: t for t in corrected}
+    missing = [i for i in few_shot_ids if i not in by_id or i not in {t.task_id for t in screened}]
+    if missing:
+        raise SystemExit(f"few-shot tasks missing or screened out: {missing}")
+    exclusions += [Exclusion(i, "few_shot", "held out as a few-shot example") for i in few_shot_ids]
+    candidates = [t for t in screened if t.task_id not in few_shot_ids]
+
+    failed: dict[str, str] = {}
+
+    def check(task):
+        return run_python_tests(sandbox, cfg, task.reference_python, task.python_tests)
+
+    def record(task, outcome) -> None:
+        if not outcome.passed:
+            failed[task.task_id] = f"reference fails its Python tests ({outcome.detail})"
+
+    not_started = run_parallel(candidates, check, cfg["sandbox"]["dataset_workers"], record, stop)
+    if not_started or (stop and stop.is_set()):
+        raise SystemExit("stopped before every reference was checked; nothing written")
+    exclusions += [Exclusion(i, "b", reason) for i, reason in sorted(failed.items())]
+    kept = [t for t in candidates if t.task_id not in failed]
+
+    examples = build_few_shot(sandbox, cfg, Path(ds["few_shot_source"]), by_id)
+
+    written = {t.task_id for t in kept} | set(few_shot_ids)
+    written_corrections = [c for c in corrections if c.task_id in written]
+    save_tasks(kept, Path(ds["tasks_file"]))
+    save_few_shot(examples, Path(ds["few_shot_file"]))
+    _write_exclusions(exclusions, Path(ds["exclusions_file"]))
+    write_corrections(written_corrections, Path(ds["corrections_file"]))
+    summary = {
+        "kept": dict(Counter(t.source for t in kept)),
+        "excluded": dict(Counter(e.criterion for e in exclusions)),
+        "corrections": dict(Counter(c.kind for c in written_corrections)),
+        "prompts_corrected": len({c.task_id for c in written_corrections if c.field == "cpp_prompt"}),
+    }
+    Path(ds["summary_file"]).write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    print(f"kept {len(kept)} tasks; excluded {len(exclusions)}; wrote {ds['tasks_file']}")

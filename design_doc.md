@@ -138,7 +138,7 @@ Every LLM call runs in one of three configurations:
 * **py2many** (MIT). C++17 or later is required for its advanced features. Its output depends on the header-only library `cppitertools`, installed in the sandbox image.
 * **RightTyper:** see Section 4.4.
 * **Interface adapter:** py2many chooses its own types (e.g., 32-bit `int`, containers by reference such as `std::vector<int>&`), while MultiPL-E's harness calls 64-bit `long` and `std::vector<long>`. A thin wrapper with the harness's exact signature converts the arguments, calls the generated function, and converts the result back.
-  * It never edits generated code; the generated function is renamed with a preprocessor define so the wrapper can take its name.
+  * It never edits generated code; the generated code is wrapped in a namespace so the adapter can take the function's name, and the adapter calls it as `ns::NAME`.
   * It is fixed per tool, not per task: a small set of conversion rules, applied recursively, covers MultiPL-E's types (`long`, `double`, `bool`, `std::string`, vectors, tuples, maps).
   * It converts values exactly as C++ would and never widens a tool's types. A test value that does not fit py2many's 32-bit `int` overflows and counts against py2many.
   * The LLM translator needs no adapter, because it is given the harness signature (Section 4.8).
@@ -166,6 +166,8 @@ Templates are versioned in `prompts/`. All calls use the model's chat template a
 6. **`using namespace std;`, missing `std::` prefixes, and similar:** left as generated. The code either compiles or it does not.
 
 **Assembly.** Each C++ output becomes one translation unit: the generated code (with any `#include` lines the model or tool produced) **first**, then the test harness with its own includes, so the harness's includes cannot rescue the generated code.
+
+**Harness reference.** MultiPL-E's harness binds the function with `auto candidate = NAME;`. The study's script rewrites this to `auto candidate = ::NAME;` (recorded in `data/tasks/corrections.csv`), so the harness always names the global function. Without it, the adapter's namespace (Section 4.7) would let an unqualified name resolve to the wrong function.
 
 **Scoring.** One track: outputs are compiled and tested exactly as extracted. No format repairs are applied.
 
@@ -327,7 +329,7 @@ Decisions and details not yet settled. Resolve each and update this list before 
 
 ### Dataset
 * **Selection criterion (c), exact rule:** exclude `std::any` and `std::optional` signatures (about 41 tasks), and keep `std::tuple` and `std::map`. To be confirmed.
-* **Prompt cleanup:** MultiPL-E's C++ prompts replace "python" with "cpp", producing "cppthon" in 133 prompts. Proposed fix: a documented, uniform text correction.
+* **Prompt cleanup:** MultiPL-E's C++ prompts replace "python" with "cpp", producing "cppthon" in 133 prompts. Resolved: a script replaces it with "C++" in prose and "python" in URLs, and every change is recorded per task in `data/tasks/corrections.csv`.
 * **MBPP reference solutions:** resolved. MultiPL-E's typed signature is merged onto the MBPP `code` body where the function name and parameter count match; the 40 tasks where they do not are excluded (criterion d).
 * **HumanEval-X adaptation rules:** how solutions are mechanically adapted to MultiPL-E signatures, and which tasks cannot be adapted.
 * **Few-shot examples:** which three tasks are held out, and whether the C++ solutions are hand-written or adapted from HumanEval-X (adapting would add HumanEval-X to the proposal's references).

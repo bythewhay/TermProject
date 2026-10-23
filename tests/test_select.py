@@ -1,0 +1,46 @@
+import json
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from transpile_study.dataset.components.selection import screen
+from transpile_study.dataset.select import build_dataset
+from transpile_study.shared.tasks import Task, load_selected_tasks, load_tasks, save_tasks
+
+RAW = Path("data/raw")
+
+
+def task(tid="mbpp_3_x", prompt="// Write a cppthon function.\nlong f(long x) {\n",
+         tests="}\nint main() {\n    auto candidate = f;\n    assert(candidate(1) == 1);\n}\n"):
+    return Task(tid, "mbpp", "f", prompt, "long f(long x)", tests, "", "def f(x): return x", "", "f")
+
+
+def test_screen_records_each_task_once_under_its_first_criterion():
+    kept, ex = screen([task("ok"), task("noh", tests=""),
+                       replace(task("opt"), cpp_signature="std::optional<long> f(long x)", reference_python=None),
+                       replace(task("uni"), cpp_signature="long f(std::vector<Union_long_float> x)"),
+                       replace(task("noref"), reference_python=None)])
+    assert [k.task_id for k in kept] == ["ok", "uni"]   # harness-defect tasks stay (Decision 1)
+    assert [(e.task_id, e.criterion) for e in ex] == [("noh", "a"), ("opt", "c"), ("noref", "d")]
+
+
+@pytest.mark.skipif(not (RAW / "multipl-e").exists(), reason="run `study fetch` first")
+def test_saved_tasks_round_trip(tmp_path):
+    tasks = load_tasks(RAW)[:3]
+    save_tasks(tasks, tmp_path / "t.jsonl")
+    assert load_selected_tasks(tmp_path / "t.jsonl") == tasks
+
+
+@pytest.mark.sandbox
+@pytest.mark.skipif(not (RAW / "multipl-e").exists(), reason="run `study fetch` first")
+def test_build_dataset_on_fetched_data(sandbox, tmp_path):   # slow: ~480 sandbox runs
+    keys = ("tasks_file", "few_shot_file", "exclusions_file", "corrections_file", "summary_file")
+    names = ("tasks.jsonl", "fewshot.jsonl", "exclusions.csv", "corrections.csv", "summary.json")
+    build_dataset("configs/experiment.yaml", {k: str(tmp_path / n) for k, n in zip(keys, names)})
+    summary = json.loads((tmp_path / "summary.json").read_text())
+    assert {k: summary["excluded"].get(k, 0) for k in ("c", "d", "few_shot")} == {"c": 41, "d": 40, "few_shot": 3}
+    assert sum(summary["kept"].values()) + summary["excluded"].get("b", 0) == 474
+    assert summary["prompts_corrected"] <= 98   # 97 kept tasks + mbpp_62 among the few-shot examples, minus any (b) exclusions
+    assert summary["corrections"]["global_reference"] == sum(summary["kept"].values()) + 3   # every harness, verified on all 558
+    assert all("auto candidate = ::" in t.cpp_tests for t in load_selected_tasks(tmp_path / "tasks.jsonl"))

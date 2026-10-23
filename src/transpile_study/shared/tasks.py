@@ -8,7 +8,8 @@ import ast
 import json
 import re
 import warnings
-from dataclasses import dataclass
+from collections.abc import Iterable
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 CANONICAL_MARKER = "### Canonical solution below ###"
@@ -125,3 +126,33 @@ def load_tasks(raw_dir: str | Path = "data/raw") -> list[Task]:
                 )
             )
     return tasks
+
+
+def save_tasks(tasks: Iterable[Task], path: Path) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(asdict(t), ensure_ascii=False) + "\n" for t in tasks), encoding="utf-8")
+
+
+def load_selected_tasks(path: str | Path = "data/tasks/tasks.jsonl") -> list[Task]:
+    return [Task(**row) for row in _read_jsonl(Path(path))]
+
+
+@dataclass(frozen=True)
+class FewShotExample:
+    task_id: str
+    cpp_prompt: str
+    python_prompt: str
+    cpp_signature: str
+    python: str  # prepared reference (normalize, RightTyper, normalize)
+    cpp: str  # hand-written solution, verified against the task's C++ tests
+
+
+def save_few_shot(examples: Iterable[FewShotExample], path: Path) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(asdict(e), ensure_ascii=False) + "\n" for e in examples), encoding="utf-8")
+
+
+def load_few_shot(path: str | Path) -> list[FewShotExample]:
+    return [FewShotExample(**row) for row in _read_jsonl(Path(path))]
