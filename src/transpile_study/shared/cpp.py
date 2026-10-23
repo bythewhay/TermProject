@@ -16,7 +16,7 @@ class CppOutcome:
     test_s: float | None
     warnings: int                     # "warning:" lines in compiler stderr
     standalone_compiles: bool | None  # adapter diagnostic; None when not requested
-    log: str                          # compiler stderr if compilation failed, else test stderr (tail)
+    log: str                          # compiler stderr (head) if compilation failed, else test stderr (tail)
 
 
 def cpp_harness(cpp_prompt: str, cpp_tests: str) -> str:
@@ -44,6 +44,10 @@ def _tail(text: str) -> str:
     return text[-LOG_TAIL_CHARS:]
 
 
+def _head(text: str) -> str:
+    return text[:LOG_TAIL_CHARS]   # first errors matter for compile failures; later ones are cascade
+
+
 def classify(steps: list[StepResult]) -> CppOutcome:
     by_name = {s.name: s for s in steps}
     compile_ = by_name["compile"]
@@ -55,7 +59,7 @@ def classify(steps: list[StepResult]) -> CppOutcome:
     def outcome(kind: str, detail: str | None = None) -> CppOutcome:
         failed_compile = kind == "compile_error"
         return CppOutcome(kind, detail, compile_.seconds, run.seconds if run else None, warnings, standalone,
-                          _tail(compile_.stderr if failed_compile else (run.stderr if run else "")))
+                          _head(compile_.stderr) if failed_compile else _tail(run.stderr if run else ""))
 
     if compile_.timed_out:
         return outcome("compile_error", "compile_timeout")

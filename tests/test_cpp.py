@@ -1,7 +1,7 @@
 import pytest
 
 from transpile_study.shared.cpp import assemble, classify, cpp_harness, evaluate_cpp
-from transpile_study.shared.sandbox.runner import StepResult
+from transpile_study.shared.sandbox.runner import SandboxResult, Step, StepResult
 
 PROMPT = "#include<assert.h>\n#include<bits/stdc++.h>\n// Doc.\nlong f(long x) {\n"
 TESTS = "}\nint main() {\n    auto candidate = ::f;\n    assert(candidate(1) == 2);\n}\n"
@@ -49,6 +49,48 @@ def test_standalone_diagnostic_does_not_affect_the_outcome():
     assert (o.outcome, o.standalone_compiles) == ("pass", False)
     assert classify([r("syntax_check"), r("compile"), r("run")]).standalone_compiles is True
     assert classify([r("compile"), r("run")]).standalone_compiles is None
+
+
+def test_compile_error_log_keeps_the_head_and_run_log_keeps_the_tail():
+    first = "main.cpp:1:1: error: 'Union_x' does not name a type\n"
+    o = classify([r("compile", 1, stderr=first + "cascade\n" * 2000)])
+    assert o.log.startswith(first) and len(o.log) == 4000
+    o = classify([r("compile"), r("run", 1, stderr="head\n" + "x" * 5000 + "END")])
+    assert o.log.endswith("END") and "head" not in o.log
+
+
+class FakeSandbox:
+    def __init__(self, results):
+        self.results, self.calls = results, []
+
+    def run(self, files, steps, collect=()):
+        self.calls.append((files, steps))
+        return SandboxResult(self.results, {})
+
+
+def test_evaluate_cpp_builds_the_expected_files_and_steps(cfg):
+    sb = FakeSandbox([r("syntax_check", 1), r("compile"), r("run")])
+    o = evaluate_cpp(sb, cfg, "TU", extra_flags=["-I/opt/include"], standalone="SA")
+    (files, steps), = sb.calls
+    assert files == {"main.cpp": "TU", "standalone.cpp": "SA"}
+    assert [s.name for s in steps] == ["syntax_check", "compile", "run"]
+    syntax, compile_, run = steps
+    base = [cfg["cpp"]["compiler"], *cfg["cpp"]["flags"], "-I/opt/include"]
+    assert compile_.argv == [*base, "main.cpp", "-o", "main"]
+    assert "-fsyntax-only" in syntax.argv and "standalone.cpp" in syntax.argv
+    assert syntax.stop_on_failure is False and compile_.stop_on_failure is True
+    assert syntax.timeout_s == compile_.timeout_s == cfg["sandbox"]["timeouts_s"]["compile"]
+    assert run.argv == ["./main"] and run.timeout_s == cfg["sandbox"]["timeouts_s"]["cpp_tests"]
+    assert run.env == cfg["cpp"]["run_env"]
+    assert (o.outcome, o.standalone_compiles) == ("pass", False)
+
+
+def test_evaluate_cpp_without_standalone_and_with_failed_compile(cfg):
+    sb = FakeSandbox([r("compile", 1, stderr="error: x")])
+    o = evaluate_cpp(sb, cfg, "TU")
+    (files, steps), = sb.calls
+    assert files == {"main.cpp": "TU"} and [s.name for s in steps] == ["compile", "run"]
+    assert (o.outcome, o.test_s, o.standalone_compiles) == ("compile_error", None, None)
 
 
 H = cpp_harness("#include<assert.h>\n#include<bits/stdc++.h>\nlong f(long x) {\n",
