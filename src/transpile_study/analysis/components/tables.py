@@ -1,0 +1,281 @@
+"""Tables over Attempts: performance, cost by stage, stage 1, and the paired comparisons.
+
+A table is a list of rows, the first being the header.
+"""
+from __future__ import annotations
+
+import csv
+import math
+from collections import defaultdict
+from collections.abc import Callable, Sequence
+from dataclasses import replace
+from pathlib import Path
+from statistics import fmean, median
+
+from transpile_study.evaluate.components.inputs import CONDITIONS
+
+from .attempts import CHARGED, Attempt
+from .bootstrap import bootstrap
+from .metrics import (
+    charged_seconds,
+    generated_tokens,
+    outcome_breakdown,
+    pass_at_1,
+    per_correct,
+    silent_repair_rate,
+    total_tokens,
+    truncation_rate,
+)
+
+Table = list[list]
+SUBSETS = ("humaneval", "mbpp", "combined")
+STAGES = (*CHARGED, "test")
+
+
+def select(attempts: Sequence[Attempt], config: str | None = None, condition: str | None = None,
+           source: str | None = None) -> list[Attempt]:
+    return [a for a in attempts if (config is None or a.config == config)
+            and (condition is None or a.condition == condition) and (source is None or a.source == source)]
+
+
+def baseline_config(configs: Sequence[str]) -> str:
+    return "baseline" if "baseline" in configs else configs[0]
+
+
+def _by_run(rows: Sequence[Attempt]) -> dict[int, list[Attempt]]:
+    runs: dict[int, list[Attempt]] = defaultdict(list)
+    for a in rows:
+        runs[a.run].append(a)
+    return dict(sorted(runs.items()))
+
+
+def spread(values: Sequence[float | None]) -> list:
+    """[mean, per-run values, range] for one metric; runs with no value (None) are left out of the mean."""
+    present = [v for v in values if v is not None]
+    shown = "; ".join("-" if v is None else f"{v:.4g}" for v in values)
+    if not present:
+        return [None, shown, ""]
+    return [fmean(present), shown, f"{min(present):.4g} to {max(present):.4g}"]
+
+
+def _cost_per_correct(rows: Sequence[Attempt], cost: Callable[[Attempt], float]) -> list[float | None]:
+    return [v for v, _ in per_correct(rows, cost).values()]
+
+
+def _spread_columns(name: str) -> list[str]:
+    return [name, f"{name}, per run", f"{name}, range"]
+
+
+def performance_table(attempts: Sequence[Attempt], configs: Sequence[str]) -> Table:
+    header = ["configuration", "condition", "subset", "tasks", "solved per run",
+              *_spread_columns("pass@1"), *_spread_columns("tokens per correct (total)"),
+              *_spread_columns("tokens per correct (generated)"), *_spread_columns("seconds per correct"),
+              *_spread_columns("unit wall seconds"), *_spread_columns("truncation rate")]
+    table = [header]
+    for config in configs:
+        for condition in CONDITIONS:
+            for subset in SUBSETS:
+                rows = select(attempts, config, condition, None if subset == "combined" else subset)
+                if not rows:
+                    continue
+                runs = _by_run(rows)
+                solved = [sum(a.passed for a in r) for r in runs.values()]
+                walls = [fmean(a.wall_s for a in r if a.wall_s is not None) if any(a.wall_s is not None for a in r)
+                         else None for r in runs.values()]
+                table.append([
+                    config, condition, subset, len({a.task_id for a in rows}), "/".join(map(str, solved)),
+                    *spread([s / len(r) for s, r in zip(solved, runs.values())]),
+                    *spread(_cost_per_correct(rows, total_tokens)),
+                    *spread(_cost_per_correct(rows, generated_tokens)),
+                    *spread(_cost_per_correct(rows, charged_seconds)),
+                    *spread(walls),
+                    *spread([truncation_rate(r) for r in runs.values()]),
+                ])
+    return table
+
+
+def harness_defects(path: str | Path | None) -> dict[str, str] | None:
+    """task_id -> which harness check failed ('' when none), from harness_validation.csv; None when absent."""
+    if not path or not Path(path).exists():
+        return None
+    with open(path, newline="", encoding="utf-8") as f:
+        return {r["task_id"]: ", ".join(name for name, bad in (
+            ("stub does not compile", r["stub_outcome"] != "pass"),
+            ("HumanEval-X solution rejected", r["humaneval_x_outcome"] not in ("", "pass"))) if bad)
+            for r in csv.DictReader(f)}
+
+
+def never_solved_table(attempts: Sequence[Attempt], defects: dict[str, str] | None) -> Table:
+    """Tasks with no passing attempt in any condition, configuration or run, for hand inspection (§4.1)."""
+    by_task: dict[str, list[Attempt]] = defaultdict(list)
+    for a in attempts:
+        by_task[a.task_id].append(a)
+    table = [["task", "source", "attempts", "failure steps", "harness defect"]]
+    for task_id, rows in sorted(by_task.items()):
+        if not any(a.passed for a in rows):
+            steps = sorted({a.failure_step or "" for a in rows})
+            defect = "" if defects is None else defects.get(task_id) or "no"
+            table.append([task_id, rows[0].source, len(rows), ", ".join(steps), defect])
+    return table
+
+
+def tokens_by_stage_table(attempts: Sequence[Attempt], configs: Sequence[str]) -> Table:
+    """Tokens by kind, as totals and as the median over tasks of a task's mean over its runs."""
+    kinds = ("input", "reasoning", "output")
+    table = [["configuration", "condition", *(f"{k} total" for k in kinds), *(f"{k} median per task" for k in kinds)]]
+    for config in configs:
+        for condition in CONDITIONS:
+            rows = select(attempts, config, condition)
+            if not rows:
+                continue
+            per_task: dict[str, list[Attempt]] = defaultdict(list)
+            for a in rows:
+                per_task[a.task_id].append(a)
+            table.append([config, condition, *(sum(a.tokens[k] for a in rows) for k in kinds),
+                          *(median(fmean(a.tokens[k] for a in r) for r in per_task.values()) for k in kinds)])
+    return table
+
+
+def time_by_stage_table(attempts: Sequence[Attempt], configs: Sequence[str]) -> Table:
+    """Seconds by stage. Compile and test are measured but not charged."""
+    table = [["configuration", "condition", *(f"{s} total s" for s in STAGES), *(f"{s} mean s per attempt" for s in STAGES)]]
+    for config in configs:
+        for condition in CONDITIONS:
+            rows = select(attempts, config, condition)
+            if rows:
+                totals = [sum(a.seconds[s] for a in rows) for s in STAGES]
+                table.append([config, condition, *totals, *(t / len(rows) for t in totals)])
+    return table
+
+
+def stage1_table(attempts: Sequence[Attempt], s1_passed: dict[tuple[str, str, int], bool], configs: Sequence[str]) -> Table:
+    """Stage-1 Python pass rate per configuration. A stage 1 that was truncated or produced no Python counts as a failure."""
+    table = [["configuration", "stage-1 attempts", "Python ran", "Python passed", *_spread_columns("pass rate")]]
+    for config in configs:
+        rows = select(attempts, config, "A")
+        if not rows:
+            continue
+        key = lambda a: (a.task_id, a.config, a.run)
+        runs = _by_run(rows)
+        table.append([config, len(rows), sum(key(a) in s1_passed for a in rows), sum(s1_passed.get(key(a), False) for a in rows),
+                      *spread([sum(s1_passed.get(key(a), False) for a in r) / len(r) for r in runs.values()])])
+    return table
+
+
+def breakdown_table(attempts: Sequence[Attempt], s1_passed: dict[tuple[str, str, int], bool], configs: Sequence[str]) -> Table:
+    table = [["configuration", "condition", "stage-1 Python ok", "C++ ok", "attempts", "tokens"]]
+    for config in configs:
+        for condition in ("A", "B"):
+            rows = select(attempts, config, condition)
+            for (py_ok, cpp_ok), (count, tokens) in sorted(outcome_breakdown(rows, s1_passed).items(), reverse=True):
+                table.append([config, condition, py_ok, cpp_ok, count, tokens])
+    return table
+
+
+def silent_repair_table(attempts: Sequence[Attempt], s1_passed: dict[tuple[str, str, int], bool], configs: Sequence[str]) -> Table:
+    table = [["configuration", "B attempts after a failed stage-1 Python", "silent repair rate"]]
+    for config in configs:
+        rate, n = silent_repair_rate(select(attempts, config, "B"), s1_passed)
+        table.append([config, n, rate])
+    return table
+
+
+def cap_table(by_cap: dict[str, Sequence[Attempt]], configs: Sequence[str]) -> Table:
+    """Pass@1 and cost at each simulated lower generation cap (combined over both benchmarks)."""
+    table = [["cap", "configuration", "condition", "pass@1", "tokens per correct (total)", "seconds per correct", "truncation rate"]]
+    for cap, attempts in by_cap.items():
+        for config in configs:
+            for condition in CONDITIONS:
+                rows = select(attempts, config, condition)
+                if rows:
+                    table.append([cap, config, condition, pass_at_1(rows),
+                                  spread(_cost_per_correct(rows, total_tokens))[0],
+                                  spread(_cost_per_correct(rows, charged_seconds))[0], truncation_rate(rows)])
+    return table
+
+
+# ---- paired comparisons ----------------------------------------------------------------------
+
+def mean_per_correct(cost: Callable[[Attempt], float]) -> Callable[[Sequence[Attempt]], float]:
+    """Statistic: cost per solved attempt, averaged over runs; NaN when no run solved anything."""
+    def statistic(rows: Sequence[Attempt]) -> float:
+        values = [v for v in _cost_per_correct(rows, cost) if v is not None]
+        return fmean(values) if values else math.nan
+    return statistic
+
+
+def mean_cost(cost: Callable[[Attempt], float]) -> Callable[[Sequence[Attempt]], float]:
+    return lambda rows: fmean(cost(a) for a in rows)
+
+
+METRICS: dict[str, Callable[[Sequence[Attempt]], float]] = {
+    "pass@1": pass_at_1,
+    "tokens per correct": mean_per_correct(total_tokens),
+    "seconds per correct": mean_per_correct(charged_seconds),
+}
+COMPARISON_HEADER = ["comparison", "metric", "x", "y", "x value", "y value", "difference (x - y)", "CI low", "CI high",
+                     "tasks", "draws skipped"]
+
+
+def comparison_rows(label: str, x: Sequence[Attempt], y: Sequence[Attempt], x_name: str, y_name: str, cfg: dict,
+                    metrics: dict[str, Callable[[Sequence[Attempt]], float]] = METRICS) -> Table:
+    out = []
+    for metric, statistic in metrics.items():
+        b = bootstrap(x, y, statistic, cfg["analysis"]["bootstrap"], cfg["analysis"]["seed"])
+        out.append([label, metric, x_name, y_name, b.x_value, b.y_value, b.diff, b.lo, b.hi, b.n_tasks, b.skipped])
+    return out
+
+
+def rq2_table(attempts: Sequence[Attempt], cfg: dict) -> Table:
+    """Does annotation or the translation call help? A and B against C0, and A_oracle against B_oracle."""
+    table = [COMPARISON_HEADER]
+    for config in cfg["configurations"]:
+        for x, y in (("A", "C0"), ("B", "C0"), ("A_oracle", "B_oracle")):
+            table += comparison_rows(f"{config}: {x} vs {y}", select(attempts, config, x), select(attempts, config, y),
+                                     f"{config}/{x}", f"{config}/{y}", cfg)
+    return table
+
+
+def rq3_table(attempts: Sequence[Attempt], cfg: dict) -> Table:
+    """Do thinking and few-shot help? Each configuration against baseline, in every condition."""
+    configs = list(cfg["configurations"])
+    base = baseline_config(configs)
+    table = [COMPARISON_HEADER]
+    for condition in CONDITIONS:
+        for config in configs:
+            if config != base:
+                table += comparison_rows(f"{condition}: {config} vs {base}", select(attempts, config, condition),
+                                         select(attempts, base, condition), f"{config}/{condition}",
+                                         f"{base}/{condition}", cfg)
+    return table
+
+
+def call_attempts(attempts: Sequence[Attempt], s1_passed: dict[tuple[str, str, int], bool], calls: dict[tuple, dict],
+                  config: str) -> tuple[list[Attempt], list[Attempt]]:
+    """(C0 call, S1 call) as attempts that carry only the call's own cost; the S1 call passes when its Python does."""
+    uncharged = dict.fromkeys(STAGES, 0.0)
+    c0 = [replace(a, seconds={**uncharged, "prefill": a.seconds["prefill"], "decode": a.seconds["decode"]})
+          for a in select(attempts, config, "C0")]
+    s1 = []
+    for a in select(attempts, config, "A"):
+        call = calls.get((a.task_id, "S1", config, a.run))
+        if call is None:
+            continue
+        tokens = {"input": call.get("prompt_tokens") or 0, "reasoning": call.get("reasoning_tokens") or 0,
+                  "output": call.get("output_tokens") or 0}
+        seconds = {**uncharged, "prefill": (call.get("prompt_ms") or 0) / 1000, "decode": (call.get("predicted_ms") or 0) / 1000}
+        passed = s1_passed.get((a.task_id, config, a.run), False)
+        s1.append(replace(a, condition="S1", passed=passed, failure_step=None if passed else "stage1", tokens=tokens,
+                          seconds=seconds, calls=1, truncated_calls=int(bool(call.get("truncated")))))
+    return c0, s1
+
+
+def rq1_table(attempts: Sequence[Attempt], s1_passed: dict[tuple[str, str, int], bool], calls: dict[tuple, dict],
+              cfg: dict) -> Table:
+    """The C0 call against the S1 call: pass rate (C0 against the stage-1 Python), tokens and time."""
+    metrics = {**METRICS, "tokens per call": mean_cost(total_tokens), "seconds per call": mean_cost(charged_seconds)}
+    table = [COMPARISON_HEADER]
+    for config in cfg["configurations"]:
+        c0, s1 = call_attempts(attempts, s1_passed, calls, config)
+        table += comparison_rows(f"{config}: C0 call vs S1 call", c0, s1, f"{config}/C0", f"{config}/S1", cfg, metrics)
+    return table

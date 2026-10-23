@@ -6,9 +6,7 @@ tasks that already have a result, so stages can be rerun or resumed independentl
 
 import argparse
 
-RUN_STAGES = {
-    "analyze": "Aggregate results, outcome breakdown, statistical tests, tables and figures",
-}
+RUN_STAGES: dict[str, str] = {}
 
 
 def main() -> None:
@@ -45,6 +43,11 @@ def main() -> None:
     p.add_argument("--config", default="configs/experiment.yaml")
     p.add_argument("--path", required=True, help="Run directory, e.g. runs/main/run-1")
     p.add_argument("--redo", action="store_true", help="Archive evals.jsonl and evaluate everything again")
+
+    p = sub.add_parser("analyze", help="Summary tables and paired-bootstrap comparisons for one or more run directories")
+    p.add_argument("--config", default="configs/experiment.yaml")
+    p.add_argument("--path", action="append", required=True, help="Run directory, e.g. runs/main/run-1 (repeatable)")
+    p.add_argument("--out", required=True, help="Output directory, e.g. results/main")
 
     for name, help_text in RUN_STAGES.items():
         p = sub.add_parser(name, help=help_text)
@@ -111,6 +114,14 @@ def main() -> None:
         except LockHeld as e:
             raise SystemExit(str(e)) from None
         print(f"evaluate {status}" + ("; rerun the same command to resume" if status == "stopped" else ""))
+        return
+    if args.stage == "analyze":
+        from pathlib import Path
+
+        from transpile_study.analysis.report import write_analysis
+
+        write_analysis(args.config, [Path(p) for p in args.path], Path(args.out))
+        print(f"wrote {args.out}/summary.md")
         return
     raise SystemExit(f"stage '{args.stage}' is not implemented yet")
 
