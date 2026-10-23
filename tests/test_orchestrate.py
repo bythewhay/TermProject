@@ -11,20 +11,22 @@ import yaml
 
 from transpile_study.run.components.messages import extraction_name, few_shot_messages
 from transpile_study.run.components.py2many import Transpile
+from transpile_study.run import orchestrate
 from transpile_study.run.orchestrate import Collaborators, RunExecutor, require_clean_tree, run_main
 from transpile_study.shared.control import StopFlag
 from transpile_study.shared.inference.client import ChatResult
 from transpile_study.shared.prompts import call_seed, load_template, user_prompt
 from transpile_study.shared.records import (
-    ANNOTATION_KEY, CALL_KEY, TRANSPILE_KEY, JsonlLog, by_key, run_path,
+    ANNOTATION_KEY, CALL_KEY, TRANSPILE_KEY, JsonlLog, by_key, load_state, run_path,
 )
 from transpile_study.shared.righttyper import Annotation
 from transpile_study.shared.sandbox.runner import SandboxError
 from transpile_study.shared.tasks import FewShotExample, Task
-from transpile_study.shared.units import STEPS
+from transpile_study.shared.units import STEPS, plan_units, unit_order
 
 REPO = Path(__file__).resolve().parents[1]
 TEMPLATES = {k: load_template(REPO / "prompts" / f"{k}.txt") for k in ("direct_cpp", "stage1_python", "translate_py_cpp")}
+SEED = yaml.safe_load((REPO / "configs" / "experiment.yaml").read_text())["seed"]
 
 S1_CODE = "def f(x: int) -> int:\n    return x"
 REFERENCE = "def f(x: int) -> int:\n    return 0 + x\n"
@@ -35,6 +37,9 @@ EXAMPLE = FewShotExample(
     cpp_signature="int g(int y)", python="def g(y: int) -> int:\n    return y + 1\n",
     cpp="#include <vector>\nint g(int y) { return y + 1; }",
 )
+# HumanEval_23_strlen: the only task whose C++ name differs from its Python name.
+STRLEN_ANSWER = ("```python\ndef strlen(string: str) -> int:\n    return len(string)\n```\n\n"
+                 "```cpp\nlong string_length(std::string string) {\n    return string.size();\n}\n```")
 
 
 def task(task_id: str, entry_point: str = "f", cpp_name: str = "f") -> Task:
@@ -72,6 +77,7 @@ class FakeRun:
         self.stop_during = None               # predicate on a call's user prompt: set the stop flag during it
         self.annotate_error = None            # raised by the next annotate
         self.status = None                    # what the last execute returned
+        self.answer = ANSWER                  # every chat's raw response
 
     def now(self) -> str:
         return f"t{next(self.ticks):06d}"
@@ -85,7 +91,7 @@ class FakeRun:
         if self.stop_during and self.stop_during(messages[-1]["content"]):
             self.stop.set()
         self.in_flight.append(self.now())
-        return ChatResult(raw=ANSWER, finish_reason="stop", prompt_tokens=100, completion_tokens=20,
+        return ChatResult(raw=self.answer, finish_reason="stop", prompt_tokens=100, completion_tokens=20,
                           reasoning_tokens=0, output_tokens=20, cached_tokens=0, prompt_ms=1.0,
                           predicted_ms=2.0, wall_s=0.01)
 
@@ -110,13 +116,16 @@ class FakeRun:
         path.write_text(yaml.safe_dump(cfg))
         return path
 
-    def execute_and_log(self, tasks, configs, run_id="main", run=1):
+    def make_executor(self, configs, run_id="main", run=1) -> LoggingExecutor:
         self.stop = StopFlag()
         collaborators = Collaborators(open_model=self.open_model, annotate=self.annotate, transpile=self.transpile,
                                       gpu=dict, now=self.now)
-        executor = LoggingExecutor(str(self.write_config(configs)), run_id, run, self.stop,
-                                   collaborators=collaborators)
-        self.status = executor.execute([task(t) for t in tasks])
+        return LoggingExecutor(str(self.write_config(configs)), run_id, run, self.stop, collaborators=collaborators)
+
+    def execute_and_log(self, tasks, configs, run_id="main", run=1):
+        """tasks: ids (a default task each) or Task objects."""
+        executor = self.make_executor(configs, run_id, run)
+        self.status = executor.execute([t if isinstance(t, Task) else task(t) for t in tasks])
         return executor.log
 
     def records(self, name, run_id="main", run=1):
@@ -137,6 +146,15 @@ def unique_keys(fake, run_id="main", run=1):
         assert len(by_key(records, fields)) == len(records), f"duplicate keys in {name}"
         keys += [(name, *k) for k in by_key(records, fields)]
     return keys
+
+
+def test_units_run_in_the_runs_shuffled_order(fake_executor):
+    ids = ["t1", "t2", "t3"]
+    planned = plan_units(ids, ["baseline"])
+    for run in (1, 2):
+        log = fake_executor.execute_and_log(tasks=ids, configs=["baseline"], run=run)
+        assert list(dict.fromkeys(unit for unit, _ in log)) == unit_order(planned, SEED, run)
+    assert unit_order(planned, SEED, 1) not in (planned, unit_order(planned, SEED, 2))   # the check can tell
 
 
 def test_executes_each_unit_end_to_end_in_order(fake_executor):
@@ -201,6 +219,42 @@ def test_call_records_carry_their_input_and_timestamps(fake_executor):
         assert r["run"] == 1 and r["seed"] == call_seed("t1", kind, "baseline", 1)
         assert r["extraction"] == "ok" and r["truncated"] is False
     assert calls["S1"]["code"] == S1_CODE
+
+
+def test_executor_extracts_cpp_answers_by_the_cpp_name(fake_executor):
+    fake_executor.answer = STRLEN_ANSWER
+    strlen = task("HumanEval_23_strlen", entry_point="strlen", cpp_name="string_length")
+    fake_executor.execute_and_log(tasks=[strlen], configs=["baseline"])
+    calls = {r["kind"]: r for r in fake_executor.records("calls")}
+    assert {kind: r["extraction"] for kind, r in calls.items()} == dict.fromkeys(("C0", "S1", "B", "BO"), "ok")
+    assert calls["S1"]["code"].startswith("def strlen(")
+    assert all(calls[kind]["code"].startswith("long string_length(") for kind in ("C0", "B", "BO"))
+
+
+def test_an_unknown_step_is_an_error(fake_executor):
+    executor = fake_executor.make_executor(["baseline"])
+    with pytest.raises(ValueError, match="unknown step"):
+        executor.run_step(("t1", "C0", "baseline"), "evaluate:C0", task("t1"), load_state(executor.run_dir))
+
+
+def test_a_resumed_run_keeps_its_first_provenance_and_lists_each_session(fake_executor, monkeypatch):
+    commits, versions, hashes = iter(["aaa", "bbb-dirty"]), iter(["v1", "v2"]), []
+    monkeypatch.setattr(orchestrate, "git_commit", lambda: next(commits))
+    monkeypatch.setattr(orchestrate, "llama_version", lambda llama_bin: next(versions))
+    monkeypatch.setattr(orchestrate, "gpu_snapshot", dict)
+    monkeypatch.setattr(orchestrate, "file_sha256", lambda path: hashes.append(path) or "f00")
+    for configs in (["baseline"], ["baseline", "thinking"]):   # the resume also runs under a changed config
+        executor = fake_executor.make_executor(configs)
+        executor.model_cfg = {"path": "model.gguf"}
+        executor.sandbox.describe = lambda: {"image_id": "img"}
+        executor.write_manifest()
+    manifest = json.loads((fake_executor.root / "runs" / "main" / "manifest.json").read_text())
+    entry = manifest["runs"]["1"]
+    assert (entry["git_commit"], entry["llama_version"]) == ("aaa", "v1")
+    assert list(entry["config"]["configurations"]) == ["baseline"]
+    assert [s["git_commit"] for s in entry["sessions"]] == ["aaa", "bbb-dirty"]
+    assert entry["started_at"] == entry["sessions"][0]["started_at"]
+    assert manifest["model_sha256"] == "f00" and len(hashes) == 1   # hashed once per run id
 
 
 def test_cpu_steps_take_the_previous_steps_code(fake_executor):

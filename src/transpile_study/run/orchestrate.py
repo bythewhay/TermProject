@@ -131,9 +131,11 @@ class RunExecutor:
             code = task.reference_python if name == "reference" else self._earlier(state, unit, "call:S1")["code"]
             started_at = c.now()
             return annotation_record(key, c.annotate(code, task), started_at)
-        code = self._earlier(state, unit, f"annotate:{name}")["code"]
-        started_at = c.now()
-        return py2many.transpile_record(key, c.transpile(code, task), started_at)
+        if action == "transpile":
+            code = self._earlier(state, unit, f"annotate:{name}")["code"]
+            started_at = c.now()
+            return py2many.transpile_record(key, c.transpile(code, task), started_at)
+        raise ValueError(f"unknown step {step!r}")
 
     def _earlier(self, state: RunState, unit: Unit, step: str) -> dict:
         """The record of an earlier step of this unit (or the shared reference annotation)."""
@@ -198,7 +200,8 @@ class RunExecutor:
 
     @contextmanager
     def _open_llama(self) -> Iterator[Chat]:
-        """Take the GPU lock, start the llama server, and record the loaded GPU in the manifest."""
+        """Take the GPU lock, start the llama server, and record the loaded GPU in the manifest.
+        Entered from execute()'s own thread, which outlives the server, as die-with-parent requires."""
         with gpu_lock(), LlamaServer(self.llama_bin, self.model_path, self.cfg["server"],
                                      self.run_dir / "server.log") as server:
             with self._manifest() as (_, entry):
@@ -219,21 +222,28 @@ class RunExecutor:
         path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
     def write_manifest(self) -> None:
-        """This run's provenance; the model is hashed once per run id."""
-        sandbox = self.sandbox.describe()   # first, so an unreachable Docker fails before the long hash
+        """Record this session (a start or a resume) of the run; the model is hashed once per run id."""
+        provenance = {
+            "sandbox": self.sandbox.describe(),   # first, so an unreachable Docker fails before the long hash
+            "git_commit": git_commit(),
+            "config": self.cfg,
+            "model": {**self.model_cfg, "resolved_path": self.model_path},
+            "llama_version": llama_version(self.llama_bin),
+            "gpu_idle": gpu_snapshot(),
+        }
         with self._manifest() as (manifest, entry):
             if "model_sha256" not in manifest:
                 print(f"hashing {self.model_path} ...", flush=True)
                 manifest["model_sha256"] = file_sha256(self.model_path)
-            entry.setdefault("started_at", now_iso())
-            entry.update({
-                "git_commit": git_commit(),
-                "config": self.cfg,
-                "model": {**self.model_cfg, "resolved_path": self.model_path},
-                "llama_version": llama_version(self.llama_bin),
-                "sandbox": sandbox,
-                "gpu_idle": gpu_snapshot(),
-            })
+            record_session(entry, provenance, now_iso())
+
+
+def record_session(entry: dict, provenance: dict, started_at: str) -> None:
+    """Add one session to a run's manifest entry. The entry keeps its first session's provenance;
+    every session appends its start time and git commit, so a resume from another commit shows."""
+    for field, value in {"started_at": started_at, **provenance}.items():
+        entry.setdefault(field, value)
+    entry.setdefault("sessions", []).append({"started_at": started_at, "git_commit": provenance["git_commit"]})
 
 
 def file_sha256(path: str) -> str:

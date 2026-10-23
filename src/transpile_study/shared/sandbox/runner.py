@@ -10,6 +10,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from transpile_study.shared.spawn import own_session
+
 DRIVER = Path(__file__).with_name("driver.py")
 
 
@@ -80,10 +82,11 @@ class Sandbox:
             name = f"ts-{uuid.uuid4().hex[:12]}"
             outer = sum(s.timeout_s for s in steps) + self.grace_s
             try:
+                # Own session: a terminal Ctrl-C must not reach the container through `docker run`.
                 proc = subprocess.run(self.argv(workdir, name), capture_output=True, text=True,
-                                      timeout=outer, errors="replace")
+                                      timeout=outer, errors="replace", **own_session())
             except subprocess.TimeoutExpired:
-                subprocess.run([self.cfg["engine"], "kill", name], capture_output=True)
+                subprocess.run([self.cfg["engine"], "kill", name], capture_output=True, **own_session())
                 raise SandboxError(f"container {name} outlived its {outer:.0f}s outer timeout") from None
             except OSError as e:
                 raise SandboxError(f"could not start {self.cfg['engine']}: {e}") from e
@@ -102,7 +105,8 @@ class Sandbox:
 
         def run_checked(*cmd: str, timeout: float = 120) -> str:
             try:
-                r = subprocess.run(list(cmd), capture_output=True, text=True, errors="replace", timeout=timeout)
+                r = subprocess.run(list(cmd), capture_output=True, text=True, errors="replace", timeout=timeout,
+                                   **own_session())
             except (OSError, subprocess.TimeoutExpired) as e:
                 raise SandboxError(f"{' '.join(cmd)}: {e}") from e
             text = r.stdout.strip()

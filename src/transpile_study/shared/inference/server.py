@@ -7,6 +7,8 @@ from typing import Self
 
 import httpx
 
+from transpile_study.shared.spawn import own_session
+
 GPU_FIELDS = ["name", "driver_version", "memory.used", "memory.total", "temperature.gpu", "clocks.sm", "power.draw"]
 
 
@@ -62,7 +64,10 @@ class LlamaServer:
     def __enter__(self) -> Self:
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         log = self.log_path.open("a", encoding="utf-8")
-        self.proc = subprocess.Popen(self.args(), stdout=log, stderr=subprocess.STDOUT)
+        # Its own session, so a terminal Ctrl-C (the caller's stop request) cannot kill the call in flight;
+        # dies with its parent, so a killed caller leaves no server holding the GPU.
+        self.proc = subprocess.Popen(self.args(), stdout=log, stderr=subprocess.STDOUT,
+                                     **own_session(die_with_parent=True))
         deadline = time.monotonic() + self.cfg.get("startup_timeout_s", 300)
         while time.monotonic() < deadline:
             if self.proc.poll() is not None:

@@ -111,5 +111,5 @@ uv run study run --run-id pilot-01 --sample runs/pilot-01/sample.json   # comple
 ```
 
 - **Output:** `runs/<run-id>/run-<n>/{calls,annotations,transpiles}.jsonl` and `server.log`; `runs/<run-id>/manifest.json` holds the model's sha256 (hashed once) and one entry per run (git commit, config, llama.cpp version, sandbox image and tool versions, GPU snapshots). Without `--run`, the run writes pilot-01's flat layout, `runs/<run-id>/`.
-- **Stopping:** Ctrl-C (or SIGTERM) finishes the step in flight, records it, and exits; a second Ctrl-C stops at once, and that step is redone on resume. Each step appends one record as it finishes, so a rerun continues every unit at its first missing step.
+- **Stopping:** Ctrl-C (or SIGTERM) finishes the step in flight, records it, and exits (the llama server and `docker` clients run in their own sessions, so the terminal's SIGINT reaches only `study`); a second Ctrl-C stops at once, and that step is redone on resume. Each step appends one record as it finishes, so a rerun continues every unit at its first missing step.
 - **Clean tree:** a run refuses to start from uncommitted changes outside `runs/` and `results/`, unless its id starts with `pilot-` or `debug-`, or `--allow-dirty` is passed.
