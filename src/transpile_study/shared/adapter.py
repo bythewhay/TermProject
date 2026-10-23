@@ -105,14 +105,17 @@ def value_type(t: str) -> str:
 def wrapper(harness: Signature, tool: Signature) -> str:
     if len(harness.params) != len(tool.params):
         raise AdapterError("arity_mismatch")
-    head = ", ".join(f"{p.type} {p.name}" for p in harness.params)
-    lines = [f"{harness.return_type} {harness.name}({head}) {{"]
-    for i, (h, t) in enumerate(zip(harness.params, tool.params)):
+    # Parameters are renamed p0.. because a harness parameter can be called `string`, which would hide the
+    # type. `using namespace tool;` lets the tool's own spelling of a type (HumanEval-X writes `vector<int>`
+    # under its `using namespace std;`) resolve here too.
+    head = ", ".join(f"{p.type} p{i}" for i, p in enumerate(harness.params))
+    lines = [f"{harness.return_type} {harness.name}({head}) {{", "    using namespace tool;"]
+    for i, t in enumerate(tool.params):
         if t.type.strip() == "auto":
-            lines.append(f"    auto a{i} = {h.name};")
+            lines.append(f"    auto a{i} = p{i};")
         else:
             vt = value_type(t.type)
-            lines.append(f"    {vt} a{i} = adapt::convert<{vt}>({h.name});")
+            lines.append(f"    {vt} a{i} = adapt::convert<{vt}>(p{i});")
     args = ", ".join(f"a{i}" for i in range(len(tool.params)))
     lines.append(f"    return adapt::convert<{harness.return_type}>(tool::{tool.name}({args}));")
     lines.append("}")

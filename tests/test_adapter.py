@@ -38,21 +38,22 @@ def test_wrapper_text():
     h = parse_signature("long count(std::vector<long> xs)")
     t = find_signature("inline int count(std::vector<int>& lst) {\n}", "count")
     assert wrapper(h, t) == (
-        "long count(std::vector<long> xs) {\n"
-        "    std::vector<int> a0 = adapt::convert<std::vector<int>>(xs);\n"
+        "long count(std::vector<long> p0) {\n"
+        "    using namespace tool;\n"
+        "    std::vector<int> a0 = adapt::convert<std::vector<int>>(p0);\n"
         "    return adapt::convert<long>(tool::count(a0));\n"
         "}\n")
 
 
 def test_auto_parameter_is_passed_through():
-    assert "    auto a0 = x;\n" in wrapper(parse_signature("long f(long x)"), parse_signature("auto f(auto x)"))
+    assert "    auto a0 = p0;\n" in wrapper(parse_signature("long f(long x)"), parse_signature("auto f(auto x)"))
 
 
 def test_assemble_adapted_layout():
     gen = "#include <vector>\ninline int f(std::vector<int>& v) {\nreturn v[0];\n}\n"
     tu = assemble_adapted(gen, "f", "long f(std::vector<long> v)", "HARNESS")
     order = ["#include <vector>", "namespace tool {", "inline int f(", "}  // namespace tool",
-             "namespace adapt", "long f(std::vector<long> v) {", "HARNESS"]
+             "namespace adapt", "long f(std::vector<long> p0) {", "HARNESS"]
     assert [tu.index(s) for s in order] == sorted(tu.index(s) for s in order)
 
 

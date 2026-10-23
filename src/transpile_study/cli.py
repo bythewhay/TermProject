@@ -24,6 +24,9 @@ def main() -> None:
     p = sub.add_parser("dataset", help="Select tasks and build data/tasks/tasks.jsonl + exclusions.csv")
     p.add_argument("--config", default="configs/experiment.yaml")
 
+    p = sub.add_parser("check-harness", help="Compile each harness against a stub and HumanEval-X's solution")
+    p.add_argument("--config", default="configs/experiment.yaml")
+
     p = sub.add_parser("pilot", help="Pilot: llama bench + every LLM call type on a task sample, runtime projection")
     p.add_argument("--config", default="configs/pilot.yaml")
     p.add_argument("--run-id", default="pilot-01", help="Run directory under runs/; rerun the same id to resume")
@@ -54,6 +57,14 @@ def main() -> None:
         stop = StopFlag()
         stop.install()
         build_dataset(args.config, stop=stop)
+        return
+    if args.stage == "check-harness":
+        from transpile_study.dataset.harness_check import check_harness
+        from transpile_study.shared.control import StopFlag
+
+        stop = StopFlag()
+        stop.install()
+        check_harness(args.config, stop=stop)
         return
     if args.stage == "pilot":
         from transpile_study.pilot.run import run_pilot
