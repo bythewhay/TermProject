@@ -49,13 +49,17 @@ def _by_run(rows: Sequence[Attempt]) -> dict[int, list[Attempt]]:
     return dict(sorted(runs.items()))
 
 
+class Range(tuple):
+    """(min, max) of a spread; shown as 'min to max' in markdown."""
+
+
 def spread(values: Sequence[float | None]) -> list:
-    """[mean, per-run values, range] for one metric; runs with no value (None) are left out of the mean."""
+    """[mean, per-run values (tuple), Range(min, max)] for one metric; runs with no value (None) are left out of the
+    mean and range. The values stay raw; report.py decides how to show them."""
     present = [v for v in values if v is not None]
-    shown = "; ".join("-" if v is None else f"{v:.4g}" for v in values)
     if not present:
-        return [None, shown, ""]
-    return [fmean(present), shown, f"{min(present):.4g} to {max(present):.4g}"]
+        return [None, tuple(values), Range()]
+    return [fmean(present), tuple(values), Range((min(present), max(present)))]
 
 
 def _cost_per_correct(rows: Sequence[Attempt], cost: Callable[[Attempt], float]) -> list[float | None]:

@@ -31,6 +31,9 @@ def _cell(value: object, digits: bool = False) -> str:
     """CSV cells are raw; the markdown view rounds floats to four significant digits."""
     if value is None:
         return ""
+    if isinstance(value, tuple):   # a spread's per-run values or range: raw and ";"-joined in the CSV
+        shown = ["-" if v is None else _cell(v, digits) for v in value]
+        return (" to " if isinstance(value, t.Range) else "; ").join(shown) if digits else ";".join(shown)
     if isinstance(value, float):
         return "nan" if math.isnan(value) else f"{value:.4g}" if digits else repr(value)
     return str(value)
