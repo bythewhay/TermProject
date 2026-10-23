@@ -16,7 +16,7 @@ from transpile_study.shared.control import StopFlag
 from transpile_study.shared.parallel import run_parallel
 from transpile_study.shared.python_tests import run_python_tests
 from transpile_study.shared.sandbox.runner import Sandbox
-from transpile_study.shared.tasks import load_tasks, save_few_shot, save_tasks
+from transpile_study.shared.tasks import Task, load_tasks, save_few_shot, save_tasks
 
 
 def _write_exclusions(exclusions: list[Exclusion], path: Path) -> None:
@@ -26,6 +26,28 @@ def _write_exclusions(exclusions: list[Exclusion], path: Path) -> None:
         writer = csv.DictWriter(f, fieldnames=names)
         writer.writeheader()
         writer.writerows(asdict(e) for e in exclusions)
+
+
+def reference_failures(candidates: list[Task], check, workers: int, stop: StopFlag | None = None) -> dict[str, str]:
+    """Criterion (b): task_id -> reason for each candidate whose reference fails its tests.
+
+    Exits if stopped early, or if any candidate was not checked (its check raised).
+    """
+    checked: set[str] = set()
+    failed: dict[str, str] = {}
+
+    def record(task, outcome) -> None:
+        checked.add(task.task_id)
+        if not outcome.passed:
+            failed[task.task_id] = f"reference fails its Python tests ({outcome.detail})"
+
+    run_parallel(candidates, check, workers, record, stop)
+    if stop and stop.is_set():
+        raise SystemExit("stopped before every reference was checked; nothing written")
+    unchecked = [t.task_id for t in candidates if t.task_id not in checked]
+    if unchecked:
+        raise SystemExit(f"reference check did not complete for {len(unchecked)} tasks: {unchecked}")
+    return failed
 
 
 def build_dataset(config_path: str, overrides: dict[str, str] | None = None, stop: StopFlag | None = None) -> None:
@@ -49,18 +71,10 @@ def build_dataset(config_path: str, overrides: dict[str, str] | None = None, sto
     exclusions += [Exclusion(i, "few_shot", "held out as a few-shot example") for i in few_shot_ids]
     candidates = [t for t in screened if t.task_id not in few_shot_ids]
 
-    failed: dict[str, str] = {}
-
     def check(task):
         return run_python_tests(sandbox, cfg, task.reference_python, task.python_tests)
 
-    def record(task, outcome) -> None:
-        if not outcome.passed:
-            failed[task.task_id] = f"reference fails its Python tests ({outcome.detail})"
-
-    not_started = run_parallel(candidates, check, cfg["sandbox"]["dataset_workers"], record, stop)
-    if not_started or (stop and stop.is_set()):
-        raise SystemExit("stopped before every reference was checked; nothing written")
+    failed = reference_failures(candidates, check, cfg["sandbox"]["dataset_workers"], stop)
     exclusions += [Exclusion(i, "b", reason) for i, reason in sorted(failed.items())]
     kept = [t for t in candidates if t.task_id not in failed]
 

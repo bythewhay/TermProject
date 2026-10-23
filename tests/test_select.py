@@ -1,11 +1,12 @@
 import json
 from dataclasses import replace
+from types import SimpleNamespace
 from pathlib import Path
 
 import pytest
 
 from transpile_study.dataset.components.selection import screen
-from transpile_study.dataset.select import build_dataset
+from transpile_study.dataset.select import build_dataset, reference_failures
 from transpile_study.shared.tasks import Task, load_selected_tasks, load_tasks, save_tasks
 
 RAW = Path("data/raw")
@@ -44,3 +45,16 @@ def test_build_dataset_on_fetched_data(sandbox, tmp_path):   # slow: ~480 sandbo
     assert summary["prompts_corrected"] <= 98   # 97 kept tasks + mbpp_62 among the few-shot examples, minus any (b) exclusions
     assert summary["corrections"]["global_reference"] == sum(summary["kept"].values()) + 3   # every harness, verified on all 558
     assert all("auto candidate = ::" in t.cpp_tests for t in load_selected_tasks(tmp_path / "tasks.jsonl"))
+
+
+def test_reference_failures_exits_when_a_check_raises():
+    tasks = [task("a"), task("b"), task("c")]
+
+    def check(t):
+        if t.task_id == "b":
+            raise RuntimeError("docker died")
+        return SimpleNamespace(passed=t.task_id != "c", detail="exit_1")
+
+    with pytest.raises(SystemExit, match=r"\['b'\]"):
+        reference_failures(tasks, check, 2)
+    assert reference_failures([task("a"), task("c")], check, 2) == {"c": "reference fails its Python tests (exit_1)"}
