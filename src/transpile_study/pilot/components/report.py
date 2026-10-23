@@ -10,8 +10,8 @@ from transpile_study.pilot.components.bench import bench_sort_key, bench_table
 from transpile_study.pilot.components.projection import (
     bootstrap_total,
     project_total,
-    simulate_cap,
 )
+from transpile_study.shared.caps import simulate_cap
 
 KIND_ORDER = ["C0", "S1", "B", "BO"]
 KIND_NAMES = {"C0": "C0 direct C++", "S1": "stage-1 Python", "B": "B translation", "BO": "B-oracle translation"}

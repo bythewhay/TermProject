@@ -6,8 +6,8 @@ import pytest
 from transpile_study.pilot.components.projection import (
     bootstrap_total,
     project_total,
-    simulate_cap,
 )
+from transpile_study.shared.caps import simulate_cap
 from transpile_study.pilot.run import call_seed, run_queue, stratified_sample
 
 

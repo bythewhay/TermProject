@@ -4,8 +4,6 @@ import random
 from collections import defaultdict
 from statistics import fmean
 
-from transpile_study.shared.caps import simulate_cap  # noqa: F401  (re-exported for the pilot)
-
 
 def _by_stratum(rows: list[tuple[str, float]]) -> dict[str, list[float]]:
     groups: dict[str, list[float]] = defaultdict(list)

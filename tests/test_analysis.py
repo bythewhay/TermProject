@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from transpile_study.analysis.components.attempts import build_attempts
+from transpile_study.analysis.components.attempts import build_attempts, s1_python_passed
 from transpile_study.analysis.components.metrics import (
     charged_seconds,
     generated_tokens,
@@ -125,7 +125,7 @@ def test_a_oracle_costs_no_tokens_and_appears_in_every_configuration(tmp_run):
     bo = pick(attempts, "t1", "B_oracle", "c1")
     assert bo.tokens == {"input": 150, "reasoning": 5, "output": 15}
     assert bo.seconds["annotation"] == 6.0 and bo.seconds["transpile"] == 0.0
-    assert bo.wall_s == pytest.approx(11.0)   # reference annotation 12 to BO finish 23
+    assert bo.wall_s == pytest.approx(9.0)   # BO call 3s + the shared reference annotation's own 6s
     assert not bo.passed and bo.failure_step == "failed_test"
     assert [x for x in attempts if x.condition == "B_oracle" and x.config == "c2"] == []
 
@@ -200,3 +200,80 @@ def test_lower_cap_truncates_long_calls_and_drops_their_b(tmp_run):
     assert pick(attempts, "t2", "B").tokens["input"] == 500
     uncapped = build_attempts([tmp_run], TASKS, ["c1"])
     assert pick(uncapped, "t1", "B").tokens["input"] == 500 and pick(uncapped, "t1", "B").passed
+
+
+def set_calls(tmp_run, task, kind, **fields):
+    calls = [json.loads(line) for line in (tmp_run / "calls.jsonl").read_text().splitlines()]
+    for c in calls:
+        if (c["task_id"], c["kind"]) == (task, kind):
+            c.update(fields)
+            c["completion_tokens"] = c["reasoning_tokens"] + c["output_tokens"]
+    write(tmp_run, "calls.jsonl", calls)
+
+
+LONG = dict(reasoning_tokens=4900, output_tokens=100, predicted_ms=5000)
+
+
+def test_cap_truncating_only_b_keeps_the_stage1_annotation(tmp_run):
+    set_calls(tmp_run, "t1", "B", **LONG)
+    attempts = build_attempts([tmp_run], TASKS, ["c1"], cap=4096)
+    b = pick(attempts, "t1", "B")
+    assert not b.passed and b.failure_step == "truncation"
+    assert b.calls == 2 and b.truncated_calls == 1
+    assert b.seconds["annotation"] == 3.0 and b.seconds["transpile"] == 0.0
+    assert b.seconds["compile"] == b.seconds["test"] == 0.0
+    assert pick(attempts, "t1", "A").passed   # S1 itself is short
+
+
+def test_cap_truncating_bo_keeps_the_reference_annotation(tmp_run):
+    set_calls(tmp_run, "t2", "BO", **LONG)
+    bo = pick(build_attempts([tmp_run], TASKS, ["c1"], cap=4096), "t2", "B_oracle")
+    assert not bo.passed and bo.failure_step == "truncation"
+    assert bo.seconds["annotation"] == 6.0 and bo.seconds["compile"] == 0.0
+    assert bo.tokens == {"input": 150, "reasoning": 4096, "output": 0}
+
+
+def test_cap_truncating_c0(tmp_run):
+    set_calls(tmp_run, "t1", "C0", **LONG)
+    c0 = pick(build_attempts([tmp_run], TASKS, ["c1"], cap=4096), "t1", "C0")
+    assert not c0.passed and c0.failure_step == "truncation"
+    assert c0.calls == c0.truncated_calls == 1 and charged_seconds(c0) == pytest.approx(1.0 + 5.0 * 4096 / 5000)
+
+
+def test_call_already_truncated_stays_truncated_under_a_lower_cap(tmp_run):
+    set_calls(tmp_run, "t1", "S1", reasoning_tokens=0, output_tokens=8000, truncated=True, extraction="none")
+    calls = [c for c in map(json.loads, (tmp_run / "calls.jsonl").read_text().splitlines())
+             if (c["task_id"], c["kind"]) != ("t1", "B")]
+    write(tmp_run, "calls.jsonl", calls)
+    evals = [e for e in map(json.loads, (tmp_run / "evals.jsonl").read_text().splitlines())]
+    for e in evals:
+        if e["task_id"] == "t1" and e["condition"] in ("A", "B"):
+            e["outcome"] = "truncation"
+    write(tmp_run, "evals.jsonl", evals)
+    for cap in (None, 4096):
+        a = pick(build_attempts([tmp_run], TASKS, ["c1"], cap=cap), "t1", "A")
+        assert a.failure_step == "truncation" and a.truncated_calls == 1
+    assert a.tokens["output"] == 4096
+
+
+def test_redo_times_fill_in_when_the_original_had_none(tmp_run):
+    evals = [e for e in map(json.loads, (tmp_run / "evals.jsonl").read_text().splitlines())]
+    for e in evals:
+        if (e["task_id"], e["condition"]) == ("t2", "A"):
+            e.update(compile_s=None, test_s=None)
+    (tmp_run / "evals.jsonl").rename(tmp_run / "evals.20261023T120000123456.jsonl")
+    write(tmp_run, "evals.20261023T120000123456.jsonl", evals)
+    write(tmp_run, "evals.jsonl", [ev("t2", "A", "pass", compile_s=9.0, test_s=8.0, redo=True)])
+    a = pick(build_attempts([tmp_run], TASKS, ["c1"]), "t2", "A")
+    assert a.seconds["compile"] == 9.0 and a.seconds["test"] == 8.0
+
+
+def test_s1_python_passed_only_has_stage1s_that_produced_python(tmp_run):
+    evals = [json.loads(line) for line in (tmp_run / "evals.jsonl").read_text().splitlines()]
+    evals = [e for e in evals if e["condition"] != "S1_python"]
+    evals += [ev("t1", "S1_python", "failed_test"), ev("t2", "S1_python", "pass"),
+              ev("t2", "S1_python", "extraction", run=2), ev("t1", "S1_python", "timeout", run=3)]
+    write(tmp_run, "evals.jsonl", evals)
+    assert s1_python_passed([tmp_run], TASKS) == {("t1", "c1", 1): False, ("t2", "c1", 1): True,
+                                                  ("t1", "c1", 3): False}
+    assert set(s1_python_passed([tmp_run], TASKS, exclude={"t2"})) == {("t1", "c1", 1), ("t1", "c1", 3)}

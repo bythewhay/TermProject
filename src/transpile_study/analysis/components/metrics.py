@@ -48,7 +48,8 @@ def truncation_rate(attempts: Sequence[Attempt]) -> float:
 
 def outcome_breakdown(attempts: Sequence[Attempt], s1_passed: dict[tuple[str, str, int], bool]
                       ) -> dict[tuple[bool, bool], tuple[int, int]]:
-    """(stage-1 Python ok, C++ ok) -> (attempts, tokens); a stage 1 that never ran counts as not ok."""
+    """(stage-1 Python ok, C++ ok) -> (attempts, tokens). `s1_passed` should come from s1_python_passed,
+    which only has stage 1s that produced Python; one absent from it counts as not ok."""
     out: dict[tuple[bool, bool], tuple[int, int]] = {}
     for a in attempts:
         key = (s1_passed.get((a.task_id, a.config, a.run), False), a.passed)
@@ -59,6 +60,7 @@ def outcome_breakdown(attempts: Sequence[Attempt], s1_passed: dict[tuple[str, st
 
 def silent_repair_rate(b_attempts: Sequence[Attempt], s1_passed: dict[tuple[str, str, int], bool]
                        ) -> tuple[float | None, int]:
-    """Share of B attempts that pass, among those whose stage-1 Python ran and failed; and how many those are."""
+    """Share of B attempts that pass, among those whose stage-1 Python ran and failed; and how many those are.
+    `s1_passed` should come from s1_python_passed; a stage 1 absent from it produced no Python and is skipped."""
     rows = [a for a in b_attempts if s1_passed.get((a.task_id, a.config, a.run)) is False]
     return (sum(a.passed for a in rows) / len(rows) if rows else None), len(rows)
