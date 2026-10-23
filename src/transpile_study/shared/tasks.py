@@ -28,6 +28,8 @@ class Task:
     cpp_tests: str
     python_prompt: str  # MultiPL-E typed Python prompt (signature + docstring)
     reference_python: str | None  # typed reference solution, before normalization
+    python_tests: str  # check(candidate) + test_check()
+    cpp_name: str  # the C++ function name; differs from entry_point only for HumanEval_23_strlen
 
 
 def parse_task_name(name: str) -> tuple[str, int, str]:
@@ -40,6 +42,16 @@ def parse_task_name(name: str) -> tuple[str, int, str]:
 def cpp_signature(prompt: str) -> str:
     """The function signature the C++ harness calls: the prompt's last line without its `{`."""
     return prompt.rstrip().splitlines()[-1].rstrip().removesuffix("{").rstrip()
+
+
+def cpp_function_name(signature: str) -> str:
+    """The function name in a C++ signature: the identifier just before the first `(`."""
+    return signature.partition("(")[0].split()[-1]
+
+
+def typed_tests(text: str) -> str:
+    """Everything after the unit-tests marker in a MultiPL-E typed source file."""
+    return text.partition(TESTS_MARKER)[2].strip()
 
 
 def type_excluded(signature: str) -> bool:
@@ -108,6 +120,8 @@ def load_tasks(raw_dir: str | Path = "data/raw") -> list[Task]:
                     cpp_tests=row["tests"],
                     python_prompt=python_prompt,
                     reference_python=reference,
+                    python_tests=typed_tests(typed_text),
+                    cpp_name=cpp_function_name(cpp_signature(row["prompt"])),
                 )
             )
     return tasks

@@ -3,12 +3,14 @@ from pathlib import Path
 import pytest
 
 from transpile_study.shared.tasks import (
+    cpp_function_name,
     cpp_signature,
     load_tasks,
     merge_annotations,
     parse_task_name,
     split_typed_original,
     type_excluded,
+    typed_tests,
 )
 
 RAW = Path(__file__).resolve().parents[1] / "data" / "raw"
@@ -95,6 +97,20 @@ def test_load_tasks_on_fetched_data():
     assert "Canonical solution" not in he.python_prompt
     assert "for idx, elem in enumerate(numbers):" in he.reference_python
 
+    assert "def check(candidate):" in he.python_tests and "check(has_close_elements)" in he.python_tests
+    s = by_id["HumanEval_23_strlen"]
+    assert (s.entry_point, s.cpp_name) == ("strlen", "string_length")
+    assert sum(t.entry_point != t.cpp_name for t in tasks) == 1
+
     mb = by_id["mbpp_62_smallest_num"]
     assert "def smallest_num(xs: List[int]) -> int:" in mb.reference_python
     assert "return min(xs)" in mb.reference_python
+
+
+def test_typed_tests_returns_the_unit_test_section():
+    text = "def f(x):\n    ### Canonical solution below ###\n    return x\n\n### Unit tests below ###\ndef check(candidate):\n    assert candidate(1) == 1\n\ndef test_check():\n    check(f)\n"
+    assert typed_tests(text) == "def check(candidate):\n    assert candidate(1) == 1\n\ndef test_check():\n    check(f)"
+
+
+def test_cpp_function_name():
+    assert cpp_function_name("std::map<std::string,long> f_2(std::tuple<long, long> t)") == "f_2"
