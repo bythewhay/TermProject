@@ -93,27 +93,31 @@ class Sandbox:
                 raise SandboxError(f"container {name} exited {proc.returncode} without a result: "
                                    f"{proc.stderr.strip()[-500:]}")
             data = json.loads(result_path.read_text())
-            collected = {}
-            for rel in collect:
-                path = workdir / rel
-                if path.is_file():
-                    collected[rel] = path.read_text(errors="replace")
-            return SandboxResult([StepResult(**s) for s in data["steps"]], collected)
+            return SandboxResult([StepResult(**s) for s in data["steps"]], _collect(workdir, collect))
         finally:
             shutil.rmtree(workdir, ignore_errors=True)
 
     def describe(self) -> dict:
         engine, image = self.cfg["engine"], self.cfg["image"]
 
-        def out(*cmd: str) -> str:
-            r = subprocess.run(list(cmd), capture_output=True, text=True, errors="replace")
-            return (r.stdout or r.stderr).strip()
+        def run_checked(*cmd: str, timeout: float = 120) -> str:
+            try:
+                r = subprocess.run(list(cmd), capture_output=True, text=True, errors="replace", timeout=timeout)
+            except (OSError, subprocess.TimeoutExpired) as e:
+                raise SandboxError(f"{' '.join(cmd)}: {e}") from e
+            text = r.stdout.strip()
+            if r.returncode != 0 or not text:
+                raise SandboxError(f"{' '.join(cmd)} exited {r.returncode}: {(r.stderr.strip() or text)[-300:]}")
+            return text
 
         def in_image(*cmd: str) -> str:
-            return out(engine, "run", "--rm", "--network", "none", image, *cmd).splitlines()[0]
+            label = ["--label", f"transpile-study.run={self.label}"] if self.label else []
+            name = f"ts-{uuid.uuid4().hex[:12]}"
+            return run_checked(engine, "run", "--rm", "--name", name, "--network", "none", *label,
+                               image, *cmd).splitlines()[0]
 
         return {
-            "image_id": out(engine, "image", "inspect", "-f", "{{.Id}}", image),
+            "image_id": run_checked(engine, "image", "inspect", "-f", "{{.Id}}", image),
             "versions": {
                 "g++": in_image("g++", "--version"),
                 "python3": in_image("python3", "--version"),
@@ -121,3 +125,14 @@ class Sandbox:
                 "righttyper": in_image("python3", "-m", "righttyper", "--version"),
             },
         }
+
+
+def _collect(workdir: Path, collect: Sequence[str]) -> dict[str, str]:
+    """Read collected files, ignoring anything that resolves outside the work dir (symlinks)."""
+    root = workdir.resolve()
+    collected = {}
+    for rel in collect:
+        path = (workdir / rel).resolve()
+        if path.is_relative_to(root) and path.is_file():
+            collected[rel] = path.read_text(errors="replace")
+    return collected

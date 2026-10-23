@@ -4,7 +4,7 @@ import time
 import pytest
 
 from transpile_study.shared.sandbox.driver import run_spec
-from transpile_study.shared.sandbox.runner import Sandbox, SandboxError, Step
+from transpile_study.shared.sandbox.runner import DRIVER, Sandbox, SandboxError, Step, _collect
 
 LIMITS = {"output_limit_bytes": 65536, "max_file_bytes": 16_777_216}
 
@@ -77,3 +77,51 @@ def test_sandbox_round_trips_files(sandbox):
 def test_sandbox_has_no_network(sandbox):
     probe = "import socket; socket.create_connection(('1.1.1.1', 53), timeout=3)"
     assert sandbox.run({}, [Step("net", ["python3", "-c", probe], 10)]).steps[0].exit_code != 0
+
+
+def test_collect_ignores_symlinks_out_of_the_work_dir(tmp_path):
+    secret = tmp_path / "secret.txt"
+    secret.write_text("host data")
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / "ok.txt").write_text("fine")
+    (work / "leak.txt").symlink_to(secret)
+    assert _collect(work, ["ok.txt", "leak.txt"]) == {"ok.txt": "fine"}
+
+
+def test_run_does_not_leak_host_files_through_symlinks(tmp_path):
+    secret = tmp_path / "secret.txt"
+    secret.write_text("host data")
+    fake = tmp_path / "engine"  # runs the driver on the host against the -v work dir
+    fake.write_text(
+        '#!/bin/sh\nfor a in "$@"; do case "$a" in *:/work) w="${a%:/work}";; esac; done\n'
+        f'cd "$w" && exec {sys.executable} {DRIVER} "$w/spec.json"\n')
+    fake.chmod(0o755)
+    r = Sandbox({**CFG, "engine": str(fake)}).run(
+        {}, [Step("ln", ["ln", "-s", str(secret), "out.txt"], 5)], collect=["out.txt"])
+    assert r.steps[0].exit_code == 0 and r.files == {}
+
+
+def _fake_engine(tmp_path, body):
+    fake = tmp_path / "engine"
+    fake.write_text("#!/bin/sh\n" + body)
+    fake.chmod(0o755)
+    return {**CFG, "engine": str(fake)}
+
+
+def test_describe_reports_versions(tmp_path):
+    cfg = _fake_engine(tmp_path, 'if [ "$2" = inspect ]; then echo sha256:abc; else echo "tool 1.0"; fi\n')
+    d = Sandbox(cfg, label="main").describe()
+    assert d["image_id"] == "sha256:abc" and d["versions"]["py2many"] == "tool 1.0"
+
+
+def test_describe_raises_on_failed_inspect(tmp_path):
+    cfg = _fake_engine(tmp_path, "echo 'permission denied' >&2; exit 1\n")
+    with pytest.raises(SandboxError, match="permission denied"):
+        Sandbox(cfg).describe()
+
+
+def test_describe_raises_on_empty_version_output(tmp_path):
+    cfg = _fake_engine(tmp_path, 'if [ "$2" = inspect ]; then echo sha256:abc; fi\n')
+    with pytest.raises(SandboxError):
+        Sandbox(cfg).describe()
