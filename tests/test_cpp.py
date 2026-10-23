@@ -60,7 +60,8 @@ H = cpp_harness("#include<assert.h>\n#include<bits/stdc++.h>\nlong f(long x) {\n
     ("long f(long x) { return x; }", "pass", None),
     ("long f(long x) { std::vector<long> v{x}; return v[0]; }", "compile_error", None),   # harness includes come later
     ("long f(long x) { return x + 1; }", "failed_test", "assertion"),
-    ("long f(long x) { int* p = new int[1]; long y = p[x]; delete[] p; return y; }", "sanitizer_error", "asan"),
+    # use-after-free: an out-of-bounds read of new int[1] trips UBSan's object-size check before ASan
+    ("long f(long x) { int* p = new int[1]; p[0] = (int)x; delete[] p; return p[0]; }", "sanitizer_error", "asan"),
     ("long f(long x) { volatile long spin = x; while (spin > 0) {} return x; }", "timeout", None),
 ])
 def test_known_programs(sandbox, cfg, generated, outcome, detail):
@@ -70,7 +71,8 @@ def test_known_programs(sandbox, cfg, generated, outcome, detail):
 
 @pytest.mark.sandbox
 def test_undefined_behavior_with_passing_asserts_is_a_sanitizer_error(sandbox, cfg):
-    gen = "long f(long x) { int a = 2147483647; a += (int)x; return 1; }"
+    # the overflowed value is returned so -O1 cannot drop it; f(1) wraps to INT_MIN, != 0, so the assert passes
+    gen = "long f(long x) { int a = 2147483647; a += (int)x; return a != 0; }"
     o = evaluate_cpp(sandbox, cfg, assemble(gen, H))
     assert (o.outcome, o.detail) == ("sanitizer_error", "ubsan")
 
