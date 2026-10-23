@@ -10,7 +10,6 @@ dependencies = [
     "pandas",
     "pyyaml",
     "scipy",
-    "statsmodels",   # McNemar, Cochran's Q, Wilson intervals
     "matplotlib",
 ]
 
@@ -30,3 +29,4 @@ packages = ["src/transpile_study"]
 [tool.pytest.ini_options]
 # Only our tests: data/raw/ holds downloaded benchmark files with test_* functions, never executed.
 testpaths = ["tests"]
+markers = ["sandbox: needs Docker and the sandbox image"]

@@ -7,8 +7,8 @@ FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        g++ clang clang-tidy cmake make git ca-certificates \
-        python3.12 python3.12-venv python3.12-dev \
+        g++ git ca-certificates \
+        python3.12 python3.12-venv \
     && rm -rf /var/lib/apt/lists/*
 
 # cppitertools: header-only runtime dependency of py2many's C++ output.
@@ -22,6 +22,7 @@ RUN python3.12 -m venv /opt/tools \
 ENV PATH="/opt/tools/bin:${PATH}"
 
 # Unprivileged user; task directories are bind-mounted at /work.
-RUN useradd --create-home --uid 1000 runner
+# ubuntu:24.04 ships a uid-1000 `ubuntu` user; replace it.
+RUN userdel -r ubuntu 2>/dev/null || true; useradd --create-home --uid 1000 runner
 USER runner
 WORKDIR /work

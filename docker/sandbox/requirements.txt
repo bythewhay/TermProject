@@ -1,6 +1,3 @@
-# Tools installed into the sandbox image.
-# TODO: pin exact versions before the main run, e.g. `uv pip compile requirements.in -o requirements.txt`.
-py2many
-righttyper
-lizard
-pytest
+# Tools installed into the sandbox image (resolved for Python 3.12).
+py2many==0.9
+righttyper==0.1.0

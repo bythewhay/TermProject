@@ -1,0 +1,79 @@
+import sys
+import time
+
+import pytest
+
+from transpile_study.shared.sandbox.driver import run_spec
+from transpile_study.shared.sandbox.runner import Sandbox, SandboxError, Step
+
+LIMITS = {"output_limit_bytes": 65536, "max_file_bytes": 16_777_216}
+
+
+def step(name, argv, timeout_s=10, stop_on_failure=True):
+    return {"name": name, "argv": argv, "timeout_s": timeout_s, "env": {}, "stop_on_failure": stop_on_failure}
+
+
+def test_driver_stops_after_first_failing_step(tmp_path):
+    result = run_spec({"steps": [step("a", ["sh", "-c", "exit 3"]), step("b", ["true"])], **LIMITS}, tmp_path)
+    assert [s["name"] for s in result["steps"]] == ["a"]
+    assert result["steps"][0]["exit_code"] == 3
+
+
+def test_driver_continues_past_a_non_stopping_step(tmp_path):
+    spec = {"steps": [step("a", ["false"], stop_on_failure=False), step("b", ["true"])], **LIMITS}
+    assert [s["exit_code"] for s in run_spec(spec, tmp_path)["steps"]] == [1, 0]
+
+
+def test_driver_kills_whole_process_group_on_timeout(tmp_path):
+    start = time.monotonic()
+    s = run_spec({"steps": [step("t", ["sh", "-c", "sleep 30 & sleep 30"], timeout_s=1)], **LIMITS}, tmp_path)["steps"][0]
+    assert s["timed_out"] and s["exit_code"] is None
+    assert time.monotonic() - start < 5
+
+
+def test_driver_keeps_only_the_tail_of_runaway_output(tmp_path):
+    code = "import sys; sys.stdout.buffer.write(b'x' * 50_000_000 + b'\\xffEND')"
+    spec = {"steps": [step("o", [sys.executable, "-c", code])], "output_limit_bytes": 1000, "max_file_bytes": 100_000_000}
+    s = run_spec(spec, tmp_path)["steps"][0]
+    assert len(s["stdout"]) <= 1000 and s["stdout"].endswith("�END")
+
+
+def test_driver_caps_written_file_size(tmp_path):
+    spec = {"steps": [step("w", ["sh", "-c", "head -c 10000000 /dev/zero > out.bin"])],
+            "output_limit_bytes": 1000, "max_file_bytes": 1_000_000}
+    s = run_spec(spec, tmp_path)["steps"][0]
+    assert s["exit_code"] != 0 and (tmp_path / "out.bin").stat().st_size <= 1_000_000
+
+
+CFG = {"engine": "docker", "image": "img", "network": "none", "memory": "2g", "cpus": 1, "pids_limit": 256,
+       "output_limit_bytes": 65536, "max_file_bytes": 16777216, "timeouts_s": {}}
+
+
+def test_argv_isolates_and_labels_the_container(tmp_path):
+    argv = Sandbox(CFG, label="main").argv(tmp_path, "ts-x")
+    for pair in (["--network", "none"], ["--memory", "2g"], ["--memory-swap", "2g"], ["--cpus", "1"],
+                 ["--pids-limit", "256"], ["--name", "ts-x"], ["-v", f"{tmp_path}:/work"],
+                 ["--label", "transpile-study.run=main"]):
+        assert any(argv[i:i + 2] == pair for i in range(len(argv)))
+    assert "--rm" in argv and any(a.endswith("/driver/driver.py:ro") for a in argv)
+
+
+def test_outer_timeout_kills_the_container(tmp_path):
+    fake = tmp_path / "engine"
+    fake.write_text('#!/bin/sh\nif [ "$1" = kill ]; then echo "$2" > "$(dirname "$0")/killed"; exit 0; fi\nsleep 30\n')
+    fake.chmod(0o755)
+    with pytest.raises(SandboxError):
+        Sandbox({**CFG, "engine": str(fake)}, grace_s=0.5).run({}, [Step("s", ["true"], timeout_s=0.5)])
+    assert (tmp_path / "killed").read_text().startswith("ts-")
+
+
+@pytest.mark.sandbox
+def test_sandbox_round_trips_files(sandbox):
+    r = sandbox.run({"in.txt": "hi"}, [Step("cp", ["cp", "in.txt", "out.txt"], 5)], collect=["out.txt", "missing"])
+    assert r.files == {"out.txt": "hi"} and r.steps[0].exit_code == 0
+
+
+@pytest.mark.sandbox
+def test_sandbox_has_no_network(sandbox):
+    probe = "import socket; socket.create_connection(('1.1.1.1', 53), timeout=3)"
+    assert sandbox.run({}, [Step("net", ["python3", "-c", probe], 10)]).steps[0].exit_code != 0
