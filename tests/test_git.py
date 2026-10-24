@@ -1,3 +1,4 @@
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -6,6 +7,7 @@ from transpile_study.shared.git import (
     FROZEN_PATHS, frozen_changes, head_commit, require_clean_tree, uncommitted_frozen,
 )
 
+REPO = Path(__file__).resolve().parents[1]
 FILES = {"src/a.py": "v1\n", "configs/experiment.yaml": "v1\n", "README.md": "v1\n",
          "proposal/proposal.tex": "v1\n", "report/notes.md": "v1\n"}
 
@@ -77,3 +79,13 @@ def test_the_freeze_holds_from_a_subdirectory(commit, monkeypatch):
 def test_head_commit_needs_a_commit(commit):
     with pytest.raises(SystemExit, match="no commit"):
         head_commit()
+
+
+@pytest.mark.parametrize("path, ignored", [
+    ("runs/main/run-1/server.log", True), ("runs/main/server.log", True), ("runs/main/.lock", True),
+    ("runs/.gpu.lock", True), ("runs/main/run-1/calls.jsonl", False), ("runs/main/manifest.json", False),
+    ("runs/main/control.json", False),
+])
+def test_gitignore_keeps_logs_and_locks_of_main_runs_out_of_the_repository(path, ignored):
+    r = subprocess.run(["git", "check-ignore", "-q", "--no-index", path], cwd=REPO, capture_output=True)
+    assert (r.returncode == 0) == ignored

@@ -18,6 +18,11 @@ runs/**/*.o
 runs/**/a.out
 runs/**/bin/
 
+# llama server logs and lock files inside runs
+runs/**/server.log
+runs/**/.lock
+runs/.gpu.lock
+
 # Model weights
 *.gguf
 
