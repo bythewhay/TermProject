@@ -1,0 +1,36 @@
+# Main Run — Open Follow-ups
+
+What remains after building Tasks 1–16 and 21–23 of `2026-10-22-main-run.md`, as of 2026-10-24. The code is complete and reviewed; the items below either need Docker or the GPU to verify, or belong to the freeze (Task 19).
+
+## Not yet run (needs Docker access, then the GPU)
+
+The `docker` group exists but this user isn't in it, so every `sandbox`-marked test (28) has skipped and the image has never been built. To fix it, run `sudo usermod -aG docker $USER` and log in again; or, for the current session only, run `sudo setfacl -m user:$USER:rw /var/run/docker.sock`. Then, in order:
+
+1. `docker build -t transpile-study-sandbox:latest docker/sandbox`, and note the image id.
+2. Check the tool versions: `docker run --rm transpile-study-sandbox:latest py2many --version` (expect `0.9`), then `python3 -m righttyper --version` and `g++ --version`.
+3. `.venv/bin/pytest -m sandbox -x -q -k "not build_dataset"`. Watch these first:
+   - LeakSanitizer inside the container (`test_known_programs[pass]`). If LSan can't run, every passing program becomes `failed_test`.
+   - the ASan, UBSan and timeout cases under g++ 13 (they were verified with the host's g++ 15 only);
+   - RightTyper, py2many and the adapter tests.
+4. `.venv/bin/study dataset`, which should keep 474 tasks (154 HumanEval, 320 MBPP). Then `.venv/bin/study check-harness`, which should report 15 stub failures. Commit `data/tasks/`.
+5. Finish pilot-01 with no GPU (plan Task 17): `.venv/bin/study run --run-id pilot-01 --sample runs/pilot-01/sample.json`, then `.venv/bin/study evaluate --path runs/pilot-01`, which must report 0 failed. Then `.venv/bin/study analyze --path runs/pilot-01 --sample runs/pilot-01/sample.json --out results/pilot-01`. Read the support, annotation (`missing > 0`) and adapter-diagnostic tables.
+6. GPU smoke test: `.venv/bin/study start --run-id debug-01 --runs 1 --sample runs/pilot-01/sample.json --limit 3`. Exercise `stop`, then `resume`, then `stop --now`. Afterwards check `nvidia-smi` for an orphaned llama-server and `docker ps --filter label=transpile-study.run=debug-01` for leftover containers.
+7. pilot-02 (plan Task 18).
+
+## Findings to know before reading pilot results
+
+- **py2many 0.9 fails on Tuple and lowercase-generic parameters by itself.** It emits `auto&` parameters, and for those tasks its C++ lacks headers and calls Python builtins. The adapter now passes `auto` and template parameters through, so the failure is py2many's and not ours.
+- **Early detector numbers.** On pilot-01's thinking traces, with the rules not yet tuned: Python drafts in C0 0/60, B 7/60, B-oracle 13/60.
+- **The answer extractor (`shared/extract.py`) recognises only plain ```` ``` ```` fences.** It has no `~~~` and no length-matched closing, so it disagrees with the detector on fence syntax. Extraction is frozen method and the pilot used it, so it was not changed.
+- **The pilot-01 few-shot C++ examples had no `#include` lines.** The final `prompts/fewshot/examples.yaml` adds them, so few-shot prompts differ from pilot-01's.
+
+## Before the freeze (plan Task 19)
+
+- Add `--cap-drop ALL --security-opt no-new-privileges` to the sandbox `docker run`, then re-run the LeakSanitizer canary.
+- Pin the base image digest, the apt versions, `requirements.txt` (all packages), the cppitertools commit, and the model's `hf_repo`/`revision`. Today a model file swapped under the same path goes undetected.
+- Give `kill_containers` (`control/components/process.py`) a docker timeout.
+- Bring the plan text up to date where the code moved: `CONDITIONS` and `eval_keys` now live in `shared/records.py`, and `write_analysis` takes `sample` and `limit`.
+- Known edge cases that stay as they are:
+  - an outer-timeout `SandboxError` is retried like any other (bounded cost);
+  - the run number is inferred from the `run-<n>` directory name;
+  - in a main run, the pipeline's analyze step needs Docker because of the per-step provenance check. `study analyze` run directly does not.
