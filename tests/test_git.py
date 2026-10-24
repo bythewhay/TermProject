@@ -87,5 +87,5 @@ def test_head_commit_needs_a_commit(commit):
     ("runs/main/control.json", False),
 ])
 def test_gitignore_keeps_logs_and_locks_of_main_runs_out_of_the_repository(path, ignored):
-    r = subprocess.run(["git", "check-ignore", "-q", "--no-index", path], cwd=REPO, capture_output=True)
+    r = subprocess.run(["git", "check-ignore", "-q", "--no-index", path], cwd=REPO, capture_output=True, check=False)
     assert (r.returncode == 0) == ignored

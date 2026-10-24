@@ -60,11 +60,24 @@ def test_argv_isolates_and_labels_the_container(tmp_path):
 
 def test_outer_timeout_kills_the_container(tmp_path):
     fake = tmp_path / "engine"
-    fake.write_text('#!/bin/sh\nif [ "$1" = kill ]; then echo "$2" > "$(dirname "$0")/killed"; exit 0; fi\nsleep 30\n')
+    fake.write_text('#!/bin/sh\nif [ "$1" = kill ]; then echo "$2" > "$(dirname "$0")/killed"; exit 0; fi\n'
+                    'exec sleep 30\n')
     fake.chmod(0o755)
     with pytest.raises(SandboxError):
         Sandbox({**CFG, "engine": str(fake)}, grace_s=0.5).run({}, [Step("s", ["true"], timeout_s=0.5)])
     assert (tmp_path / "killed").read_text().startswith("ts-")
+
+
+def test_a_hung_kill_does_not_hang_the_run(tmp_path, monkeypatch):
+    from transpile_study.shared.sandbox import runner
+    monkeypatch.setattr(runner, "KILL_TIMEOUT_S", 0.5)
+    fake = tmp_path / "engine"
+    fake.write_text("#!/bin/sh\nexec sleep 30\n")   # `run` outlives its timeout, and so would `kill`
+    fake.chmod(0o755)
+    start = time.monotonic()
+    with pytest.raises(SandboxError, match="outer timeout"):
+        Sandbox({**CFG, "engine": str(fake)}, grace_s=0.5).run({}, [Step("s", ["true"], timeout_s=0.5)])
+    assert time.monotonic() - start < 10
 
 
 @pytest.mark.sandbox

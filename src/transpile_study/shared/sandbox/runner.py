@@ -17,6 +17,7 @@ from transpile_study.shared.spawn import own_session
 DRIVER = Path(__file__).with_name("driver.py")
 RETRY_ATTEMPTS = 3       # tries of one sandbox call when the container fails (SandboxError)
 RETRY_BACKOFF_S = 5.0    # waits 5 s, then 10 s
+KILL_TIMEOUT_S = 30.0    # `<engine> kill` of a container that outlived its outer timeout
 
 
 @dataclass(frozen=True)
@@ -104,7 +105,7 @@ class Sandbox:
                 proc = subprocess.run(self.argv(workdir, name), capture_output=True, text=True,
                                       timeout=outer, errors="replace", **own_session())
             except subprocess.TimeoutExpired:
-                subprocess.run([self.cfg["engine"], "kill", name], capture_output=True, **own_session())
+                _kill(self.cfg["engine"], name)
                 raise SandboxError(f"container {name} outlived its {outer:.0f}s outer timeout") from None
             except OSError as e:
                 raise SandboxError(f"could not start {self.cfg['engine']}: {e}") from e
@@ -140,6 +141,15 @@ class Sandbox:
                 "righttyper": in_image("python3", "-m", "righttyper", "--version"),
             },
         }
+
+
+def _kill(engine: str, name: str) -> None:
+    """`<engine> kill <name>`, bounded by KILL_TIMEOUT_S so a hung engine cannot hang the run."""
+    try:
+        subprocess.run([engine, "kill", name], capture_output=True, timeout=KILL_TIMEOUT_S, **own_session())
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print(f"warning: {engine} kill {name} failed ({e}); the container may still be running",
+              file=sys.stderr, flush=True)
 
 
 def _run_checked(*cmd: str, timeout: float = 120) -> str:

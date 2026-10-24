@@ -1,7 +1,7 @@
 import pytest
 
 from transpile_study.shared.cpp import assemble, classify, cpp_harness, evaluate_cpp
-from transpile_study.shared.sandbox.runner import SandboxResult, Step, StepResult
+from transpile_study.shared.sandbox.runner import SandboxResult, StepResult
 
 PROMPT = "#include<assert.h>\n#include<bits/stdc++.h>\n// Doc.\nlong f(long x) {\n"
 TESTS = "}\nint main() {\n    auto candidate = ::f;\n    assert(candidate(1) == 2);\n}\n"

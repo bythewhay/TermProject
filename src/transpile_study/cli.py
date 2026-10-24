@@ -6,8 +6,6 @@ tasks that already have a result, so stages can be rerun or resumed independentl
 
 import argparse
 
-RUN_STAGES: dict[str, str] = {}
-
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="study")
@@ -88,14 +86,6 @@ def main() -> None:
 
     p = sub.add_parser("status", help="A run's process state and progress; without --run-id, every started run")
     p.add_argument("--run-id")
-
-    for name, help_text in RUN_STAGES.items():
-        p = sub.add_parser(name, help=help_text)
-        p.add_argument("--config", default="configs/experiment.yaml")
-        p.add_argument("--run-id", help="Run directory under runs/ (e.g. pilot-01, 2026-10-20_main)")
-        p.add_argument("--model", action="append", help="Limit to these models (default: all in config)")
-        p.add_argument("--condition", action="append", help="Limit to these conditions")
-        p.add_argument("--task", action="append", help="Limit to these task IDs")
 
     args = parser.parse_args()
 

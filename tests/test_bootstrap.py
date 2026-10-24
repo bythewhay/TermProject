@@ -68,7 +68,7 @@ def test_draws_without_solves_are_skipped_not_fatal():
     assert all(math.isnan(v) for v in (diff, lo, hi))
 
 
-def analysis_config(tmp_run, tmp_path, configurations=("baseline", "thinking")):
+def analysis_config(run_dir, tmp_path, configurations=("baseline", "thinking")):
     """A config for the tmp_run fixture, whose records are renamed to the configured baseline."""
     tasks_file = tmp_path / "tasks.jsonl"
     rows = [{"task_id": t, "source": s.source, "entry_point": "f", "cpp_prompt": "", "cpp_signature": "",
@@ -82,7 +82,7 @@ def analysis_config(tmp_run, tmp_path, configurations=("baseline", "thinking")):
         "dataset": {"tasks_file": str(tasks_file), "harness_validation_file": str(tmp_path / "missing.csv")},
     }))
     for name in ("calls", "annotations", "transpiles", "evals"):
-        f = tmp_run / f"{name}.jsonl"
+        f = run_dir / f"{name}.jsonl"
         f.write_text(f.read_text().replace('"c1"', '"baseline"'))
     return str(config)
 
