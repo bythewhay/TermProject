@@ -19,7 +19,7 @@ from transpile_study.control.components.process import (
     is_alive, is_start_process, kill_containers, launch_detached, signal_stop,
 )
 from transpile_study.control.components.progress import RunProgress, progress, render_status
-from transpile_study.control.components.state import read_state, update_state
+from transpile_study.control.components.state import read_state, update_state, update_state_if
 from transpile_study.shared.control import StopFlag, run_lock
 
 REPO = Path(__file__).resolve().parents[1]
@@ -193,6 +193,14 @@ def test_concurrent_updates_keep_every_field():
     assert all(state[f"f{i}"] == i for i in range(20))
 
 
+def test_update_state_if_writes_only_when_the_current_state_matches():
+    update_state("debug-x", status="running", pid=7)
+    assert update_state_if("debug-x", lambda s: s["status"] == "starting", status="stopping") is None
+    assert read_state("debug-x")["status"] == "running"
+    assert update_state_if("debug-x", lambda s: s["pid"] == 7, status="stopping")["status"] == "stopping"
+    assert read_state("debug-x")["status"] == "stopping"
+
+
 # ---- process --------------------------------------------------------------------------------
 
 def test_launch_detached_starts_a_new_session_and_appends_to_the_log(tmp_runs):
@@ -203,6 +211,13 @@ def test_launch_detached_starts_a_new_session_and_appends_to_the_log(tmp_runs):
     pid = launch_detached([sys.executable, "-c", code], log)
     wait_gone(pid)
     assert log.read_text() == "earlier\nTrue ''\nerr\n"
+
+
+def test_signal_stop_reports_a_process_that_already_exited():
+    gone = subprocess.Popen(["true"])
+    gone.wait()
+    assert signal_stop(gone.pid, now=False) is False
+    assert signal_stop(gone.pid, now=True) is False
 
 
 def test_kill_containers_kills_every_container_labeled_with_the_run(tmp_path):
@@ -262,6 +277,57 @@ def test_start_records_provenance_and_launches_the_foreground_pipeline(monkeypat
         assert text in out
 
 
+def test_start_refuses_to_restart_a_started_main_run(commit, monkeypatch):
+    launched = []
+    monkeypatch.setattr(commands, "launch_detached", lambda argv, log: launched.append(argv) or 4242)
+    first = commit({"src/a.py": "v1\n"})
+    start(CONFIG, "main", [1], None, None, foreground=False)
+    update_state("main", status="stopped", pid=None)
+    commit({"src/a.py": "v2\n"})
+    with pytest.raises(SystemExit, match=r"already started.*study resume --run-id main.*new run id"):
+        start(CONFIG, "main", [1], None, None, foreground=False)
+    assert read_state("main")["git_commit"] == first and len(launched) == 1
+
+
+def test_start_refuses_a_main_id_that_already_holds_run_records(commit, monkeypatch):
+    monkeypatch.setattr(commands, "launch_detached", lambda *a: pytest.fail("launched over existing records"))
+    commit({"src/a.py": "v1\n"})
+    write_jsonl(Path("runs/main/run-1/calls.jsonl"), [{"task_id": "t1"}])   # e.g. from `study run`
+    with pytest.raises(SystemExit, match="already started"):
+        start(CONFIG, "main", [1], None, None, foreground=False)
+    assert read_state("main") is None
+
+
+def test_scratch_ids_may_start_again(monkeypatch):
+    launched = []
+    monkeypatch.setattr(commands, "launch_detached", lambda argv, log: launched.append(argv) or 4242)
+    monkeypatch.setattr(commands, "head_commit", lambda: "abc123")
+    recorded_start("debug-x", None, status="stopped")
+    write_jsonl(Path("runs/debug-x/run-1/calls.jsonl"), [{"task_id": "t1"}])
+    start(CONFIG, "debug-x", [1], None, None, foreground=False)
+    assert len(launched) == 1 and read_state("debug-x")["status"] == "starting"
+
+
+def test_start_and_resume_refuse_while_another_process_holds_the_run_lock(monkeypatch):
+    monkeypatch.setattr(commands, "launch_detached", lambda *a: pytest.fail("launched a child that cannot get the lock"))
+    monkeypatch.setattr(commands, "head_commit", lambda: "abc123")
+    with run_lock("debug-x"):   # e.g. `study run --run-id debug-x` in another terminal
+        with pytest.raises(SystemExit, match=f"held by pid {os.getpid()}"):
+            start(CONFIG, "debug-x", [1], None, None, foreground=False)
+        assert read_state("debug-x") is None
+        recorded_start("debug-x", None, status="stopped")
+        with pytest.raises(SystemExit, match=f"held by pid {os.getpid()}"):
+            resume("debug-x")
+    assert read_state("debug-x")["status"] == "stopped"
+
+
+def test_start_fails_up_front_without_a_commit(commit, monkeypatch):
+    monkeypatch.setattr(commands, "launch_detached", lambda *a: pytest.fail("launched without a commit"))
+    with pytest.raises(SystemExit, match="no commit"):
+        start(CONFIG, "debug-x", [1], None, None, foreground=False)
+    assert read_state("debug-x") is None
+
+
 def test_saved_argv_runs_the_cli_foreground_path():
     """The argv start saves (and resume relaunches) parses; here the run lock is held, so it exits at once."""
     recorded_start("debug-x", None, status="stopped")
@@ -291,6 +357,7 @@ def test_foreground_runs_the_pipeline_and_records_the_outcome(monkeypatch, keep_
 
 def test_foreground_records_a_stop(monkeypatch, keep_signal_handlers):
     monkeypatch.setattr(commands, "run_pipeline", lambda *a: "stopped")
+    recorded_start("debug-x", None, status="starting")
     start(CONFIG, "debug-x", [1], None, None, foreground=True)
     assert read_state("debug-x")["status"] == "stopped"
 
@@ -299,6 +366,7 @@ def test_foreground_records_a_failure_with_its_error(monkeypatch, keep_signal_ha
     def boom(*a):
         raise RuntimeError("sandbox unreachable")
     monkeypatch.setattr(commands, "run_pipeline", boom)
+    recorded_start("debug-x", None, status="starting")
     with pytest.raises(RuntimeError):
         start(CONFIG, "debug-x", [1], None, None, foreground=True)
     state = read_state("debug-x")
@@ -385,6 +453,84 @@ def test_stop_never_signals_a_pid_that_is_not_the_runs_start_process():
     finally:
         other.kill()
         other.wait()
+
+
+def test_stop_does_not_overwrite_a_run_that_finished_meanwhile(monkeypatch):
+    proc = fake_start_process("debug-x")
+    try:
+        recorded_start("debug-x", proc.pid)
+        def finishes_meanwhile(pid, run_id):   # the foreground records its outcome between the checks
+            update_state("debug-x", status="finished")
+            return True
+        monkeypatch.setattr(commands, "is_start_process", finishes_meanwhile)
+        with pytest.raises(SystemExit, match="finished now; not signalling it"):
+            stop("debug-x", now=False)
+        assert read_state("debug-x")["status"] == "finished" and proc.poll() is None
+    finally:
+        proc.kill()
+        proc.wait()
+        proc.stdout.close()
+
+
+def test_stop_now_leaves_the_outcome_of_a_run_that_exited_meanwhile(monkeypatch, capsys):
+    killed = []
+    monkeypatch.setattr(commands, "kill_containers", lambda engine, run_id: killed.append(run_id) or 0)
+    proc = fake_start_process("debug-x")
+    proc.stdout.close()
+    recorded_start("debug-x", proc.pid)
+    def exits_meanwhile(pid, run_id):
+        update_state("debug-x", status="finished")
+        proc.kill()
+        proc.wait()
+        return True
+    monkeypatch.setattr(commands, "is_start_process", exits_meanwhile)
+    stop("debug-x", now=True)
+    assert read_state("debug-x")["status"] == "finished" and killed == ["debug-x"]
+    assert "already exited" in capsys.readouterr().out
+
+
+def test_stop_now_kills_even_when_the_saved_config_cannot_be_read(monkeypatch):
+    killed = []
+    monkeypatch.setattr(commands, "kill_containers", lambda engine, run_id: killed.append((engine, run_id)) or 0)
+    proc = fake_start_process("debug-x")
+    try:
+        update_state("debug-x", argv=foreground_argv("missing.yaml", "debug-x", [1], None, None), pid=proc.pid,
+                     status="running")
+        stop("debug-x", now=True)
+        assert proc.wait(timeout=10) == -signal.SIGKILL
+        assert killed == [("docker", "debug-x")] and read_state("debug-x")["status"] == "stopped"
+    finally:
+        proc.kill()
+        proc.wait()
+        proc.stdout.close()
+
+
+def test_stop_now_reports_a_process_that_survives_and_keeps_its_status(monkeypatch):
+    monkeypatch.setattr(commands, "signal_stop", lambda pid, now: True)   # as if SIGKILL had no effect
+    monkeypatch.setattr(commands, "KILL_WAIT_S", 0.2)
+    monkeypatch.setattr(commands, "kill_containers", lambda *a: pytest.fail("killed containers of a live run"))
+    proc = fake_start_process("debug-x")
+    try:
+        recorded_start("debug-x", proc.pid)
+        with pytest.raises(SystemExit, match=f"pid {proc.pid} is still alive"):
+            stop("debug-x", now=True)
+        assert read_state("debug-x")["status"] == "running"
+    finally:
+        proc.kill()
+        proc.wait()
+        proc.stdout.close()
+
+
+def test_stop_now_on_a_died_run_kills_its_leftover_containers(monkeypatch):
+    killed = []
+    monkeypatch.setattr(commands, "kill_containers", lambda engine, run_id: killed.append((engine, run_id)) or 2)
+    gone = subprocess.Popen(["true"])
+    gone.wait()
+    recorded_start("debug-x", gone.pid)
+    with pytest.raises(SystemExit, match=r"not running \(status: died\)"):
+        stop("debug-x", now=False)
+    stop("debug-x", now=True)
+    assert killed == [("docker", "debug-x")] and read_state("debug-x")["status"] == "stopped"
 
 
 # ---- resume ---------------------------------------------------------------------------------

@@ -43,15 +43,20 @@ def is_start_process(pid: int, run_id: str) -> bool:
     return study and "start" in args and run and is_alive(pid)
 
 
-def signal_stop(pid: int, now: bool) -> None:
+def signal_stop(pid: int, now: bool) -> bool:
     """SIGTERM: the StopFlag finishes the step in flight. With `now`, SIGKILL to the whole process group;
-    the llama server, in its own session, dies with the study process (PR_SET_PDEATHSIG)."""
-    if not now:
-        os.kill(pid, signal.SIGTERM)
-    elif os.getpgid(pid) == pid:   # launched by `study start`: it leads its own process group
-        os.killpg(pid, signal.SIGKILL)
-    else:                          # run with --foreground from a shell: kill only the process itself
-        os.kill(pid, signal.SIGKILL)
+    the llama server, in its own session, dies with the study process (PR_SET_PDEATHSIG).
+    False if the process had already exited."""
+    try:
+        if not now:
+            os.kill(pid, signal.SIGTERM)
+        elif os.getpgid(pid) == pid:   # launched by `study start`: it leads its own process group
+            os.killpg(pid, signal.SIGKILL)
+        else:                          # run with --foreground from a shell: kill only the process itself
+            os.kill(pid, signal.SIGKILL)
+    except ProcessLookupError:
+        return False
+    return True
 
 
 def kill_containers(engine: str, run_id: str) -> int:

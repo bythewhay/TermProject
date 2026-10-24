@@ -13,19 +13,22 @@ from collections.abc import Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 
+import yaml
+
 from transpile_study.control.components.pipeline import config_sha256, frozen_drift, run_pipeline
 from transpile_study.control.components.process import (
     is_alive, is_start_process, kill_containers, launch_detached, signal_stop,
 )
 from transpile_study.control.components.progress import process_state, progress, render_status, status_line
-from transpile_study.control.components.state import LIVE, control_path, read_state, update_state
+from transpile_study.control.components.state import LIVE, control_path, read_state, update_state, update_state_if
 from transpile_study.shared.config import load_config
 from transpile_study.shared.control import LockHeld, StopFlag, run_lock
-from transpile_study.shared.git import head_commit, require_clean_tree
+from transpile_study.shared.git import SCRATCH_PREFIXES, head_commit, require_clean_tree
 from transpile_study.shared.records import now_iso
 from transpile_study.shared.tasks import select_tasks
 
 DEFAULT_CONFIG = "configs/experiment.yaml"
+KILL_WAIT_S = 10.0   # how long `stop --now` waits for the killed process to be gone
 
 
 def start(config_path: str, run_id: str, runs: Sequence[int] | None, sample: str | None, limit: int | None,
@@ -40,35 +43,51 @@ def start(config_path: str, run_id: str, runs: Sequence[int] | None, sample: str
     if _running(state):
         raise SystemExit(f"run '{run_id}' is already running (pid {state['pid']}); "
                          f"see `study status --run-id {run_id}`")
+    _refuse_restart(run_id)
     require_clean_tree(run_id, allow_dirty=False)
+    _require_lock_free(run_id)
     _record_start(run_id, argv, config_path)
     _launch(run_id, argv, "started")
 
 
 def stop(run_id: str, now: bool) -> None:
-    """SIGTERM (the step in flight finishes first), or with `now` SIGKILL to the process group and the run's containers."""
+    """SIGTERM (the step in flight finishes first), or with `now` SIGKILL to the process group and the run's
+    containers. With `now`, a run that died also has its leftover containers killed."""
     state = read_state(run_id)
     if state is None:
         raise SystemExit(f"run '{run_id}' was never started with `study start` (no {control_path(run_id)})")
-    if not _running(state):
-        raise SystemExit(f"run '{run_id}' is not running (status: {process_state(state)})")
-    pid = state["pid"]
+    pid, shown = state.get("pid"), process_state(state)
+    if now and shown == "died":
+        killed = kill_containers(_engine(state), run_id)
+        _set_if_live(run_id, pid, LIVE, status="stopped")
+        print(f"run '{run_id}' had already died; killed {killed} leftover container(s)")
+        return
+    if shown not in LIVE:
+        raise SystemExit(f"run '{run_id}' is not running (status: {shown})")
     if not is_start_process(pid, run_id):
         raise SystemExit(f"pid {pid} is not `study start` for run '{run_id}' (the run's process exited and the pid "
                          "was reused); not signalling it")
     if not now:
-        update_state(run_id, status="stopping")   # before the signal, so it cannot overwrite the final "stopped"
-        signal_stop(pid, now=False)
+        # compare-and-set before the signal: never overwrite an outcome the process recorded meanwhile
+        if not _set_if_live(run_id, pid, ("starting", "running"), status="stopping"):
+            raise SystemExit(f"run '{run_id}' is {process_state(read_state(run_id))} now; not signalling it")
+        if not signal_stop(pid, now=False):
+            print(f"pid {pid} had already exited")
+            return
         print(f"sent SIGTERM to pid {pid}: run '{run_id}' exits after the step in flight (up to about 3 minutes); "
               f"`study status --run-id {run_id}` shows when it has stopped")
         return
-    engine = load_config(_options(state["argv"])[0])["sandbox"]["engine"]
-    signal_stop(pid, now=True)
-    _wait_gone(pid)
-    try:
-        killed = kill_containers(engine, run_id)
-    finally:
-        update_state(run_id, status="stopped")
+    signalled = signal_stop(pid, now=True)
+    if not _wait_gone(pid, KILL_WAIT_S):
+        raise SystemExit(f"pid {pid} is still alive {KILL_WAIT_S:g} s after SIGKILL; status left as {shown}; "
+                         "run `study stop --now` again")
+    if signalled:
+        _set_if_live(run_id, pid, LIVE, status="stopped")
+    killed = kill_containers(_engine(state), run_id)
+    if not signalled:
+        print(f"pid {pid} had already exited (status: {process_state(read_state(run_id))}); "
+              f"killed {killed} container(s)")
+        return
     print(f"killed pid {pid} (with the llama server) and {killed} container(s); "
           f"the step in flight is redone by `study resume --run-id {run_id}`")
 
@@ -83,6 +102,7 @@ def resume(run_id: str) -> None:
         raise SystemExit(f"run '{run_id}' is still running (pid {state['pid']}); `study stop --run-id {run_id}` first")
     if drift := frozen_drift(run_id, _options(state["argv"])[0]):
         raise SystemExit(f"refusing to resume run '{run_id}': {drift} (revert the change, or start a new run id)")
+    _require_lock_free(run_id)
     update_state(run_id, status="starting", error=None)
     _launch(run_id, state["argv"], "resumed")
 
@@ -144,12 +164,49 @@ def foreground_argv(config_path: str, run_id: str, runs: Sequence[int], sample: 
     return argv + ["--foreground"]
 
 
+def _option(argv: list[str], flag: str) -> str | None:
+    return argv[argv.index(flag) + 1] if flag in argv else None
+
+
 def _options(argv: list[str]) -> tuple[str, list[int], str | None, int | None]:
     """(config, runs, sample, limit) of a saved foreground_argv."""
-    def value(flag: str) -> str | None:
-        return argv[argv.index(flag) + 1] if flag in argv else None
-    limit = value("--limit")
-    return value("--config"), parse_runs(value("--runs")), value("--sample"), None if limit is None else int(limit)
+    limit = _option(argv, "--limit")
+    return (_option(argv, "--config"), parse_runs(_option(argv, "--runs")), _option(argv, "--sample"),
+            None if limit is None else int(limit))
+
+
+def _engine(state: dict) -> str:
+    """The sandbox engine of the run's saved config; "docker" when that config cannot be read."""
+    try:
+        return load_config(_option(state.get("argv") or [], "--config") or DEFAULT_CONFIG)["sandbox"]["engine"]
+    except (OSError, KeyError, TypeError, yaml.YAMLError):
+        return "docker"
+
+
+def _set_if_live(run_id: str, pid: int | None, statuses: Sequence[str], **fields) -> bool:
+    """Write `fields` only if the run still has this pid and one of these statuses."""
+    def expect(state: dict) -> bool:
+        return state.get("pid") == pid and state.get("status") in statuses
+    return update_state_if(run_id, expect, **fields) is not None
+
+
+def _refuse_restart(run_id: str) -> None:
+    """A main run id starts once: starting it again would record a new commit and config for old records."""
+    if run_id.startswith(SCRATCH_PREFIXES):
+        return
+    run_dir = Path("runs") / run_id
+    if control_path(run_id).exists() or any(run_dir.rglob("*.jsonl")):
+        raise SystemExit(f"run '{run_id}' was already started ({run_dir} exists); continue it with "
+                         f"`study resume --run-id {run_id}`, or use a new run id")
+
+
+def _require_lock_free(run_id: str) -> None:
+    """Fail now, rather than in the launched child, if another process holds the run lock."""
+    try:
+        with run_lock(run_id):
+            pass
+    except LockHeld as e:
+        raise SystemExit(f"run '{run_id}' is in use: {e}") from None
 
 
 def _running(state: dict | None) -> bool:
@@ -181,6 +238,7 @@ def _run_foreground(config_path: str, run_id: str, runs: list[int], sample: str 
     try:
         with run_lock(run_id):
             if not (read_state(run_id) or {}).get("argv"):   # run with --foreground by hand, not launched by start
+                _refuse_restart(run_id)
                 _record_start(run_id, argv, config_path)
             update_state(run_id, pid=os.getpid(), status="running", error=None)
             try:
@@ -194,7 +252,11 @@ def _run_foreground(config_path: str, run_id: str, runs: list[int], sample: str 
     print(f"pipeline {result}", flush=True)
 
 
-def _wait_gone(pid: int, timeout_s: float = 10.0) -> None:
+def _wait_gone(pid: int, timeout_s: float) -> bool:
+    """True once the process is gone; False if it is still alive after timeout_s."""
     deadline = time.monotonic() + timeout_s
-    while is_alive(pid) and time.monotonic() < deadline:
+    while is_alive(pid):
+        if time.monotonic() > deadline:
+            return False
         time.sleep(0.05)
+    return True

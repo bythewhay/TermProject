@@ -9,15 +9,16 @@ import subprocess
 
 SCRATCH_PREFIXES = ("pilot-", "debug-")   # run ids that may start from uncommitted code
 FROZEN_PATHS = ("src", "configs", "prompts", "docker", "harness", "data/tasks", "pyproject.toml")
+FROZEN_PATHSPECS = [f":(top){path}" for path in FROZEN_PATHS]   # from the repository root, whatever the cwd
 
 
 def uncommitted_frozen() -> list[str]:
     """The paths in FROZEN_PATHS with uncommitted changes, tracked or untracked."""
-    r = subprocess.run(["git", "status", "--porcelain", "--", *FROZEN_PATHS], capture_output=True, text=True,
-                       check=False)
+    r = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all", "--", *FROZEN_PATHSPECS],
+                       capture_output=True, text=True, check=False)
     if r.returncode != 0:
         raise SystemExit(f"git status failed: {r.stderr.strip()}")
-    return [line[3:] for line in r.stdout.splitlines() if line.strip()]   # "XY path"
+    return [line[3:] for line in r.stdout.splitlines() if line.strip()]   # "XY path", relative to the root
 
 
 def tree_dirty() -> bool:
@@ -25,8 +26,11 @@ def tree_dirty() -> bool:
 
 
 def head_commit() -> str:
-    """`git rev-parse HEAD`."""
-    return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False).stdout.strip()
+    """`git rev-parse HEAD`; SystemExit when there is no commit to record (or no repository)."""
+    r = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], capture_output=True, text=True, check=False)
+    if r.returncode != 0 or not r.stdout.strip():
+        raise SystemExit(f"no commit to record (git rev-parse HEAD: {r.stderr.strip()}); commit first")
+    return r.stdout.strip()
 
 
 def git_commit() -> str:
@@ -37,11 +41,11 @@ def git_commit() -> str:
 
 def frozen_changes(since: str) -> list[str]:
     """The files in FROZEN_PATHS that differ between commit `since` and HEAD."""
-    r = subprocess.run(["git", "diff", "--name-only", since, "HEAD", "--", *FROZEN_PATHS],
+    r = subprocess.run(["git", "diff", "--name-only", since, "HEAD", "--", *FROZEN_PATHSPECS],
                        capture_output=True, text=True, check=False)
     if r.returncode != 0:
         raise SystemExit(f"git diff {since} HEAD failed: {r.stderr.strip()}")
-    return r.stdout.split()
+    return r.stdout.splitlines()   # relative to the root
 
 
 def require_clean_tree(run_id: str, allow_dirty: bool) -> None:

@@ -11,7 +11,7 @@ from __future__ import annotations
 import fcntl
 import json
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -31,10 +31,23 @@ def read_state(run_id: str) -> dict | None:
 
 def update_state(run_id: str, **fields) -> dict:
     """Merge `fields` into control.json (created if missing), stamp updated_at, and return the new state."""
+    return _update(run_id, fields, None)
+
+
+def update_state_if(run_id: str, expect: Callable[[dict], bool], **fields) -> dict | None:
+    """update_state, but only if expect(current state) holds, checked under the same lock (compare-and-set);
+    None, with nothing written, otherwise."""
+    return _update(run_id, fields, expect)
+
+
+def _update(run_id: str, fields: dict, expect: Callable[[dict], bool] | None) -> dict | None:
     path = control_path(run_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     with _locked(path.parent):
-        state = {**(read_state(run_id) or {}), **fields, "updated_at": now_iso()}
+        current = read_state(run_id) or {}
+        if expect is not None and not expect(current):
+            return None
+        state = {**current, **fields, "updated_at": now_iso()}
         tmp = path.with_name(path.name + ".tmp")
         tmp.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
         os.replace(tmp, path)

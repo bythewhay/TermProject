@@ -2,7 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from transpile_study.shared.git import FROZEN_PATHS, frozen_changes, require_clean_tree
+from transpile_study.shared.git import (
+    FROZEN_PATHS, frozen_changes, head_commit, require_clean_tree, uncommitted_frozen,
+)
 
 FILES = {"src/a.py": "v1\n", "configs/experiment.yaml": "v1\n", "README.md": "v1\n",
          "proposal/proposal.tex": "v1\n", "report/notes.md": "v1\n"}
@@ -48,3 +50,30 @@ def test_frozen_changes_reports_an_unknown_commit(commit):
     commit(FILES)
     with pytest.raises(SystemExit, match="deadbeef"):
         frozen_changes("deadbeef")
+
+
+def test_untracked_files_in_a_new_frozen_directory_are_named_one_by_one(commit):
+    commit(FILES)
+    edit("src/newpkg/mod.py")
+    edit("src/newpkg/util.py")
+    assert uncommitted_frozen() == ["src/newpkg/mod.py", "src/newpkg/util.py"]
+    with pytest.raises(SystemExit, match="uncommitted"):
+        require_clean_tree("main", allow_dirty=False)
+
+
+def test_the_freeze_holds_from_a_subdirectory(commit, monkeypatch):
+    first = commit(FILES)
+    monkeypatch.chdir("report")
+    edit("notes.md")
+    require_clean_tree("main", allow_dirty=False)
+    edit("../src/a.py")
+    assert uncommitted_frozen() == ["src/a.py"]
+    with pytest.raises(SystemExit, match="uncommitted"):
+        require_clean_tree("main", allow_dirty=False)
+    commit({"../src/a.py": "v2\n", "notes.md": "v2\n"})
+    assert frozen_changes(first) == ["src/a.py"]
+
+
+def test_head_commit_needs_a_commit(commit):
+    with pytest.raises(SystemExit, match="no commit"):
+        head_commit()
