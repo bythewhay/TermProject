@@ -9,11 +9,12 @@ CAUSES = ("pass", "union_type_undefined", "union_type_mismatch", "invalid_type",
 RUNTIME_OUTCOMES = ("sanitizer_error", "timeout", "failed_test")
 EARLY_OUTCOMES = ("truncation", "extraction", "transpiler_rejection")
 
+Q = "['\u2018\u2019]"   # g++ prints straight or curly quotes depending on the locale
 _UNDEFINED = re.compile(r"Union_\w+.*(does not name a type|was not declared)")
-_MISMATCH = re.compile(r"Union_.*(no match for 'operator==|conversion from|redefinition)"
-                       r"|(no match for 'operator==|conversion from|redefinition).*Union_")
+_MISMATCH_TEXT = f"no match for {Q}operator==|conversion from|redefinition"
+_MISMATCH = re.compile(f"Union_.*({_MISMATCH_TEXT})|({_MISMATCH_TEXT}).*Union_")
 _INVALID_TYPE = re.compile(r"error:.*std::nullopt")
-_KEYWORD = re.compile(r"two or more data types in declaration of|before 'char'")
+_KEYWORD = re.compile(f"two or more data types in declaration of|before {Q}char{Q}")
 _LITERAL = re.compile(r"user-defined literal|unable to find string literal operator")
 
 

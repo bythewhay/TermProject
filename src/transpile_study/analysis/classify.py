@@ -15,7 +15,7 @@ from .components.attempts import build_attempts, eval_history
 from .components.failure_causes import CAUSES, attempt_cause, compile_cause
 from .report import markdown_table, summary_tables, write_csv
 
-HEADLINE = ("pass@1", "tokens per correct (total)", "seconds per correct")
+HEADLINE = ("tasks", "solved per run", "pass@1", "tokens per correct (total)", "seconds per correct")
 
 
 def _defect_tasks(path: Path) -> dict[str, dict[str, str]]:
