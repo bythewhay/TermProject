@@ -14,7 +14,7 @@ from transpile_study.shared.control import StopFlag
 from transpile_study.shared.git import SCRATCH_PREFIXES, frozen_changes, uncommitted_frozen
 from transpile_study.shared.records import now_iso, run_path
 
-Stage = Callable[[], str]   # returns "finished" or "stopped"
+Stage = Callable[[], str]   # returns "finished", "stopped", or Incomplete ("incomplete", evaluate only)
 
 
 def config_sha256(path: str) -> str:
@@ -29,7 +29,9 @@ def run_pipeline(config_path: str, run_id: str, runs: Sequence[int], sample: str
                  stop: StopFlag, stages: dict[str, Stage] | None = None) -> str:
     """Walk the steps, recording each in control.json: "finished", or "stopped" when the stop flag was set
     (checked between steps; within a step, the stage finishes its step in flight) or a stage stopped.
-    Before each step of a main run, SystemExit if its config or frozen paths changed (frozen_drift)."""
+    Before each step of a main run, SystemExit if its config or frozen paths changed (frozen_drift).
+    SystemExit too when an evaluate step is incomplete (some evaluations failed), so analyze never runs
+    on missing records; resuming retries them."""
     stages = stages or production_stages(config_path, run_id, runs, sample, limit, stop)
     for step in pipeline_steps(runs):
         if stop.is_set():
@@ -38,8 +40,11 @@ def run_pipeline(config_path: str, run_id: str, runs: Sequence[int], sample: str
             raise SystemExit(f"refusing to run {step} of run '{run_id}': {drift}")
         update_state(run_id, step=step)
         print(f"== {step} ({now_iso()})", flush=True)
-        if stages[step]() == "stopped":
+        result = stages[step]()
+        if result == "stopped":
             return "stopped"
+        if result == "incomplete":
+            raise SystemExit(f"{step}: {getattr(result, 'failed', 'some')} evaluations failed; resume to retry")
     return "finished"
 
 
@@ -66,7 +71,8 @@ def production_stages(config_path: str, run_id: str, runs: Sequence[int], sample
     from transpile_study.run import orchestrate
 
     def analyze() -> str:
-        report.write_analysis(config_path, [run_path(run_id, n) for n in runs], Path("results") / run_id)
+        report.write_analysis(config_path, [run_path(run_id, n) for n in runs], Path("results") / run_id,
+                              sample, limit)
         return "finished"
 
     stages: dict[str, Stage] = {"analyze": analyze}

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from transpile_study.shared.config import load_config
 from transpile_study.shared.records import load_state
-from transpile_study.shared.tasks import load_selected_tasks
+from transpile_study.shared.tasks import load_selected_tasks, select_tasks
 
 from .components import record_tables as rt
 from .components import tables as t
@@ -92,12 +92,28 @@ def _require_unique_runs(attempts: Sequence[Attempt]) -> None:
         seen.add(key)
 
 
-def write_analysis(config_path: str, paths: Sequence[Path], out_dir: Path) -> None:
+def incomplete_block(completeness: list[list]) -> list[str]:
+    """summary.md's warning lines for run directories with units not done or evaluations pending; [] if none."""
+    gaps = [f"- {path}: {not_done} of {planned} generation units not done, {pending} evaluations pending"
+            for path, _, _, planned, not_done, pending in completeness[1:] if not_done or pending]
+    if not gaps:
+        return []
+    return ["**INCOMPLETE: these runs are missing records, so every table below covers only what was recorded.**",
+            *gaps, "", "Finish them (`study resume`, or `study run` / `study evaluate`) and analyze again; "
+            "completeness.csv has the counts.", ""]
+
+
+def write_analysis(config_path: str, paths: Sequence[Path], out_dir: Path, sample: str | None = None,
+                   limit: int | None = None) -> None:
+    """summary.md and the tables' CSVs. `sample` and `limit` name the tasks the runs were meant to cover (as given
+    to `study run`), against which completeness is counted; by default every task in the tasks file."""
     cfg = load_config(config_path)
     configs = list(cfg["configurations"])
     paths = [Path(p) for p in paths]
     tasks = {task.task_id: task for task in load_selected_tasks(cfg["dataset"]["tasks_file"])}
     states = [load_state(p) for p in paths]
+    planned = [t.task_id for t in select_tasks(cfg["dataset"]["tasks_file"], sample, limit)]
+    completeness = rt.completeness_table(paths, states, planned, configs)
     calls = {key: rec for s in states for key, rec in s.calls.items()}
 
     attempts = build_attempts(paths, tasks, configs)
@@ -122,8 +138,12 @@ def write_analysis(config_path: str, paths: Sequence[Path], out_dir: Path) -> No
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    write_csv(out_dir / "completeness.csv", completeness)
+    warning = incomplete_block(completeness)
+    if warning:
+        print("\n".join(warning).rstrip(), flush=True)
     runs = sorted({a.run for a in attempts})
-    lines = ["# Analysis summary", "",
+    lines = ["# Analysis summary", "", *warning,
              f"Run directories: {', '.join(map(str, paths))}. Runs: {', '.join(map(str, runs)) or 'none'}. "
              f"{len({a.task_id for a in attempts})} tasks, {len(attempts)} attempts. "
              f"Bootstrap: {cfg['analysis']['bootstrap']} draws, seed {cfg['analysis']['seed']}, resampling tasks with all their runs.", ""]

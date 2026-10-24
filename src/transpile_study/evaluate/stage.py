@@ -12,13 +12,13 @@ from pathlib import Path
 
 import yaml
 
-from transpile_study.evaluate.components.inputs import eval_input, eval_keys, eval_record
-from transpile_study.shared.control import StopFlag
-from transpile_study.shared.cpp import evaluate_cpp
+from transpile_study.evaluate.components.inputs import eval_input, eval_record
+from transpile_study.shared.control import Incomplete, StopFlag
+from transpile_study.shared.cpp import CppOutcome, evaluate_cpp
 from transpile_study.shared.parallel import run_parallel
-from transpile_study.shared.python_tests import run_python_tests
-from transpile_study.shared.records import JsonlLog, load_state, now_iso, run_id_of
-from transpile_study.shared.sandbox.runner import Sandbox
+from transpile_study.shared.python_tests import PythonOutcome, run_python_tests
+from transpile_study.shared.records import JsonlLog, eval_keys, load_state, now_iso, run_id_of
+from transpile_study.shared.sandbox.runner import Sandbox, retry_sandbox
 from transpile_study.shared.tasks import load_selected_tasks
 
 
@@ -37,7 +37,9 @@ def archive_evals(path: Path) -> Path | None:
 
 def evaluate_run(config_path: str, path: Path, redo: bool = False, stop: StopFlag | None = None,
                  sandbox: Sandbox | None = None) -> str:
-    """Evaluate every unevaluated key of the run in `path`: "finished" or "stopped"."""
+    """Evaluate every unevaluated key of the run in `path`: "finished", "stopped", or Incomplete (equal to
+    "incomplete") when some keys failed and stay unrecorded. A SandboxError is retried (retry_sandbox)
+    before it counts as a failure."""
     path = Path(path)
     cfg = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
     if redo and (archived := archive_evals(path)):
@@ -55,13 +57,18 @@ def evaluate_run(config_path: str, path: Path, redo: bool = False, stop: StopFla
     log = JsonlLog(path / "evals.jsonl")
 
     def evaluate(key: tuple) -> dict:
-        inp = eval_input(key, tasks[key[0]], state, cfg)
-        started = now_iso()
-        outcome = None
-        if inp.early is None and inp.python_code is not None:
-            outcome = run_python_tests(sandbox, cfg, inp.python_code, tasks[key[0]].python_tests)
-        elif inp.early is None:
-            outcome = evaluate_cpp(sandbox, cfg, inp.tu, inp.extra_flags, inp.standalone)
+        task = tasks[key[0]]
+        inp = eval_input(key, task, state, cfg)
+
+        def attempt() -> tuple[str, CppOutcome | PythonOutcome | None]:
+            started = now_iso()   # of the attempt that is recorded
+            if inp.early is not None:
+                return started, None
+            if inp.python_code is not None:
+                return started, run_python_tests(sandbox, cfg, inp.python_code, task.python_tests)
+            return started, evaluate_cpp(sandbox, cfg, inp.tu, inp.extra_flags, inp.standalone)
+
+        started, outcome = retry_sandbox(attempt, " ".join(map(str, key)))
         rec = eval_record(key, inp, outcome, started)
         rec["redo"] = redo
         return rec
@@ -77,5 +84,7 @@ def evaluate_run(config_path: str, path: Path, redo: bool = False, stop: StopFla
     unstarted = run_parallel(keys, evaluate, cfg["sandbox"]["evaluate_workers"], record, stop)
     failed = len(keys) - done - unstarted
     if failed:
-        print(f"{failed} items failed (e.g. sandbox errors) and stay unrecorded; rerun to retry them")
-    return "stopped" if unstarted else "finished"
+        print(f"{failed} evaluations failed and stay unrecorded (errors above); rerun to retry them", flush=True)
+    if unstarted:
+        return "stopped"
+    return Incomplete(failed) if failed else "finished"

@@ -3,6 +3,7 @@ import json
 import math
 import shutil
 from collections import Counter
+from pathlib import Path
 
 import pytest
 import yaml
@@ -67,7 +68,7 @@ def test_draws_without_solves_are_skipped_not_fatal():
     assert all(math.isnan(v) for v in (diff, lo, hi))
 
 
-def analysis_config(tmp_run, tmp_path):
+def analysis_config(tmp_run, tmp_path, configurations=("baseline", "thinking")):
     """A config for the tmp_run fixture, whose records are renamed to the configured baseline."""
     tasks_file = tmp_path / "tasks.jsonl"
     rows = [{"task_id": t, "source": s.source, "entry_point": "f", "cpp_prompt": "", "cpp_signature": "",
@@ -76,7 +77,7 @@ def analysis_config(tmp_run, tmp_path):
     tasks_file.write_text("".join(json.dumps(r) + "\n" for r in rows))
     config = tmp_path / "experiment.yaml"
     config.write_text(yaml.safe_dump({
-        "configurations": {"baseline": {}, "thinking": {}},
+        "configurations": {c: {} for c in configurations},
         "analysis": {"bootstrap": 30, "seed": 1, "caps": [64]},
         "dataset": {"tasks_file": str(tasks_file), "harness_validation_file": str(tmp_path / "missing.csv")},
     }))
@@ -147,6 +148,42 @@ def test_csv_keeps_full_precision(tmp_path):
     assert _cell(1 / 3) == repr(1 / 3) and _cell(1 / 3, True) == "0.3333"
 
 
+def test_a_complete_run_has_no_incomplete_block(tmp_run, tmp_path):  # noqa: F811
+    out = tmp_path / "out"
+    write_analysis(analysis_config(tmp_run, tmp_path, ["baseline"]), [tmp_run], out)
+    assert "INCOMPLETE" not in (out / "summary.md").read_text()
+    assert read_csv(out / "completeness.csv") == [
+        {"path": str(tmp_run), "run": "1", "tasks": "2", "units planned": "8", "units not done": "0",
+         "evaluations pending": "0"}]
+
+
+def drop(path, name, predicate):
+    lines = (path / name).read_text().splitlines(keepends=True)
+    (path / name).write_text("".join(ln for ln in lines if not predicate(json.loads(ln))))
+
+
+def test_missing_units_and_evaluations_put_an_incomplete_block_at_the_top(tmp_run, tmp_path, capsys):  # noqa: F811
+    config = analysis_config(tmp_run, tmp_path, ["baseline"])
+    drop(tmp_run, "calls.jsonl", lambda r: (r["task_id"], r["kind"]) == ("t2", "B"))
+    drop(tmp_run, "evals.jsonl", lambda r: (r["task_id"], r["condition"]) == ("t1", "C0"))
+    out = tmp_path / "out"
+    write_analysis(config, [tmp_run], out)
+    lines = (out / "summary.md").read_text().splitlines()
+    assert lines[0] == "# Analysis summary" and lines[2].startswith("**INCOMPLETE:")
+    assert f"{tmp_run}: 1 of 8 generation units not done, 1 evaluations pending" in lines[3]
+    assert read_csv(out / "completeness.csv")[0]["units not done"] == "1"
+    assert "INCOMPLETE" in capsys.readouterr().out
+
+
+def test_completeness_counts_only_the_runs_sample(tmp_run, tmp_path):  # noqa: F811
+    config = analysis_config(tmp_run, tmp_path, ["baseline", "thinking"])   # no thinking records at all
+    (tmp_path / "sample.json").write_text(json.dumps({"task_ids": ["t1"]}))
+    out = tmp_path / "out"
+    write_analysis(config, [tmp_run], out, str(tmp_path / "sample.json"))
+    row = read_csv(out / "completeness.csv")[0]
+    assert (row["tasks"], row["units planned"], row["units not done"]) == ("1", "7", "3")
+
+
 def test_a_run_number_in_two_paths_is_an_error(tmp_run, tmp_path):  # noqa: F811
     config = analysis_config(tmp_run, tmp_path)
     copy = tmp_path / "other" / "run-1"
@@ -183,3 +220,16 @@ def test_spread_columns_stay_unrounded_in_the_csv_and_rounded_in_markdown(tmp_pa
     assert row["seconds per correct, range"] == "10234.5;10234.5"
     markdown = markdown_table(table)
     assert "1.023e+04 to 1.023e+04" in markdown and "10234.5" not in markdown
+
+
+def test_study_analyze_passes_sample_and_limit_on(monkeypatch, tmp_path):
+    import sys
+
+    from transpile_study import cli
+    from transpile_study.analysis import report
+    seen = []
+    monkeypatch.setattr(report, "write_analysis", lambda *a: seen.append(a))
+    monkeypatch.setattr(sys, "argv", ["study", "analyze", "--path", "runs/p/run-1", "--out", "r", "--sample", "s.json",
+                                      "--limit", "3"])
+    cli.main()
+    assert seen == [("configs/experiment.yaml", [Path("runs/p/run-1")], Path("r"), "s.json", 3)]

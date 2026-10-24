@@ -3,10 +3,10 @@ import json
 import pytest
 
 from transpile_study.evaluate import stage
-from transpile_study.evaluate.components.inputs import EvalInput, eval_input, eval_keys, eval_record
+from transpile_study.evaluate.components.inputs import EvalInput, eval_input, eval_record
 from transpile_study.shared.cpp import CppOutcome, assemble, cpp_harness
 from transpile_study.shared.python_tests import PythonOutcome
-from transpile_study.shared.records import RunState
+from transpile_study.shared.records import RunState, eval_keys
 from transpile_study.shared.tasks import Task
 
 CFG = {"seed": 680, "cpp": {"py2many_flags": ["-DX"], "adapter_diagnostic": True},
@@ -226,16 +226,64 @@ def _two_task_run(tmp_path, monkeypatch, fake_cpp):
     return run, cfgfile
 
 
-def test_a_failing_key_stays_unrecorded_and_is_counted(tmp_path, monkeypatch, capsys):
+PASS = CppOutcome("pass", None, 1.0, 0.1, 0, None, "")
+
+
+def test_a_failing_key_stays_unrecorded_and_the_run_is_incomplete(tmp_path, monkeypatch, capsys):
+    tried = []
     def fake(sb, cfg, tu, flags, standalone):
+        tried.append(tu)
         if "/*t2*/" in tu:
-            raise RuntimeError("sandbox down")
-        return CppOutcome("pass", None, 1.0, 0.1, 0, None, "")
+            raise RuntimeError("deterministic bug")   # not a SandboxError: never retried
+        return PASS
     run, cfgfile = _two_task_run(tmp_path, monkeypatch, fake)
-    assert stage.evaluate_run(str(cfgfile), run, sandbox=object()) == "finished"
+    assert stage.evaluate_run(str(cfgfile), run, sandbox=object()) == "incomplete"
     done = {json.loads(line)["task_id"] for line in (run / "evals.jsonl").read_text().splitlines()}
     assert done == {"t1", "t3"}
-    assert "1 items failed" in capsys.readouterr().out
+    assert sum("/*t2*/" in tu for tu in tried) == 1
+    assert "1 evaluations failed" in capsys.readouterr().out
+
+
+def test_a_transient_sandbox_error_is_retried_and_recorded(tmp_path, monkeypatch):
+    from transpile_study.shared.sandbox import runner
+    from transpile_study.shared.sandbox.runner import SandboxError
+    monkeypatch.setattr(runner.time, "sleep", lambda s: None)
+    errors = [SandboxError("container failed to start")]
+    def fake(sb, cfg, tu, flags, standalone):
+        if "/*t2*/" in tu and errors:
+            raise errors.pop()
+        return PASS
+    run, cfgfile = _two_task_run(tmp_path, monkeypatch, fake)
+    assert stage.evaluate_run(str(cfgfile), run, sandbox=object()) == "finished"
+    recs = [json.loads(line) for line in (run / "evals.jsonl").read_text().splitlines()]
+    assert sorted(r["task_id"] for r in recs) == ["t1", "t2", "t3"] and {r["outcome"] for r in recs} == {"pass"}
+
+
+def test_a_persistent_sandbox_error_leaves_the_run_incomplete(tmp_path, monkeypatch):
+    from transpile_study.shared.sandbox import runner
+    from transpile_study.shared.sandbox.runner import SandboxError
+    monkeypatch.setattr(runner.time, "sleep", lambda s: None)
+    tried = []
+    def fake(sb, cfg, tu, flags, standalone):
+        tried.append(tu)
+        if "/*t2*/" in tu:
+            raise SandboxError("docker down")
+        return PASS
+    run, cfgfile = _two_task_run(tmp_path, monkeypatch, fake)
+    assert stage.evaluate_run(str(cfgfile), run, sandbox=object()) == "incomplete"
+    assert sum("/*t2*/" in tu for tu in tried) == 3
+
+
+def test_study_evaluate_exits_nonzero_when_incomplete(tmp_path, monkeypatch):
+    import sys
+
+    from transpile_study import cli
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(stage, "evaluate_run", lambda *a: "incomplete")
+    monkeypatch.setattr(sys, "argv", ["study", "evaluate", "--path", "runs/debug-x/run-1"])
+    with pytest.raises(SystemExit, match="evaluate incomplete") as e:
+        cli.main()
+    assert e.value.code != 0
 
 
 def test_stop_flag_stops_after_the_first_item(tmp_path, monkeypatch):

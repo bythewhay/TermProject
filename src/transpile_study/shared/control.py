@@ -34,6 +34,18 @@ class StopFlag:
         return self._event.is_set()
 
 
+class Incomplete(str):
+    """A stage's result when some items failed and stay unrecorded: equal to "incomplete", and it
+    carries how many failed (`study evaluate` returns it; the pipeline fails on it)."""
+
+    failed: int
+
+    def __new__(cls, failed: int) -> Incomplete:
+        result = super().__new__(cls, "incomplete")
+        result.failed = failed
+        return result
+
+
 class LockHeld(RuntimeError):
     pass
 

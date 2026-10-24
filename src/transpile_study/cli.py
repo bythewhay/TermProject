@@ -48,6 +48,8 @@ def main() -> None:
     p.add_argument("--config", default="configs/experiment.yaml")
     p.add_argument("--path", action="append", required=True, help="Run directory, e.g. runs/main/run-1 (repeatable)")
     p.add_argument("--out", required=True, help="Output directory, e.g. results/main")
+    p.add_argument("--sample", help="The runs cover only the tasks in this pilot sample.json (for the completeness check)")
+    p.add_argument("--limit", type=int, help="The runs cover only the first N tasks (for the completeness check)")
 
     p = sub.add_parser("classify-failures", help="Why attempts fail on the harness-defect tasks, and the headline metrics without them")
     p.add_argument("--config", default="configs/experiment.yaml")
@@ -151,6 +153,9 @@ def main() -> None:
                 status = evaluate_run(args.config, Path(args.path), args.redo, stop)
         except LockHeld as e:
             raise SystemExit(str(e)) from None
+        if status == "incomplete":
+            raise SystemExit("evaluate incomplete: some evaluations failed and stay unrecorded; "
+                             "rerun the same command to retry them")
         print(f"evaluate {status}" + ("; rerun the same command to resume" if status == "stopped" else ""))
         return
     if args.stage == "analyze":
@@ -158,7 +163,7 @@ def main() -> None:
 
         from transpile_study.analysis.report import write_analysis
 
-        write_analysis(args.config, [Path(p) for p in args.path], Path(args.out))
+        write_analysis(args.config, [Path(p) for p in args.path], Path(args.out), args.sample, args.limit)
         print(f"wrote {args.out}/summary.md")
         return
     if args.stage == "classify-failures":

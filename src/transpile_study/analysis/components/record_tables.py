@@ -1,14 +1,30 @@
-"""Tables over a run's raw records: transpile support, annotation status, the adapter diagnostic, A_oracle determinism."""
+"""Tables over a run's raw records: completeness, transpile support, annotation status, the adapter diagnostic,
+A_oracle determinism."""
 from __future__ import annotations
 
 from collections import Counter, defaultdict
 from collections.abc import Sequence
 from pathlib import Path
 
-from transpile_study.shared.records import RunState, load_state
+from transpile_study.shared.records import RunState, eval_keys, load_state, run_number
+from transpile_study.shared.units import plan_units, unit_done
 
 from .attempts import eval_history
 from .tables import Table
+
+
+def completeness_table(paths: Sequence[Path], states: Sequence[RunState], task_ids: Sequence[str],
+                       configs: Sequence[str]) -> Table:
+    """Per run directory: the generation units of these tasks that `study run` has not finished, and the
+    evaluations `study evaluate` would still run (eval_keys). Both are 0 for a complete run."""
+    units = plan_units(task_ids, configs)
+    table = [["path", "run", "tasks", "units planned", "units not done", "evaluations pending"]]
+    for path, state in zip(paths, states):
+        run = run_number(path)
+        pending, _ = eval_keys(state, set(task_ids))
+        table.append([str(path), run, len(task_ids), len(units), sum(not unit_done(u, state, run) for u in units),
+                      len(pending)])
+    return table
 
 
 def _inputs(states: Sequence[RunState], table: str) -> list[dict]:

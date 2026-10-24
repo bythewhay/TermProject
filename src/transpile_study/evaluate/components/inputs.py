@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from transpile_study.shared.adapter import AdapterError, assemble_adapted
 from transpile_study.shared.cpp import CppOutcome, assemble, cpp_harness
 from transpile_study.shared.python_tests import PythonOutcome
-from transpile_study.shared.records import RunState, needs_b, now_iso
+from transpile_study.shared.records import RunState, now_iso
 from transpile_study.shared.tasks import Task
 
 CONDITIONS = ("C0", "A", "B", "A_oracle", "B_oracle")
@@ -20,41 +20,6 @@ class EvalInput:
     standalone: str | None                 # py2many output for the adapter diagnostic (A, A_oracle)
     python_code: str | None                # S1_python: raw extracted code
     extra_flags: tuple[str, ...]           # cfg["cpp"]["py2many_flags"] for A and A_oracle, else ()
-
-
-def eval_keys(state: RunState, tasks: dict[str, Task]) -> tuple[list[tuple], list[str]]:
-    """Every EVAL_KEY whose upstream records are complete and not yet evaluated, plus warnings naming
-    the ones whose generation is incomplete."""
-    wanted: list[tuple] = []
-    warns: list[str] = []
-
-    def incomplete(key: tuple, missing: str) -> None:
-        warns.append(f"{key}: generation incomplete (no {missing}); not evaluated yet")
-
-    for (task, kind, config, run), call in sorted(state.calls.items(), key=repr):
-        if task not in tasks:
-            continue
-        if kind == "C0":
-            wanted.append((task, "C0", config, run))
-        elif kind == "BO":
-            wanted.append((task, "B_oracle", config, run))
-        elif kind == "S1":
-            wanted.append((task, "S1_python", config, run))
-            if not needs_b(call):
-                wanted += [(task, "A", config, run), (task, "B", config, run)]
-                continue
-            if (task, "S1", config, run) in state.transpiles:
-                wanted.append((task, "A", config, run))
-            else:
-                incomplete((task, "A", config, run), "transpile")
-            if (task, "B", config, run) in state.calls:
-                wanted.append((task, "B", config, run))
-            else:
-                incomplete((task, "B", config, run), "B call")
-    for (task, inp, _, run) in sorted(state.transpiles, key=repr):
-        if inp == "reference" and task in tasks:
-            wanted.append((task, "A_oracle", None, run))
-    return [k for k in wanted if k not in state.evals], warns
 
 
 def _call_failure(call: dict) -> tuple[str, str | None] | None:

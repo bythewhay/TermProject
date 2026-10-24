@@ -125,3 +125,48 @@ def test_describe_raises_on_empty_version_output(tmp_path):
     cfg = _fake_engine(tmp_path, 'if [ "$2" = inspect ]; then echo sha256:abc; fi\n')
     with pytest.raises(SandboxError):
         Sandbox(cfg).describe()
+
+
+class Flaky:
+    """Raises the given errors in turn, then returns "ok"."""
+    def __init__(self, *errors):
+        self.errors, self.calls = list(errors), 0
+
+    def __call__(self):
+        self.calls += 1
+        if self.errors:
+            raise self.errors.pop(0)
+        return "ok"
+
+
+@pytest.fixture
+def no_backoff(monkeypatch):
+    from transpile_study.shared.sandbox import runner
+    waits = []
+    monkeypatch.setattr(runner.time, "sleep", waits.append)
+    return waits
+
+
+def test_retry_sandbox_retries_a_transient_sandbox_error(no_backoff, capsys):
+    from transpile_study.shared.sandbox.runner import RETRY_ATTEMPTS, retry_sandbox
+    fn = Flaky(SandboxError("docker hiccup"), SandboxError("again"))
+    assert RETRY_ATTEMPTS == 3
+    assert retry_sandbox(fn, "t1 C0") == "ok" and fn.calls == 3
+    assert len(no_backoff) == 2 and 0 < no_backoff[0] < no_backoff[1] <= 30   # short, growing backoff
+    assert "t1 C0: docker hiccup; retrying" in capsys.readouterr().err
+
+
+def test_retry_sandbox_gives_up_after_three_attempts(no_backoff):
+    from transpile_study.shared.sandbox.runner import retry_sandbox
+    fn = Flaky(*[SandboxError(f"down {i}") for i in range(3)])
+    with pytest.raises(SandboxError, match="down 2"):
+        retry_sandbox(fn, "x")
+    assert fn.calls == 3
+
+
+def test_retry_sandbox_does_not_retry_other_errors(no_backoff):
+    from transpile_study.shared.sandbox.runner import retry_sandbox
+    fn = Flaky(ValueError("deterministic"))
+    with pytest.raises(ValueError):
+        retry_sandbox(fn, "x")
+    assert fn.calls == 1 and no_backoff == []

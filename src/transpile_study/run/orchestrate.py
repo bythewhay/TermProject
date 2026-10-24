@@ -14,6 +14,7 @@ from contextlib import AbstractContextManager, ExitStack, contextmanager
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
+from typing import TypeVar
 
 import yaml
 
@@ -27,7 +28,7 @@ from transpile_study.shared.inference.server import LlamaServer, gpu_snapshot, l
 from transpile_study.shared.prompts import LANGUAGE, build_messages, call_seed, load_template, user_prompt
 from transpile_study.shared.records import JsonlLog, RunState, load_state, now_iso, run_path
 from transpile_study.shared.righttyper import Annotation, annotation_record, prepare_input
-from transpile_study.shared.sandbox.runner import Sandbox
+from transpile_study.shared.sandbox.runner import Sandbox, retry_sandbox
 from transpile_study.shared.tasks import Task, load_few_shot, select_tasks
 from transpile_study.shared.units import (
     STEP_TABLES, Unit, next_step, plan_units, step_key, step_table, unit_done, unit_order,
@@ -36,6 +37,7 @@ from transpile_study.shared.units import (
 TRANSLATION_INPUT = {"B": "annotate:S1", "BO": "annotate:reference"}   # the step whose code B / B-oracle translate
 
 Chat = Callable[..., ChatResult]   # chat(messages, *, thinking, sampling, max_tokens, seed)
+T = TypeVar("T")
 
 
 @dataclass(frozen=True)
@@ -107,8 +109,8 @@ class RunExecutor:
         return "finished"
 
     def run_step(self, unit: Unit, step: str, task: Task, state: RunState) -> dict:
-        """Run one step and return its record, unwritten. A SandboxError propagates, so nothing is
-        recorded and the step runs again on resume."""
+        """Run one step and return its record, unwritten. A CPU step's SandboxError is retried (retry_sandbox);
+        if it persists it propagates, so nothing is recorded and the step runs again on resume."""
         action, name = step.split(":")
         if action == "call":
             return self._call(unit, name, task, state)
@@ -116,13 +118,18 @@ class RunExecutor:
         key = step_key(unit, step, self.run)
         if action == "annotate":
             code = task.reference_python if name == "reference" else self._earlier(state, unit, "call:S1")["code"]
-            started_at = c.now()
-            return annotation_record(key, c.annotate(code, task), started_at)
+            return annotation_record(key, *self._sandboxed(step, task, lambda: c.annotate(code, task)))
         if action == "transpile":
             code = self._earlier(state, unit, f"annotate:{name}")["code"]
-            started_at = c.now()
-            return py2many.transpile_record(key, c.transpile(code, task), started_at)
+            return py2many.transpile_record(key, *self._sandboxed(step, task, lambda: c.transpile(code, task)))
         raise ValueError(f"unknown step {step!r}")
+
+    def _sandboxed(self, step: str, task: Task, fn: Callable[[], T]) -> tuple[T, str]:
+        """(fn(), the started_at of the attempt that succeeded), retrying a SandboxError."""
+        def attempt() -> tuple[T, str]:
+            started_at = self.collaborators.now()
+            return fn(), started_at
+        return retry_sandbox(attempt, f"{step} {task.task_id}")
 
     def _earlier(self, state: RunState, unit: Unit, step: str) -> dict:
         """The record of an earlier step of this unit (or the shared reference annotation)."""

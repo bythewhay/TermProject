@@ -4,15 +4,22 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
+import time
 import uuid
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TypeVar
 
 from transpile_study.shared.spawn import own_session
 
 DRIVER = Path(__file__).with_name("driver.py")
+RETRY_ATTEMPTS = 3       # tries of one sandbox call when the container fails (SandboxError)
+RETRY_BACKOFF_S = 5.0    # waits 5 s, then 10 s
+
+T = TypeVar("T")
 
 
 @dataclass(frozen=True)
@@ -42,6 +49,20 @@ class SandboxResult:
 
 class SandboxError(RuntimeError):
     """The container failed to start, or outlived its outer timeout."""
+
+
+def retry_sandbox(fn: Callable[[], T], what: str) -> T:
+    """fn(), tried up to RETRY_ATTEMPTS times in all while it raises SandboxError, so one transient Docker
+    failure does not halt a long run. Any other exception is deterministic and propagates at once."""
+    for attempt in range(1, RETRY_ATTEMPTS):
+        try:
+            return fn()
+        except SandboxError as e:
+            wait = RETRY_BACKOFF_S * attempt
+            print(f"{what}: {e}; retrying in {wait:g} s (attempt {attempt + 1} of {RETRY_ATTEMPTS})",
+                  file=sys.stderr, flush=True)
+            time.sleep(wait)
+    return fn()
 
 
 class Sandbox:

@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import threading
 import warnings
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -29,6 +29,12 @@ def run_id_of(path: Path) -> str:
     """runs/main/run-2 -> "main"; runs/pilot-01 -> "pilot-01"."""
     path = Path(path)
     return path.parent.name if path.name.startswith("run-") else path.name
+
+
+def run_number(path: Path) -> int:
+    """runs/main/run-2 -> 2; runs/pilot-01 -> 1 (the flat layout holds run 1)."""
+    name = Path(path).name
+    return int(name.removeprefix("run-")) if name.startswith("run-") else 1
 
 
 def now_iso() -> str:
@@ -107,3 +113,39 @@ def load_state(path: Path) -> RunState:
         transpiles=load("transpiles", TRANSPILE_KEY),
         evals=load("evals", EVAL_KEY),
     )
+
+
+def eval_keys(state: RunState, tasks: Collection[str]) -> tuple[list[tuple], list[str]]:
+    """Every EVAL_KEY of these task ids whose upstream records are complete and not yet evaluated, plus
+    warnings naming the ones whose generation is incomplete. `study evaluate` runs these keys; the analysis
+    counts them as pending."""
+    wanted: list[tuple] = []
+    warns: list[str] = []
+
+    def incomplete(key: tuple, missing: str) -> None:
+        warns.append(f"{key}: generation incomplete (no {missing}); not evaluated yet")
+
+    for (task, kind, config, run), call in sorted(state.calls.items(), key=repr):
+        if task not in tasks:
+            continue
+        if kind == "C0":
+            wanted.append((task, "C0", config, run))
+        elif kind == "BO":
+            wanted.append((task, "B_oracle", config, run))
+        elif kind == "S1":
+            wanted.append((task, "S1_python", config, run))
+            if not needs_b(call):
+                wanted += [(task, "A", config, run), (task, "B", config, run)]
+                continue
+            if (task, "S1", config, run) in state.transpiles:
+                wanted.append((task, "A", config, run))
+            else:
+                incomplete((task, "A", config, run), "transpile")
+            if (task, "B", config, run) in state.calls:
+                wanted.append((task, "B", config, run))
+            else:
+                incomplete((task, "B", config, run), "B call")
+    for (task, inp, _, run) in sorted(state.transpiles, key=repr):
+        if inp == "reference" and task in tasks:
+            wanted.append((task, "A_oracle", None, run))
+    return [k for k in wanted if k not in state.evals], warns

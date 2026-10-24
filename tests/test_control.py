@@ -110,8 +110,41 @@ def test_production_stages_run_evaluate_and_analyze_the_run_directories(monkeypa
         ("evaluate", CONFIG, run1, False, stop),
         ("run", CONFIG, "debug-x", 2, "sample.json", 3, False, stop),
         ("evaluate", CONFIG, run2, False, stop),
-        ("analyze", CONFIG, [run1, run2], Path("results/debug-x")),
+        ("analyze", CONFIG, [run1, run2], Path("results/debug-x"), "sample.json", 3),
     ]
+
+
+def test_an_incomplete_evaluation_fails_the_pipeline_before_analyze(monkeypatch, keep_signal_handlers):
+    from transpile_study.shared.control import Incomplete
+    called = []
+    def fake(name):
+        def f():
+            called.append(name)
+            return Incomplete(3) if name == "evaluate-1" else "finished"
+        return f
+    stages = {s: fake(s) for s in pipeline_steps([1, 2])}
+    monkeypatch.setattr(commands, "run_pipeline", lambda *a: pipeline.run_pipeline(*a, stages=stages))
+    recorded_start("debug-x", None, status="starting")
+    with pytest.raises(SystemExit, match="3 evaluations failed; resume to retry"):
+        start(CONFIG, "debug-x", [1, 2], None, None, foreground=True)
+    assert called == ["run-1", "evaluate-1"]
+    state = read_state("debug-x")
+    assert (state["status"], state["step"]) == ("failed", "evaluate-1")
+    assert "3 evaluations failed; resume to retry" in state["error"]
+
+
+def test_the_production_evaluate_stage_passes_incomplete_on(monkeypatch):
+    from transpile_study.analysis import report
+    from transpile_study.evaluate import stage
+    from transpile_study.run import orchestrate
+    from transpile_study.shared.control import Incomplete
+    analyzed = []
+    monkeypatch.setattr(orchestrate, "run_main", lambda *a: "finished")
+    monkeypatch.setattr(stage, "evaluate_run", lambda *a: Incomplete(2))
+    monkeypatch.setattr(report, "write_analysis", lambda *a, **k: analyzed.append(a))
+    with pytest.raises(SystemExit, match="2 evaluations failed"):
+        run_pipeline(CONFIG, "debug-x", [1], None, None, StopFlag())
+    assert analyzed == []
 
 
 MAIN_FILES = {"src/a.py": "v1\n", "configs/experiment.yaml": "seed: 1\n", "report/notes.md": "v1\n"}

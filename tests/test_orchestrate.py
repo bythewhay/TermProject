@@ -75,7 +75,7 @@ class FakeRun:
         self.ticks = itertools.count()
         self.stop = StopFlag()
         self.stop_during = None               # predicate on a call's user prompt: set the stop flag during it
-        self.annotate_error = None            # raised by the next annotate
+        self.annotate_errors: list = []       # raised by the next annotates, one each
         self.status = None                    # what the last execute returned
         self.answer = ANSWER                  # every chat's raw response
 
@@ -96,9 +96,8 @@ class FakeRun:
                           predicted_ms=2.0, wall_s=0.01)
 
     def annotate(self, code, task):
-        if self.annotate_error:
-            error, self.annotate_error = self.annotate_error, None
-            raise error
+        if self.annotate_errors:
+            raise self.annotate_errors.pop(0)
         self.annotated.append(code)
         return Annotation("annotated", None, f"# annotated\n{code}", ["docstring"], 0, 0.5, 0, "")
 
@@ -263,14 +262,34 @@ def test_cpu_steps_take_the_previous_steps_code(fake_executor):
     assert sorted(fake_executor.transpiled) == sorted([f"# annotated\n{S1_CODE}", f"# annotated\n{REFERENCE}"])
 
 
-def test_a_sandbox_failure_writes_nothing_and_the_step_is_retried(fake_executor):
-    fake_executor.annotate_error = SandboxError("container failed to start")
+@pytest.fixture
+def no_backoff(monkeypatch):
+    from transpile_study.shared.sandbox import runner
+    monkeypatch.setattr(runner.time, "sleep", lambda s: None)
+
+
+def test_a_persistent_sandbox_failure_writes_nothing_and_the_step_runs_again_on_resume(fake_executor, no_backoff):
+    fake_executor.annotate_errors = [SandboxError("container failed to start")] * 3
     with pytest.raises(SandboxError):
         fake_executor.execute_and_log(tasks=["t1"], configs=["baseline"])
-    assert fake_executor.records("annotations") == []
+    assert fake_executor.records("annotations") == [] and fake_executor.annotate_errors == []
     log = fake_executor.execute_and_log(tasks=["t1"], configs=["baseline"])
     assert log[0][1].startswith("annotate:")
     assert len(unique_keys(fake_executor)) == 8
+
+
+def test_a_transient_sandbox_failure_is_retried_within_the_step(fake_executor, no_backoff):
+    fake_executor.annotate_errors = [SandboxError("docker hiccup")]
+    fake_executor.execute_and_log(tasks=["t1"], configs=["baseline"])
+    assert fake_executor.status == "finished" and len(unique_keys(fake_executor)) == 8
+    assert len(fake_executor.records("annotations")) == 2
+
+
+def test_a_deterministic_failure_in_a_cpu_step_is_not_retried(fake_executor, no_backoff):
+    fake_executor.annotate_errors = [ValueError("bug"), ValueError("bug")]
+    with pytest.raises(ValueError):
+        fake_executor.execute_and_log(tasks=["t1"], configs=["baseline"])
+    assert len(fake_executor.annotate_errors) == 1   # raised once, not retried
 
 
 def test_few_shot_configurations_send_the_examples(fake_executor):
