@@ -148,7 +148,7 @@ One record per (task, condition, configuration, run) goes to `runs/<run-id>/run-
 ```
 
 - **`detect`** looks for Python drafts in the reasoning of a run's thinking-mode C0, B and B-oracle calls. It counts draft tokens with a CPU-only llama server (no GPU layers) on the configured port + 1, so it needs no GPU.
-- **`detector-sample`** samples traces for hand labeling, over-sampling detector positives (`--positive-share`), without writing the detector's verdict. Fill `has_draft` in `labels.csv` with `yes` or `no`; blank rows are skipped.
+- **`detector-sample`** samples traces for hand labeling, over-sampling detector positives (`--positive-share`), without writing the detector's verdict. Fill `has_draft` in `labels.csv` with `yes` or `no`; blank rows are skipped, and any other value is an error.
 - **`detector-eval`** prints the detector's precision and recall against the filled labels.
 
 ### Starting, stopping and resuming

@@ -1,6 +1,7 @@
 import csv
 import json
 import math
+import re
 
 import pytest
 
@@ -164,6 +165,36 @@ def test_evaluate_labels(tmp_path):
     assert res["n"] == 12
     assert res["precision"] == pytest.approx((n_pos - 1) / n_pos)
     assert res["recall"] == 1.0
+
+
+def labeled(tmp_path, values):
+    """A detected run and its labels.csv with has_draft set to `values`, in trace order."""
+    path = tmp_path / "run-1"
+    write_calls(path, many_calls(len(values)))
+    stage.detect_run("unused.yaml", path, count_tokens=fake_count)
+    out = tmp_path / "o"
+    sample_for_labeling([path], len(values), 0.5, 1, out)
+    with open(out / "labels.csv", newline="") as f:
+        rows = list(csv.DictReader(f))
+    for r, value in zip(rows, values, strict=True):
+        r["has_draft"] = value
+    with open(out / "labels.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["trace_id", "has_draft", "kinds", "notes"])
+        w.writeheader()
+        w.writerows(rows)
+    return out / "labels.csv", path
+
+
+def test_labels_are_yes_or_no_in_any_case_and_blank_rows_are_skipped(tmp_path):
+    labels, path = labeled(tmp_path, ["YES", " No ", "", "  ", "yes", "no"])
+    assert evaluate_labels(labels, [path])["n"] == 4
+
+
+@pytest.mark.parametrize("value", ["y", "maybe", "1", "true", "yes?"])
+def test_an_unrecognised_label_is_an_error(tmp_path, value):
+    labels, path = labeled(tmp_path, ["yes", value, "no"])
+    with pytest.raises(ValueError, match=re.escape(f"has_draft {value!r} is not yes or no")):
+        evaluate_labels(labels, [path])
 
 
 def det(task, kind, run, has_draft, reasoning, draft_tokens=0, config="c1"):

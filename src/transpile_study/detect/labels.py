@@ -70,15 +70,19 @@ def sample_for_labeling(
 
 
 def evaluate_labels(labels_csv: Path, paths: Sequence[Path]) -> dict:
-    """Trace-level precision and recall of the detections against filled `has_draft` labels."""
+    """Trace-level precision and recall of the detections against filled `has_draft` labels: yes or no in any
+    case; blank rows are skipped and anything else is an error."""
     resolved = {Path(p).resolve(): Path(p) for p in paths}
     detections: dict[Path, dict[tuple, dict]] = {}
     tp = fp = fn = n = 0
     with open(labels_csv, newline="", encoding="utf-8") as f:
-        for row in csv.DictReader(f):
-            label = row["has_draft"].strip().lower()
-            if label not in ("yes", "no"):
+        for line, row in enumerate(csv.DictReader(f), start=2):
+            label = (row["has_draft"] or "").strip().lower()
+            if not label:   # not labeled yet
                 continue
+            if label not in ("yes", "no"):
+                raise ValueError(f"{labels_csv}:{line}: has_draft {row['has_draft'].strip()!r} is not yes or no "
+                                 f"(trace {row['trace_id']})")
             path, task, kind, config, run = parse_trace_id(row["trace_id"])
             if path.resolve() not in resolved:
                 raise ValueError(f"{row['trace_id']}: run {path} is not among the given paths")
