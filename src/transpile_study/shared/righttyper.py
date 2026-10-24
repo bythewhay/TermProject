@@ -91,5 +91,7 @@ def prepare_input(sandbox: Sandbox, cfg: dict, code: str, python_tests: str, ent
                       r.seconds, r.exit_code, log)
 
 
-def annotation_record(key: tuple[str, str, str | None, int], a: Annotation, started_at: str) -> dict:
-    return {**dict(zip(ANNOTATION_KEY, key)), **asdict(a), "started_at": started_at, "finished_at": now_iso()}
+def annotation_record(key: tuple[str, str, str | None, int], a: Annotation, started_at: str,
+                      finished_at: str | None = None) -> dict:
+    return {**dict(zip(ANNOTATION_KEY, key)), **asdict(a), "started_at": started_at,
+            "finished_at": finished_at or now_iso()}

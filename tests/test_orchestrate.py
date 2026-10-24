@@ -220,6 +220,14 @@ def test_call_records_carry_their_input_and_timestamps(fake_executor):
     assert calls["S1"]["code"] == S1_CODE
 
 
+def test_cpu_step_records_take_both_timestamps_from_the_executors_clock(fake_executor):
+    fake_executor.execute_and_log(tasks=["t1"], configs=["baseline"])
+    for name in ("annotations", "transpiles"):
+        for r in fake_executor.records(name):
+            assert r["started_at"].startswith("t") and r["finished_at"].startswith("t")   # FakeRun.now: t000000...
+            assert r["started_at"] < r["finished_at"]
+
+
 def test_executor_extracts_cpp_answers_by_the_cpp_name(fake_executor):
     fake_executor.answer = STRLEN_ANSWER
     strlen = task("HumanEval_23_strlen", entry_point="strlen", cpp_name="string_length")

@@ -47,5 +47,7 @@ def transpile(sandbox: Sandbox, cfg: dict, python_code: str, entry_point: str) -
                      (r.stdout + r.stderr)[-LOG_TAIL_CHARS:])
 
 
-def transpile_record(key: tuple[str, str, str | None, int], t: Transpile, started_at: str) -> dict:
-    return {**dict(zip(TRANSPILE_KEY, key)), **asdict(t), "started_at": started_at, "finished_at": now_iso()}
+def transpile_record(key: tuple[str, str, str | None, int], t: Transpile, started_at: str,
+                     finished_at: str | None = None) -> dict:
+    return {**dict(zip(TRANSPILE_KEY, key)), **asdict(t), "started_at": started_at,
+            "finished_at": finished_at or now_iso()}

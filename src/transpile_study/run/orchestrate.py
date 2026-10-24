@@ -122,11 +122,13 @@ class RunExecutor:
             return py2many.transpile_record(key, *self._sandboxed(step, task, lambda: c.transpile(code, task)))
         raise ValueError(f"unknown step {step!r}")
 
-    def _sandboxed[T](self, step: str, task: Task, fn: Callable[[], T]) -> tuple[T, str]:
-        """(fn(), the started_at of the attempt that succeeded), retrying a SandboxError."""
-        def attempt() -> tuple[T, str]:
-            started_at = self.collaborators.now()
-            return fn(), started_at
+    def _sandboxed[T](self, step: str, task: Task, fn: Callable[[], T]) -> tuple[T, str, str]:
+        """(fn(), started_at, finished_at) of the attempt that succeeded, retrying a SandboxError."""
+        now = self.collaborators.now
+        def attempt() -> tuple[T, str, str]:
+            started_at = now()
+            result = fn()
+            return result, started_at, now()
         return retry_sandbox(attempt, f"{step} {task.task_id}")
 
     def _earlier(self, state: RunState, unit: Unit, step: str) -> dict:
