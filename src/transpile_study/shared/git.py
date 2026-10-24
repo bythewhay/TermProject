@@ -11,13 +11,17 @@ SCRATCH_PREFIXES = ("pilot-", "debug-")   # run ids that may start from uncommit
 FROZEN_PATHS = ("src", "configs", "prompts", "docker", "harness", "data/tasks", "pyproject.toml")
 
 
-def tree_dirty() -> bool:
-    """Uncommitted changes (tracked or untracked) in FROZEN_PATHS."""
+def uncommitted_frozen() -> list[str]:
+    """The paths in FROZEN_PATHS with uncommitted changes, tracked or untracked."""
     r = subprocess.run(["git", "status", "--porcelain", "--", *FROZEN_PATHS], capture_output=True, text=True,
                        check=False)
     if r.returncode != 0:
         raise SystemExit(f"git status failed: {r.stderr.strip()}")
-    return bool(r.stdout.strip())
+    return [line[3:] for line in r.stdout.splitlines() if line.strip()]   # "XY path"
+
+
+def tree_dirty() -> bool:
+    return bool(uncommitted_frozen())
 
 
 def head_commit() -> str:
@@ -26,7 +30,8 @@ def head_commit() -> str:
 
 
 def git_commit() -> str:
-    """The checked-out commit, with "-dirty" when FROZEN_PATHS have uncommitted changes."""
+    """The checked-out commit, with "-dirty" when FROZEN_PATHS have uncommitted changes (as recorded in the
+    manifest: "-dirty" means what can change results differs from the commit; write-up edits do not count)."""
     return head_commit() + ("-dirty" if tree_dirty() else "")
 
 

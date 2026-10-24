@@ -6,7 +6,6 @@
 """
 from __future__ import annotations
 
-import hashlib
 import os
 import sys
 import time
@@ -14,7 +13,7 @@ from collections.abc import Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 
-from transpile_study.control.components.pipeline import run_pipeline
+from transpile_study.control.components.pipeline import config_sha256, frozen_drift, run_pipeline
 from transpile_study.control.components.process import (
     is_alive, is_start_process, kill_containers, launch_detached, signal_stop,
 )
@@ -22,7 +21,7 @@ from transpile_study.control.components.progress import process_state, progress,
 from transpile_study.control.components.state import LIVE, control_path, read_state, update_state
 from transpile_study.shared.config import load_config
 from transpile_study.shared.control import LockHeld, StopFlag, run_lock
-from transpile_study.shared.git import SCRATCH_PREFIXES, frozen_changes, head_commit, require_clean_tree
+from transpile_study.shared.git import head_commit, require_clean_tree
 from transpile_study.shared.records import now_iso
 from transpile_study.shared.tasks import select_tasks
 
@@ -75,21 +74,15 @@ def stop(run_id: str, now: bool) -> None:
 
 
 def resume(run_id: str) -> None:
-    """Relaunch the saved command. A main run must still have the config it started with, and no commit since
-    may touch FROZEN_PATHS (Decision 15)."""
+    """Relaunch the saved command; a main run must still have the config and frozen paths it started with
+    (frozen_drift, Decision 15)."""
     state = read_state(run_id)
     if not state or not state.get("argv"):
         raise SystemExit(f"nothing to resume: run '{run_id}' was never started with `study start`")
     if _running(state):
         raise SystemExit(f"run '{run_id}' is still running (pid {state['pid']}); `study stop --run-id {run_id}` first")
-    if not run_id.startswith(SCRATCH_PREFIXES):
-        config = _options(state["argv"])[0]
-        if config_sha256(config) != state.get("config_sha256"):
-            raise SystemExit(f"refusing to resume run '{run_id}': {config} changed since `study start`; "
-                             "restore it, or start a new run id")
-        if changed := frozen_changes(state.get("git_commit") or "(no commit recorded)"):
-            raise SystemExit(f"refusing to resume run '{run_id}': changed since `study start`: {' '.join(changed)} "
-                             "(revert them, or start a new run id)")
+    if drift := frozen_drift(run_id, _options(state["argv"])[0]):
+        raise SystemExit(f"refusing to resume run '{run_id}': {drift} (revert the change, or start a new run id)")
     update_state(run_id, status="starting", error=None)
     _launch(run_id, state["argv"], "resumed")
 
@@ -157,10 +150,6 @@ def _options(argv: list[str]) -> tuple[str, list[int], str | None, int | None]:
         return argv[argv.index(flag) + 1] if flag in argv else None
     limit = value("--limit")
     return value("--config"), parse_runs(value("--runs")), value("--sample"), None if limit is None else int(limit)
-
-
-def config_sha256(path: str) -> str:
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 def _running(state: dict | None) -> bool:

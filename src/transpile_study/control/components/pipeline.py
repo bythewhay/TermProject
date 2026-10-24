@@ -4,15 +4,21 @@ Every stage skips the work its records already hold, so resuming simply walks th
 """
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Callable, Sequence
 from functools import partial
 from pathlib import Path
 
-from transpile_study.control.components.state import update_state
+from transpile_study.control.components.state import read_state, update_state
 from transpile_study.shared.control import StopFlag
+from transpile_study.shared.git import SCRATCH_PREFIXES, frozen_changes, uncommitted_frozen
 from transpile_study.shared.records import now_iso, run_path
 
 Stage = Callable[[], str]   # returns "finished" or "stopped"
+
+
+def config_sha256(path: str) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 def pipeline_steps(runs: Sequence[int]) -> list[str]:
@@ -22,16 +28,34 @@ def pipeline_steps(runs: Sequence[int]) -> list[str]:
 def run_pipeline(config_path: str, run_id: str, runs: Sequence[int], sample: str | None, limit: int | None,
                  stop: StopFlag, stages: dict[str, Stage] | None = None) -> str:
     """Walk the steps, recording each in control.json: "finished", or "stopped" when the stop flag was set
-    (checked between steps; within a step, the stage finishes its step in flight) or a stage stopped."""
+    (checked between steps; within a step, the stage finishes its step in flight) or a stage stopped.
+    Before each step of a main run, SystemExit if its config or frozen paths changed (frozen_drift)."""
     stages = stages or production_stages(config_path, run_id, runs, sample, limit, stop)
     for step in pipeline_steps(runs):
         if stop.is_set():
             return "stopped"
+        if drift := frozen_drift(run_id, config_path):
+            raise SystemExit(f"refusing to run {step} of run '{run_id}': {drift}")
         update_state(run_id, step=step)
         print(f"== {step} ({now_iso()})", flush=True)
         if stages[step]() == "stopped":
             return "stopped"
     return "finished"
+
+
+def frozen_drift(run_id: str, config_path: str) -> str | None:
+    """What changed since `study start` recorded a main run in control.json: its config, a commit touching
+    FROZEN_PATHS, or uncommitted changes there. None if nothing did, and always for pilot-/debug- ids."""
+    if run_id.startswith(SCRATCH_PREFIXES):
+        return None
+    state = read_state(run_id) or {}
+    if config_sha256(config_path) != state.get("config_sha256"):
+        return f"{config_path} changed since `study start`"
+    if changed := frozen_changes(state.get("git_commit") or "(no commit recorded)"):
+        return f"committed since `study start`: {' '.join(changed)}"
+    if dirty := uncommitted_frozen():
+        return f"uncommitted changes: {' '.join(dirty)}"
+    return None
 
 
 def production_stages(config_path: str, run_id: str, runs: Sequence[int], sample: str | None, limit: int | None,

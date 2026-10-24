@@ -14,7 +14,7 @@ import pytest
 from transpile_study.control import commands
 from transpile_study.control.commands import foreground_argv, parse_runs, resume, start, status, stop
 from transpile_study.control.components import pipeline
-from transpile_study.control.components.pipeline import pipeline_steps, run_pipeline
+from transpile_study.control.components.pipeline import config_sha256, pipeline_steps, run_pipeline
 from transpile_study.control.components.process import (
     is_alive, is_start_process, kill_containers, launch_detached, signal_stop,
 )
@@ -103,15 +103,74 @@ def test_production_stages_run_evaluate_and_analyze_the_run_directories(monkeypa
     monkeypatch.setattr(stage, "evaluate_run", lambda *a: calls.append(("evaluate", *a)) or "finished")
     monkeypatch.setattr(report, "write_analysis", lambda *a: calls.append(("analyze", *a)))
     stop = StopFlag()
-    assert run_pipeline(CONFIG, "main", [1, 2], "sample.json", 3, stop) == "finished"
-    run1, run2 = Path("runs/main/run-1"), Path("runs/main/run-2")
+    assert run_pipeline(CONFIG, "debug-x", [1, 2], "sample.json", 3, stop) == "finished"
+    run1, run2 = Path("runs/debug-x/run-1"), Path("runs/debug-x/run-2")
     assert calls == [
-        ("run", CONFIG, "main", 1, "sample.json", 3, False, stop),
+        ("run", CONFIG, "debug-x", 1, "sample.json", 3, False, stop),
         ("evaluate", CONFIG, run1, False, stop),
-        ("run", CONFIG, "main", 2, "sample.json", 3, False, stop),
+        ("run", CONFIG, "debug-x", 2, "sample.json", 3, False, stop),
         ("evaluate", CONFIG, run2, False, stop),
-        ("analyze", CONFIG, [run1, run2], Path("results/main")),
+        ("analyze", CONFIG, [run1, run2], Path("results/debug-x")),
     ]
+
+
+MAIN_FILES = {"src/a.py": "v1\n", "configs/experiment.yaml": "seed: 1\n", "report/notes.md": "v1\n"}
+
+
+def main_run_recorded(commit) -> None:
+    """A main run whose control.json records the repo's first commit and its config's sha."""
+    first = commit(MAIN_FILES)
+    update_state("main", argv=foreground_argv("configs/experiment.yaml", "main", [1], None, None), pid=None,
+                 status="starting", config_sha256=config_sha256("configs/experiment.yaml"), git_commit=first)
+
+
+def steps_that(after_run_1) -> tuple[list[str], dict]:
+    """Fake stages recording their calls; run-1 also calls after_run_1()."""
+    called = []
+    def fake(name):
+        def f():
+            called.append(name)
+            if name == "run-1":
+                after_run_1()
+            return "finished"
+        return f
+    return called, {s: fake(s) for s in pipeline_steps([1])}
+
+
+def test_a_commit_under_src_fails_the_main_run_before_its_next_step(commit, monkeypatch, keep_signal_handlers):
+    main_run_recorded(commit)
+    called, stages = steps_that(lambda: commit({"src/a.py": "v2\n"}))
+    monkeypatch.setattr(commands, "run_pipeline", lambda *a: pipeline.run_pipeline(*a, stages=stages))
+    with pytest.raises(SystemExit):
+        start("configs/experiment.yaml", "main", [1], None, None, foreground=True)
+    assert called == ["run-1"]
+    state = read_state("main")
+    assert (state["status"], state["step"]) == ("failed", "run-1")
+    assert state["error"] == ("SystemExit: refusing to run evaluate-1 of run 'main': committed since `study start`: "
+                              "src/a.py")
+
+
+def test_a_config_edit_stops_the_main_run_before_its_next_step(commit):
+    main_run_recorded(commit)
+    called, stages = steps_that(lambda: Path("configs/experiment.yaml").write_text("seed: 2\n"))
+    with pytest.raises(SystemExit, match=r"evaluate-1 of run 'main': configs/experiment\.yaml changed since"):
+        run_pipeline("configs/experiment.yaml", "main", [1], None, None, StopFlag(), stages=stages)
+    assert called == ["run-1"]
+
+
+def test_an_uncommitted_edit_under_src_stops_the_main_run_naming_it(commit):
+    main_run_recorded(commit)
+    called, stages = steps_that(lambda: Path("src/b.py").write_text("x = 1\n"))
+    with pytest.raises(SystemExit, match=r"evaluate-1 of run 'main': uncommitted changes: src/b\.py"):
+        run_pipeline("configs/experiment.yaml", "main", [1], None, None, StopFlag(), stages=stages)
+    assert called == ["run-1"]
+
+
+def test_write_up_commits_do_not_stop_a_main_run(commit):
+    main_run_recorded(commit)
+    called, stages = steps_that(lambda: commit({"report/notes.md": "v2\n", "proposal/proposal.tex": "v1\n"}))
+    assert run_pipeline("configs/experiment.yaml", "main", [1], None, None, StopFlag(), stages=stages) == "finished"
+    assert called == ["run-1", "evaluate-1", "analyze"]
 
 
 # ---- state ----------------------------------------------------------------------------------
@@ -367,7 +426,7 @@ def test_resume_accepts_a_commit_that_touches_only_the_write_up(commit, fake_lau
 def test_resume_refuses_a_commit_that_touches_src_naming_the_path(commit, fake_launch):
     main_run_started_at(commit({"src/a.py": "v1\n", "report/notes.md": "v1\n"}))
     commit({"src/a.py": "v2\n", "report/notes.md": "v2\n"})
-    with pytest.raises(SystemExit, match=r"changed since `study start`: src/a\.py \(revert"):
+    with pytest.raises(SystemExit, match=r"refusing to resume run 'main': committed since `study start`: src/a\.py \(revert"):
         resume("main")
     assert fake_launch == []
 
