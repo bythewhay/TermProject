@@ -277,3 +277,21 @@ def test_s1_python_passed_only_has_stage1s_that_produced_python(tmp_run):
     assert s1_python_passed([tmp_run], TASKS) == {("t1", "c1", 1): False, ("t2", "c1", 1): True,
                                                   ("t1", "c1", 3): False}
     assert set(s1_python_passed([tmp_run], TASKS, exclude={"t2"})) == {("t1", "c1", 1), ("t1", "c1", 3)}
+
+
+def test_annotation_table_counts_inputs_still_missing_annotations(tmp_path):
+    from transpile_study.analysis.components.record_tables import annotation_table
+    from transpile_study.shared.records import load_state
+
+    def ann(task, inp, config, status, missing, reason=None):
+        return {"task_id": task, "input": inp, "config": config, "run": 1, "status": status, "reason": reason,
+                "missing": missing}
+    write(tmp_path, "annotations.jsonl", [
+        ann("t1", "S1", "c1", "annotated", 0), ann("t2", "S1", "c1", "annotated", 2),
+        ann("t3", "S1", "c1", "unannotated", 3, "timeout"), ann("t4", "S1", "c1", "unannotated", -1, "unparseable"),
+        ann("t1", "reference", None, "annotated", 1), ann("t2", "reference", None, "annotated", 0),
+    ])
+    table = annotation_table([load_state(tmp_path)])
+    assert table[0] == ["input", "configuration", "annotations", "annotated", "unannotated", "missing > 0",
+                        "unannotated by reason"]
+    assert table[1:] == [["S1", "c1", 4, 2, 2, 2, "timeout: 1; unparseable: 1"], ["reference", "-", 2, 2, 0, 1, ""]]

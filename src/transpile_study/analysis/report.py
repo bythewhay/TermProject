@@ -67,7 +67,9 @@ SECTIONS = [
      "For hand inspection (§4.1). Harness defects are marked from harness_validation.csv when it exists."),
     ("stage1", "Stage-1 pass rate", "Python tests on the stage-1 output; a truncated or unextracted stage 1 counts as a failure."),
     ("support", "Support rate", "Share of py2many runs that produced C++, for the reference and for stage-1 inputs."),
-    ("annotation", "Annotation status", "RightTyper outcome on the reference and on stage-1 inputs."),
+    ("annotation", "Annotation status",
+     "RightTyper outcome on the reference and on stage-1 inputs; missing > 0 counts inputs that still lack an "
+     "annotation."),
     ("adapter", "Adapter diagnostic", "C++ that failed to compile: how much compiled on its own."),
     ("breakdown", "Stage-1 outcome breakdown", "Attempts by (stage-1 Python ok, C++ ok), with their tokens."),
     ("silent_repair", "Silent repair rate", "B attempts that pass although their stage-1 Python ran and failed."),

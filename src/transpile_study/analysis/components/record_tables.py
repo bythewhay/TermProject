@@ -49,14 +49,19 @@ def support_table(states: Sequence[RunState]) -> Table:
 
 
 def annotation_table(states: Sequence[RunState]) -> Table:
+    """RightTyper outcomes per input (S1, reference) and configuration. "missing > 0" counts the inputs whose
+    translator code still lacks a parameter or return annotation (whatever the status; -1, unparseable, is not
+    counted)."""
     groups: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for rec in _inputs(states, "annotations"):
         groups[_input_label(rec)].append(rec)
-    table = [["input", "configuration", "annotations", "annotated", "unannotated", "unannotated by reason"]]
+    table = [["input", "configuration", "annotations", "annotated", "unannotated", "missing > 0",
+              "unannotated by reason"]]
     for (inp, config), recs in sorted(groups.items()):
         annotated = sum(r["status"] == "annotated" for r in recs)
         reasons = Counter(r.get("reason") for r in recs if r["status"] != "annotated")
         table.append([inp, config, len(recs), annotated, len(recs) - annotated,
+                      sum((r.get("missing") or 0) > 0 for r in recs),
                       "; ".join(f"{k}: {v}" for k, v in sorted(reasons.items(), key=str))])
     return table
 
