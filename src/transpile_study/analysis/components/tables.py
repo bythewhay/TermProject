@@ -78,7 +78,7 @@ def performance_table(attempts: Sequence[Attempt], configs: Sequence[str]) -> Ta
     header = ["configuration", "condition", "subset", "tasks", "solved per run",
               *_spread_columns("pass@1"), *_spread_columns("tokens per correct (total)"),
               *_spread_columns("tokens per correct (generated)"), *_spread_columns("seconds per correct"),
-              *_spread_columns("unit wall seconds"), *_spread_columns("truncation rate")]
+              *_spread_columns("wall seconds"), *_spread_columns("truncation rate")]
     table = [header]
     for config in configs:
         for condition in CONDITIONS:

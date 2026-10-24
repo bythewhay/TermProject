@@ -101,7 +101,7 @@ def test_b_is_charged_stage1_plus_translation(attempts):
                                        "compile": 1.0, "test": 0.5})
     assert b.calls == 2 and b.truncated_calls == 0
     assert b.passed and b.failure_step is None and b.source == "humaneval"
-    assert b.wall_s == pytest.approx(11.0)   # S1 unit: first start 0 to B finish 11
+    assert b.wall_s == pytest.approx(7.0)   # S1 call start 0 to B finish 11, less the S1 transpile's 5 to 9
 
 
 def test_a_is_charged_stage1_and_annotation_and_transpile(attempts):
@@ -110,7 +110,7 @@ def test_a_is_charged_stage1_and_annotation_and_transpile(attempts):
     assert a.seconds == pytest.approx({"prefill": 0.5, "decode": 1.5, "annotation": 3.0, "transpile": 4.0,
                                        "compile": 1.0, "test": 0.5})
     assert charged_seconds(a) == pytest.approx(10.0)   # test is not charged
-    assert a.wall_s == pytest.approx(11.0)
+    assert a.wall_s == pytest.approx(9.0)   # S1 call start 0 to S1 transpile finish 9; B's call is not A's
     assert pick(attempts, "t2", "A").failure_step == "compile_error"
 
 
@@ -295,3 +295,12 @@ def test_annotation_table_counts_inputs_still_missing_annotations(tmp_path):
     assert table[0] == ["input", "configuration", "annotations", "annotated", "unannotated", "missing > 0",
                         "unannotated by reason"]
     assert table[1:] == [["S1", "c1", 4, 2, 2, 2, "timeout: 1; unparseable: 1"], ["reference", "-", 2, 2, 0, 1, ""]]
+
+
+def test_wall_time_of_a_stage1_that_produced_no_code_is_the_s1_call(tmp_path):
+    path = tmp_path / "run-1"
+    write(path, "calls.jsonl", [call("t1", "S1", 0, 4, 100, 0, 10, 100, 900, extraction="no_code_block")])
+    write(path, "evals.jsonl", [ev("t1", "A", "extraction"), ev("t1", "B", "extraction")])
+    attempts = build_attempts([path], TASKS, ["c1"])
+    assert pick(attempts, "t1", "A").wall_s == pytest.approx(4.0)
+    assert pick(attempts, "t1", "B").wall_s == pytest.approx(4.0)

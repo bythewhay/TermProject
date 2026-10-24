@@ -58,7 +58,9 @@ def markdown_table(table: list[list]) -> str:
 SECTIONS = [
     ("performance", "Performance: pass@1, tokens per correct, seconds per correct, wall time, truncation",
      "Per configuration and condition. Each metric shows its mean over runs, the per-run values and their range. "
-     "Tokens and seconds per correct divide a run's whole cost, failures included, by its solved attempts."),
+     "Tokens and seconds per correct divide a run's whole cost, failures included, by its solved attempts. "
+     "Wall seconds (mean per attempt) span the condition's own steps: A from the stage-1 call to py2many, "
+     "B from the stage-1 call to the B call less py2many (Decision 18)."),
     ("tokens_by_condition", "Tokens by kind", "Totals, and the median over tasks of a task's mean over its runs."),
     ("tokens_by_stage", "Tokens by stage (per call)",
      "Each condition's tokens split into its LLM calls, as totals and per-task medians."),

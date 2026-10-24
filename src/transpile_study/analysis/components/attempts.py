@@ -29,7 +29,7 @@ class Attempt:
     failure_step: str | None
     tokens: dict[str, int]      # input, reasoning, output
     seconds: dict[str, float]   # prefill, decode, annotation, transpile, compile, test
-    wall_s: float | None        # the generation unit's first started_at to last finished_at
+    wall_s: float | None        # wall time of the condition's own run steps (Decision 18, _wall_s)
     calls: int
     truncated_calls: int
 
@@ -49,10 +49,38 @@ def eval_history(path: Path, current: dict[tuple, dict]) -> tuple[dict[tuple, di
     return latest, originals
 
 
-def _wall_s(state: RunState, kind: str, task_id: str, config: str | None, run: int) -> float | None:
-    """The unit's first started_at to last finished_at over its run steps. An oracle unit's span covers its
-    own steps only, plus the duration of the reference annotation it shares with the other oracle unit."""
-    unit = (task_id, kind, config)
+def _at(record: dict, field: str) -> datetime:
+    return datetime.fromisoformat(record[field])
+
+
+def _span(record: dict) -> float:
+    return (_at(record, "finished_at") - _at(record, "started_at")).total_seconds()
+
+
+def _stage1_wall_s(state: RunState, condition: str, task_id: str, config: str, run: int) -> float | None:
+    """A and B share the S1 unit, but neither runs all of it (Decision 18). A: the S1 call's started_at to the
+    S1 transpile's finished_at. B: the S1 call's started_at to the B call's finished_at, less the S1 transpile's
+    span (py2many is not part of B). A stage 1 that left nothing to annotate ends at its own call."""
+    key = (task_id, "S1", config, run)
+    s1, transpile = state.calls.get(key), state.transpiles.get(key)
+    last = transpile if condition == "A" else state.calls.get((task_id, "B", config, run))
+    records = [r for r in (s1, last, transpile) if r is not None]
+    if s1 is None or any(not r.get("started_at") or not r.get("finished_at") for r in records):
+        return None
+    wall = (_at(last or s1, "finished_at") - _at(s1, "started_at")).total_seconds()
+    if condition == "B" and transpile is not None and last is not None:
+        wall -= _span(transpile)
+    return wall
+
+
+def _wall_s(state: RunState, condition: str, task_id: str, config: str, run: int) -> float | None:
+    """Wall time of the condition's own run steps (Decision 18). C0, B_oracle and A_oracle: their unit's first
+    started_at to last finished_at, where an oracle unit's span covers its own steps plus the duration of the
+    reference annotation it shares with the other oracle unit. A and B: _stage1_wall_s."""
+    if condition in ("A", "B"):
+        return _stage1_wall_s(state, condition, task_id, config, run)
+    kind = UNIT_KIND[condition]
+    unit = (task_id, kind, None if kind == "AO" else config)
     own, shared = [], []
     for step in STEPS[kind]:
         rec = step_table(state, step).get(step_key(unit, step, run))
@@ -61,14 +89,10 @@ def _wall_s(state: RunState, kind: str, task_id: str, config: str | None, run: i
     records = own + shared
     if not records or any(not r.get("started_at") or not r.get("finished_at") for r in records):
         return None
-    def at(r, field):
-        return datetime.fromisoformat(r[field])
     total = 0.0
     if own:
-        total += (max(at(r, "finished_at") for r in own) - min(at(r, "started_at") for r in own)).total_seconds()
-    for r in shared:
-        total += (at(r, "finished_at") - at(r, "started_at")).total_seconds()
-    return total
+        total += (max(_at(r, "finished_at") for r in own) - min(_at(r, "started_at") for r in own)).total_seconds()
+    return total + sum(_span(r) for r in shared)
 
 
 def _charge(call: dict, cap: int | None) -> tuple[dict[str, int], float, float, bool]:
@@ -139,8 +163,7 @@ def _attempt(state: RunState, originals: dict[tuple, dict], task: Task, conditio
         for field, name in (("compile_s", "compile"), ("test_s", "test")):
             value = original.get(field)
             seconds[name] = (value if value is not None else ev.get(field)) or 0.0
-    kind = UNIT_KIND[condition]
-    wall = _wall_s(state, kind, task_id, None if kind == "AO" else config, run)
+    wall = _wall_s(state, condition, task_id, config, run)
     return Attempt(task_id, task.source, condition, config, run, passed, failure_step, tokens, seconds, wall,
                    calls, truncated_calls)
 
