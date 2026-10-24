@@ -288,7 +288,8 @@ def git(*args):
 def test_refuses_a_dirty_tree_for_main_runs(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     git("init", "-q")
-    (tmp_path / "edited.py").write_text("x = 1\n")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "edited.py").write_text("x = 1\n")
     with pytest.raises(SystemExit, match="uncommitted"):
         run_main(str(REPO / "configs" / "experiment.yaml"), "main", 1, None, None, allow_dirty=False)
     require_clean_tree("pilot-02", allow_dirty=False)

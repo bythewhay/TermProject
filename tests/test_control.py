@@ -176,9 +176,9 @@ def test_start_refuses_while_running(tmp_runs, monkeypatch):
         start(CONFIG, "debug-x", [1], None, None, foreground=False)
 
 
-def test_start_refuses_a_dirty_tree_for_main_runs(monkeypatch):
-    subprocess.run(["git", "init", "-q"], check=True)
-    Path("edited.py").write_text("x = 1\n")
+def test_start_refuses_a_dirty_tree_for_main_runs(commit, monkeypatch):
+    commit({"src/a.py": "x = 1\n"})
+    Path("src/a.py").write_text("x = 2\n")
     monkeypatch.setattr(commands, "launch_detached", lambda *a: pytest.fail("launched from a dirty tree"))
     with pytest.raises(SystemExit, match="uncommitted"):
         start(CONFIG, "main", [1], None, None, foreground=False)
@@ -334,7 +334,6 @@ def test_stop_never_signals_a_pid_that_is_not_the_runs_start_process():
 def fake_launch(monkeypatch):
     launched = []
     monkeypatch.setattr(commands, "launch_detached", lambda argv, log: launched.append(argv) or 4242)
-    monkeypatch.setattr(commands, "head_commit", lambda: "abc123")
     return launched
 
 
@@ -350,15 +349,27 @@ def test_resume_refuses_a_changed_config_for_main_runs(tmp_runs, fake_launch):
     assert (state["status"], state["pid"]) == ("starting", 4242)
 
 
-def test_resume_refuses_a_changed_commit_for_main_runs(fake_launch):
+def main_run_started_at(first_commit: str) -> None:
     sha = hashlib.sha256(Path(CONFIG).read_bytes()).hexdigest()
-    recorded_start("main", None, status="failed", config_sha256=sha, git_commit="old456")
-    with pytest.raises(SystemExit, match="commit"):
-        resume("main")
-    update_state("main", git_commit="abc123", error="RuntimeError: boom")
+    recorded_start("main", None, status="failed", config_sha256=sha, git_commit=first_commit,
+                   error="RuntimeError: boom")
+
+
+def test_resume_accepts_a_commit_that_touches_only_the_write_up(commit, fake_launch):
+    main_run_started_at(commit({"src/a.py": "v1\n", "report/notes.md": "v1\n"}))
+    commit({"report/notes.md": "v2\n", "proposal/proposal.tex": "v1\n", "README.md": "v1\n"})
     resume("main")
-    assert fake_launch == [read_state("main")["argv"]]
-    assert read_state("main")["error"] is None
+    state = read_state("main")
+    assert fake_launch == [state["argv"]]
+    assert (state["status"], state["error"]) == ("starting", None)
+
+
+def test_resume_refuses_a_commit_that_touches_src_naming_the_path(commit, fake_launch):
+    main_run_started_at(commit({"src/a.py": "v1\n", "report/notes.md": "v1\n"}))
+    commit({"src/a.py": "v2\n", "report/notes.md": "v2\n"})
+    with pytest.raises(SystemExit, match=r"changed since `study start`: src/a\.py \(revert"):
+        resume("main")
+    assert fake_launch == []
 
 
 def test_resume_refuses_when_nothing_was_started_or_it_still_runs(fake_launch):

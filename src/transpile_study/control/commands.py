@@ -22,7 +22,7 @@ from transpile_study.control.components.progress import process_state, progress,
 from transpile_study.control.components.state import LIVE, control_path, read_state, update_state
 from transpile_study.shared.config import load_config
 from transpile_study.shared.control import LockHeld, StopFlag, run_lock
-from transpile_study.shared.git import SCRATCH_PREFIXES, head_commit, require_clean_tree
+from transpile_study.shared.git import SCRATCH_PREFIXES, frozen_changes, head_commit, require_clean_tree
 from transpile_study.shared.records import now_iso
 from transpile_study.shared.tasks import select_tasks
 
@@ -75,7 +75,8 @@ def stop(run_id: str, now: bool) -> None:
 
 
 def resume(run_id: str) -> None:
-    """Relaunch the saved command; a main run must still have the config and commit it started with (Decision 15)."""
+    """Relaunch the saved command. A main run must still have the config it started with, and no commit since
+    may touch FROZEN_PATHS (Decision 15)."""
     state = read_state(run_id)
     if not state or not state.get("argv"):
         raise SystemExit(f"nothing to resume: run '{run_id}' was never started with `study start`")
@@ -86,9 +87,9 @@ def resume(run_id: str) -> None:
         if config_sha256(config) != state.get("config_sha256"):
             raise SystemExit(f"refusing to resume run '{run_id}': {config} changed since `study start`; "
                              "restore it, or start a new run id")
-        if (commit := head_commit()) != state.get("git_commit"):
-            raise SystemExit(f"refusing to resume run '{run_id}': the git commit is {commit}, but the run started "
-                             f"at {state.get('git_commit')}; check that commit out, or start a new run id")
+        if changed := frozen_changes(state.get("git_commit") or "(no commit recorded)"):
+            raise SystemExit(f"refusing to resume run '{run_id}': changed since `study start`: {' '.join(changed)} "
+                             "(revert them, or start a new run id)")
     update_state(run_id, status="starting", error=None)
     _launch(run_id, state["argv"], "resumed")
 
