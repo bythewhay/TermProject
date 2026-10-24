@@ -1,13 +1,17 @@
+import json
 from pathlib import Path
 
 import pytest
 
 from transpile_study.shared.tasks import (
+    Task,
     cpp_function_name,
     cpp_signature,
     load_tasks,
     merge_annotations,
     parse_task_name,
+    save_tasks,
+    select_tasks,
     split_typed_original,
     type_excluded,
     typed_tests,
@@ -114,3 +118,14 @@ def test_typed_tests_returns_the_unit_test_section():
 
 def test_cpp_function_name():
     assert cpp_function_name("std::map<std::string,long> f_2(std::tuple<long, long> t)") == "f_2"
+
+
+def test_select_tasks_keeps_the_sample_then_the_first_limit(tmp_path, capsys):
+    tasks = [Task(f"t{i}", "humaneval", "f", "", "", "", "", None, "", "f") for i in range(4)]
+    save_tasks(tasks, tmp_path / "tasks.jsonl")
+    (tmp_path / "sample.json").write_text(json.dumps({"task_ids": ["t3", "t1", "t2", "gone"]}))
+    assert select_tasks(tmp_path / "tasks.jsonl", None, None) == tasks
+    assert select_tasks(tmp_path / "tasks.jsonl", None, 2) == tasks[:2]
+    capsys.readouterr()
+    assert select_tasks(tmp_path / "tasks.jsonl", str(tmp_path / "sample.json"), 2) == [tasks[1], tasks[2]]
+    assert "1 tasks of" in capsys.readouterr().out   # "gone" is not in tasks.jsonl

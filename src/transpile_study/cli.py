@@ -49,6 +49,24 @@ def main() -> None:
     p.add_argument("--path", action="append", required=True, help="Run directory, e.g. runs/main/run-1 (repeatable)")
     p.add_argument("--out", required=True, help="Output directory, e.g. results/main")
 
+    p = sub.add_parser("start", help="Run → evaluate for each run, then analyze, in the background")
+    p.add_argument("--config", default="configs/experiment.yaml")
+    p.add_argument("--run-id", required=True, help="Run directory under runs/ (e.g. main, debug-02)")
+    p.add_argument("--runs", help="Run numbers, e.g. 1-3 or 1,3 (default: 1 to the config's runs)")
+    p.add_argument("--sample", help="Only the tasks listed in this pilot sample.json")
+    p.add_argument("--limit", type=int, help="Only the first N tasks (smoke test)")
+    p.add_argument("--foreground", action="store_true", help="Walk the pipeline in this process (what start launches)")
+
+    p = sub.add_parser("stop", help="Stop a started run after its step in flight")
+    p.add_argument("--run-id", required=True)
+    p.add_argument("--now", action="store_true", help="Kill it at once, with its llama server and containers")
+
+    p = sub.add_parser("resume", help="Relaunch a stopped, failed or died run with its saved command")
+    p.add_argument("--run-id", required=True)
+
+    p = sub.add_parser("status", help="A run's process state and progress; without --run-id, every started run")
+    p.add_argument("--run-id")
+
     for name, help_text in RUN_STAGES.items():
         p = sub.add_parser(name, help=help_text)
         p.add_argument("--config", default="configs/experiment.yaml")
@@ -122,6 +140,19 @@ def main() -> None:
 
         write_analysis(args.config, [Path(p) for p in args.path], Path(args.out))
         print(f"wrote {args.out}/summary.md")
+        return
+    if args.stage in ("start", "stop", "resume", "status"):
+        from transpile_study.control import commands
+
+        if args.stage == "start":
+            runs = commands.parse_runs(args.runs) if args.runs else None
+            commands.start(args.config, args.run_id, runs, args.sample, args.limit, args.foreground)
+        elif args.stage == "stop":
+            commands.stop(args.run_id, args.now)
+        elif args.stage == "resume":
+            commands.resume(args.run_id)
+        else:
+            commands.status(args.run_id)
         return
     raise SystemExit(f"stage '{args.stage}' is not implemented yet")
 

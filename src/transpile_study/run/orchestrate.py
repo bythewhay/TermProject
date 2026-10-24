@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import subprocess
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, ExitStack, contextmanager
 from dataclasses import dataclass
@@ -22,18 +21,18 @@ from transpile_study.run.components import py2many
 from transpile_study.run.components.messages import extraction_name, few_shot_messages
 from transpile_study.shared.control import StopFlag, gpu_lock
 from transpile_study.shared.extract import extract_answer
+from transpile_study.shared.git import git_commit, require_clean_tree
 from transpile_study.shared.inference.client import ChatResult, LlamaClient
 from transpile_study.shared.inference.server import LlamaServer, gpu_snapshot, llama_version
 from transpile_study.shared.prompts import LANGUAGE, build_messages, call_seed, load_template, user_prompt
 from transpile_study.shared.records import JsonlLog, RunState, load_state, now_iso, run_path
 from transpile_study.shared.righttyper import Annotation, annotation_record, prepare_input
 from transpile_study.shared.sandbox.runner import Sandbox
-from transpile_study.shared.tasks import Task, load_few_shot, load_selected_tasks
+from transpile_study.shared.tasks import Task, load_few_shot, select_tasks
 from transpile_study.shared.units import (
     STEP_TABLES, Unit, next_step, plan_units, step_key, step_table, unit_done, unit_order,
 )
 
-SCRATCH_PREFIXES = ("pilot-", "debug-")   # run ids that may start from uncommitted code
 TRANSLATION_INPUT = {"B": "annotate:S1", "BO": "annotate:reference"}   # the step whose code B / B-oracle translate
 
 Chat = Callable[..., ChatResult]   # chat(messages, *, thinking, sampling, max_tokens, seed)
@@ -82,18 +81,6 @@ class RunExecutor:
     @property
     def llama_bin(self) -> str:
         return str(Path(self.cfg["llama_bin"]).expanduser())
-
-    def select(self, sample: str | None, limit: int | None) -> list[Task]:
-        """The curated tasks, optionally only those in a pilot's sample.json, then the first `limit`."""
-        tasks_file = self.cfg["dataset"]["tasks_file"]
-        tasks = load_selected_tasks(tasks_file)
-        if sample:
-            wanted = set(json.loads(Path(sample).read_text(encoding="utf-8"))["task_ids"])
-            missing = sorted(wanted - {t.task_id for t in tasks})
-            if missing:
-                print(f"warning: {len(missing)} tasks of {sample} are not in {tasks_file}: {', '.join(missing)}")
-            tasks = [t for t in tasks if t.task_id in wanted]
-        return tasks[:limit] if limit else tasks
 
     # ---- execution ---------------------------------------------------------------------------
 
@@ -254,35 +241,12 @@ def file_sha256(path: str) -> str:
     return h.hexdigest()
 
 
-def tree_dirty() -> bool:
-    """Uncommitted changes outside runs/ and results/, whose outputs are committed as runs finish."""
-    r = subprocess.run(["git", "status", "--porcelain", "--", ".", ":!runs", ":!results"],
-                       capture_output=True, text=True, check=False)
-    if r.returncode != 0:
-        raise SystemExit(f"git status failed: {r.stderr.strip()}")
-    return bool(r.stdout.strip())
-
-
-def git_commit() -> str:
-    commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False).stdout.strip()
-    return commit + ("-dirty" if tree_dirty() else "")
-
-
-def require_clean_tree(run_id: str, allow_dirty: bool) -> None:
-    """A main run starts only from committed code, so its records match a commit."""
-    if allow_dirty or run_id.startswith(SCRATCH_PREFIXES):
-        return
-    if tree_dirty():
-        raise SystemExit(f"refusing to start run '{run_id}': uncommitted changes outside runs/ and results/ "
-                         "(commit them, or pass --allow-dirty)")
-
-
 def run_main(config_path: str, run_id: str, run: int | None, sample: str | None, limit: int | None,
              allow_dirty: bool, stop: StopFlag | None = None) -> str:
     """Execute one run: "finished" or "stopped". The caller holds run_lock (`study run`, `study start`)."""
     require_clean_tree(run_id, allow_dirty)
     executor = RunExecutor(config_path, run_id, run, stop)
-    tasks = executor.select(sample, limit)
+    tasks = select_tasks(executor.cfg["dataset"]["tasks_file"], sample, limit)
     executor.write_manifest()
     print(f"run dir: {executor.run_dir}  tasks: {len(tasks)}", flush=True)
     return executor.execute(tasks)

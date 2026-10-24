@@ -23,7 +23,8 @@ Code layout (`src/transpile_study/`):
 cli.py
 shared/                           # used by two or more stages
   config.py                       # load_config
-  tasks.py                        # Task, loaders, FewShotExample
+  tasks.py                        # Task, loaders, task selection, FewShotExample
+  git.py                          # commit, clean-tree check
   extract.py  prompts.py  normalize.py
   inference/{client,server}.py
   sandbox/{runner,driver}.py      # Docker runner + in-container driver
@@ -90,7 +91,7 @@ What runs where (commands marked *planned* are not written yet):
 | `study check-harness` | once | Stub-compiles every task's harness; validates HumanEval tasks with HumanEval-X |
 | `study run --run-id X --run N` | per run (~15 h) | Executes the run's generation units in shuffled order, one step at a time (below) |
 | `study evaluate --path P` | per run (~2 h), *planned* | Compiles and tests all five conditions, runs the Python tests on S1 output |
-| `study start / stop / resume / status --run-id X` | wraps the above, *planned* | run → evaluate for each run, then analyze, in the background |
+| `study start / stop / resume / status --run-id X` | wraps the above | run → evaluate for each run, then analyze, in the background (below) |
 | `study analyze`, `study classify-failures`, `study detect` | after the runs, *planned* | Tables and bootstrap CIs; failure causes on harness-defect tasks; Python-draft detector |
 
 Each generation unit runs its steps in order, and finishes before the next unit starts:
@@ -113,3 +114,23 @@ uv run study run --run-id pilot-01 --sample runs/pilot-01/sample.json   # comple
 - **Output:** `runs/<run-id>/run-<n>/{calls,annotations,transpiles}.jsonl` and `server.log`; `runs/<run-id>/manifest.json` holds the model's sha256 (hashed once) and one entry per run (git commit, config, llama.cpp version, sandbox image and tool versions, GPU snapshots). Without `--run`, the run writes pilot-01's flat layout, `runs/<run-id>/`.
 - **Stopping:** Ctrl-C (or SIGTERM) finishes the step in flight, records it, and exits (the llama server and `docker` clients run in their own sessions, so the terminal's SIGINT reaches only `study`); a second Ctrl-C stops at once, and that step is redone on resume. Each step appends one record as it finishes, so a rerun continues every unit at its first missing step.
 - **Clean tree:** a run refuses to start from uncommitted changes outside `runs/` and `results/`, unless its id starts with `pilot-` or `debug-`, or `--allow-dirty` is passed.
+
+### Starting, stopping and resuming
+
+`study start` runs the whole pipeline in the background: for each run n, `study run` then `study evaluate`, then `study analyze` into `results/<run-id>/`. It survives closing the terminal.
+
+```bash
+uv run study start  --run-id main                     # runs 1 to the config's `runs` (3); --runs 1-3 or 1,3 to choose
+uv run study start  --run-id debug-02 --runs 1 --sample runs/pilot-01/sample.json --limit 3   # smoke test
+uv run study status --run-id main                     # process state, step, units and evals done per run, ETA
+uv run study status                                   # one line per started run
+uv run study stop   --run-id main                     # graceful: exits after the step in flight
+uv run study stop   --run-id main --now               # kills it at once
+uv run study resume --run-id main                     # relaunches the same command; finished work is skipped
+```
+
+- **Files:** `runs/<run-id>/control.json` records the command, pid, status (`starting`, `running`, `stopping`, `stopped`, `finished` or `failed`, with the error), current step, config sha256 and git commit. `runs/<run-id>/console.log` collects the pipeline's output (`tail -f` it).
+- **`stop` versus `stop --now`:** `stop` sends SIGTERM. The step in flight finishes and is recorded, so nothing is lost, but the process may take up to about 3 minutes (one LLM call) to exit. `stop --now` kills the process group at once; the llama server dies with it, and every container labeled with the run id is killed. The step in flight is lost and redone on resume (one LLM call or one sandbox step).
+- **Resume:** every stage skips work its records already hold, so `resume` walks the steps again from the start. It refuses while the run is still running, and for a main run (an id not starting with `pilot-` or `debug-`) when `configs/experiment.yaml` or the git commit differs from the ones recorded at `start`.
+- **Status:** a `running` run whose process has gone (a crash, a reboot) shows as `died`; `resume` continues it. Each run shows units done/total (tasks × configurations × 3 + tasks), evals done/total (tasks × configurations × 5 + tasks), duplicate records (expected 0), and its last activity. The ETA uses the rate over the last 50 completed units (or evaluations).
+- **Clean tree:** `start` refuses a main run from uncommitted changes outside `runs/` and `results/`, and each `run-<n>` step checks again. Keep the tree clean while a main run is going (stash edits, since `resume` refuses a new commit).

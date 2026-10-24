@@ -138,6 +138,18 @@ def load_selected_tasks(path: str | Path = "data/tasks/tasks.jsonl") -> list[Tas
     return [Task(**row) for row in _read_jsonl(Path(path))]
 
 
+def select_tasks(tasks_file: str | Path, sample: str | None, limit: int | None) -> list[Task]:
+    """The curated tasks, optionally only those in a pilot's sample.json, then the first `limit`."""
+    tasks = load_selected_tasks(tasks_file)
+    if sample:
+        wanted = set(json.loads(Path(sample).read_text(encoding="utf-8"))["task_ids"])
+        missing = sorted(wanted - {t.task_id for t in tasks})
+        if missing:
+            print(f"warning: {len(missing)} tasks of {sample} are not in {tasks_file}: {', '.join(missing)}")
+        tasks = [t for t in tasks if t.task_id in wanted]
+    return tasks[:limit] if limit else tasks
+
+
 @dataclass(frozen=True)
 class FewShotExample:
     task_id: str
