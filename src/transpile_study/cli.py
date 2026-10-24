@@ -54,6 +54,21 @@ def main() -> None:
     p.add_argument("--path", action="append", required=True, help="Run directory, e.g. runs/main/run-1 (repeatable)")
     p.add_argument("--out", required=True, help="Output directory, e.g. results/main")
 
+    p = sub.add_parser("detect", help="Python-draft detections for a run's thinking C0, B and BO calls (CPU-only tokenizer)")
+    p.add_argument("--config", default="configs/experiment.yaml")
+    p.add_argument("--path", required=True, help="Run directory, e.g. runs/main/run-1")
+
+    p = sub.add_parser("detector-sample", help="Sample traces for hand labeling; writes traces/ and an empty labels.csv")
+    p.add_argument("--path", action="append", required=True, help="Run directory (repeatable)")
+    p.add_argument("--n", type=int, required=True)
+    p.add_argument("--positive-share", type=float, default=0.5, help="Share of detector-positive traces (default 0.5)")
+    p.add_argument("--out", required=True, help="Output directory, e.g. taxonomy/detector/dev")
+    p.add_argument("--seed", type=int, default=0)
+
+    p = sub.add_parser("detector-eval", help="Precision and recall of detections.jsonl against a filled labels.csv")
+    p.add_argument("--labels", required=True)
+    p.add_argument("--path", action="append", required=True, help="Run directory (repeatable)")
+
     p = sub.add_parser("start", help="Run → evaluate for each run, then analyze, in the background")
     p.add_argument("--config", default="configs/experiment.yaml")
     p.add_argument("--run-id", required=True, help="Run directory under runs/ (e.g. main, debug-02)")
@@ -153,6 +168,33 @@ def main() -> None:
 
         classify_failures(args.config, [Path(p) for p in args.path], Path(args.out))
         print(f"wrote {args.out}/untestable.md")
+        return
+    if args.stage == "detect":
+        from pathlib import Path
+
+        from transpile_study.detect.stage import detect_run
+        from transpile_study.shared.control import StopFlag
+
+        stop = StopFlag()
+        stop.install()
+        detect_run(args.config, Path(args.path), stop)
+        print(f"wrote {args.path}/detections.jsonl" + ("; rerun to resume" if stop.is_set() else ""))
+        return
+    if args.stage == "detector-sample":
+        from pathlib import Path
+
+        from transpile_study.detect.labels import sample_for_labeling
+
+        sample_for_labeling([Path(p) for p in args.path], args.n, args.positive_share, args.seed, Path(args.out))
+        print(f"wrote {args.out}/labels.csv and {args.out}/traces/")
+        return
+    if args.stage == "detector-eval":
+        from pathlib import Path
+
+        from transpile_study.detect.labels import evaluate_labels
+
+        res = evaluate_labels(Path(args.labels), [Path(p) for p in args.path])
+        print(f"n={res['n']} precision={res['precision']:.3f} recall={res['recall']:.3f}")
         return
     if args.stage in ("start", "stop", "resume", "status"):
         from transpile_study.control import commands

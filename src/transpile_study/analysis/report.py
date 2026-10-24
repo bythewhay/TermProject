@@ -13,6 +13,7 @@ from transpile_study.shared.tasks import load_selected_tasks
 from .components import record_tables as rt
 from .components import tables as t
 from .components.attempts import Attempt, build_attempts, s1_python_passed
+from .components.python_drafts import draft_tables, has_detections
 
 
 def summary_tables(attempts: Sequence[Attempt], cfg: dict) -> dict[str, list[list]]:
@@ -129,4 +130,16 @@ def write_analysis(config_path: str, paths: Sequence[Path], out_dir: Path) -> No
     for name, heading, note in SECTIONS:
         write_csv(out_dir / f"{name}.csv", tables[name])
         lines += [f"## {heading}", "", note, "", markdown_table(tables[name])]
+    if has_detections(paths):
+        rate, within = draft_tables(paths, attempts)
+        write_csv(out_dir / "python_drafts.csv", rate)
+        write_csv(out_dir / "python_drafts_within_task.csv", within)
+        lines += ["## Python drafts", "",
+                  "Thinking-mode C0 traces (RQ1) and B and B_oracle (BO) traces (RQ2) per configuration: the share with a Python "
+                  "draft, and draft tokens as a share of reasoning tokens (§6.3). Pooled over runs.", "",
+                  markdown_table(rate),
+                  "### Drafted vs not drafted, within task", "",
+                  "Tasks with both drafted and non-drafted runs of the same kind and configuration: mean reasoning tokens "
+                  "and pass rate, each averaged per task first and then over tasks.", "",
+                  markdown_table(within)]
     (out_dir / "summary.md").write_text("\n".join(lines), encoding="utf-8")
