@@ -227,15 +227,20 @@ class RunExecutor:
             if "model_sha256" not in manifest:
                 print(f"hashing {self.model_path} ...", flush=True)
                 manifest["model_sha256"] = file_sha256(self.model_path)
-            record_session(entry, provenance, now_iso())
+            record_session(entry, provenance, manifest["model_sha256"], now_iso())
 
 
-def record_session(entry: dict, provenance: dict, started_at: str) -> None:
-    """Add one session to a run's manifest entry. The entry keeps its first session's provenance;
-    every session appends its start time and git commit, so a resume from another commit shows."""
+def record_session(entry: dict, provenance: dict, model_sha256: str, started_at: str) -> None:
+    """Add one session to a run's manifest entry. The entry keeps its first session's provenance; every
+    session appends its start time, git commit, sandbox image id, llama version and model hash, which
+    frozen_drift compares with the run id's first session (the model is hashed once per run id)."""
     for field, value in {"started_at": started_at, **provenance}.items():
         entry.setdefault(field, value)
-    entry.setdefault("sessions", []).append({"started_at": started_at, "git_commit": provenance["git_commit"]})
+    entry.setdefault("sessions", []).append({
+        "started_at": started_at, "git_commit": provenance["git_commit"],
+        "image_id": provenance["sandbox"]["image_id"], "llama_version": provenance["llama_version"],
+        "model_sha256": model_sha256,
+    })
 
 
 def file_sha256(path: str) -> str:

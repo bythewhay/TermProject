@@ -242,10 +242,12 @@ def test_a_resumed_run_keeps_its_first_provenance_and_lists_each_session(fake_ex
     monkeypatch.setattr(orchestrate, "llama_version", lambda llama_bin: next(versions))
     monkeypatch.setattr(orchestrate, "gpu_snapshot", dict)
     monkeypatch.setattr(orchestrate, "file_sha256", lambda path: hashes.append(path) or "f00")
+    images = iter(["img1", "img2"])
     for configs in (["baseline"], ["baseline", "thinking"]):   # the resume also runs under a changed config
         executor = fake_executor.make_executor(configs)
         executor.model_cfg = {"path": "model.gguf"}
-        executor.sandbox.describe = lambda: {"image_id": "img"}
+        image = next(images)
+        executor.sandbox.describe = lambda image=image: {"image_id": image}
         executor.write_manifest()
     manifest = json.loads((fake_executor.root / "runs" / "main" / "manifest.json").read_text())
     entry = manifest["runs"]["1"]
@@ -254,6 +256,9 @@ def test_a_resumed_run_keeps_its_first_provenance_and_lists_each_session(fake_ex
     assert [s["git_commit"] for s in entry["sessions"]] == ["aaa", "bbb-dirty"]
     assert entry["started_at"] == entry["sessions"][0]["started_at"]
     assert manifest["model_sha256"] == "f00" and len(hashes) == 1   # hashed once per run id
+    # every session records what can change results besides the commit: the image, the llama binary, the model
+    assert [(s["image_id"], s["llama_version"], s["model_sha256"]) for s in entry["sessions"]] == [
+        ("img1", "v1", "f00"), ("img2", "v2", "f00")]
 
 
 def test_cpu_steps_take_the_previous_steps_code(fake_executor):

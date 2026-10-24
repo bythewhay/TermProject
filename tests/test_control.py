@@ -206,6 +206,86 @@ def test_write_up_commits_do_not_stop_a_main_run(commit):
     assert called == ["run-1", "evaluate-1", "analyze"]
 
 
+def write_manifest_sessions(run_id: str, *sessions: tuple[str, str], model: str = "m0") -> None:
+    """runs/<id>/manifest.json with these (image_id, llama_version) sessions, in run 1 then run 2."""
+    runs = {}
+    for i, (image, llama) in enumerate(sessions):
+        runs.setdefault(str(1 + i // 2), {}).setdefault("sessions", []).append(
+            {"started_at": f"2026-10-23T0{i}:00:00+00:00", "git_commit": "c", "image_id": image,
+             "llama_version": llama, "model_sha256": model})
+    path = Path("runs") / run_id / "manifest.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"model_sha256": model, "runs": runs}))
+
+
+@pytest.fixture
+def current(monkeypatch):
+    """The image id and llama version frozen_drift reads now (a dict the test may change)."""
+    now = {"image_id": "sha256:aaa", "llama_version": "b100"}
+    monkeypatch.setattr(pipeline, "current_provenance", lambda config_path: dict(now))
+    return now
+
+
+def test_frozen_drift_accepts_the_first_sessions_image_and_llama(commit, current):
+    main_run_recorded(commit)
+    write_manifest_sessions("main", ("sha256:aaa", "b100"), ("sha256:aaa", "b100"))
+    assert pipeline.frozen_drift("main", "configs/experiment.yaml") is None
+
+
+def test_frozen_drift_names_a_changed_image_or_llama_binary(commit, current):
+    main_run_recorded(commit)
+    write_manifest_sessions("main", ("sha256:aaa", "b100"))
+    current["image_id"] = "sha256:bbb"
+    assert pipeline.frozen_drift("main", "configs/experiment.yaml") == (
+        "sandbox image changed since the run's first session (sha256:aaa, now sha256:bbb)")
+    current.update(image_id="sha256:aaa", llama_version="b200")
+    assert pipeline.frozen_drift("main", "configs/experiment.yaml") == (
+        "llama version changed since the run's first session (b100, now b200)")
+
+
+def test_frozen_drift_names_a_drift_recorded_by_a_later_session(commit, current):
+    main_run_recorded(commit)   # e.g. `study run --run 2` was started by hand on another image
+    write_manifest_sessions("main", ("sha256:aaa", "b100"), ("sha256:aaa", "b100"), ("sha256:ccc", "b100"))
+    assert "sandbox image changed since the run's first session (sha256:aaa, run 2 recorded sha256:ccc)" in \
+        pipeline.frozen_drift("main", "configs/experiment.yaml")
+
+
+def test_frozen_drift_fails_clearly_when_the_image_cannot_be_described(commit, monkeypatch):
+    from transpile_study.shared.sandbox.runner import SandboxError
+    main_run_recorded(commit)
+    write_manifest_sessions("main", ("sha256:aaa", "b100"))
+    def down(config_path):
+        raise SandboxError("docker image inspect exited 1: permission denied")
+    monkeypatch.setattr(pipeline, "current_provenance", down)
+    assert pipeline.frozen_drift("main", "configs/experiment.yaml") == (
+        "cannot check the sandbox image and llama binary against the run's first session: "
+        "docker image inspect exited 1: permission denied")
+
+
+def test_scratch_ids_skip_the_provenance_check(monkeypatch):
+    write_manifest_sessions("debug-x", ("sha256:aaa", "b100"))
+    monkeypatch.setattr(pipeline, "current_provenance", lambda c: pytest.fail("checked a scratch id"))
+    assert pipeline.frozen_drift("debug-x", CONFIG) is None
+
+
+def test_resume_refuses_a_changed_image(commit, current, fake_launch):
+    main_run_started_at(commit({"src/a.py": "v1\n"}))
+    write_manifest_sessions("main", ("sha256:aaa", "b100"))
+    current["image_id"] = "sha256:bbb"
+    with pytest.raises(SystemExit, match=r"refusing to resume run 'main': sandbox image changed .*sha256:bbb"):
+        resume("main")
+    assert fake_launch == []
+
+
+def test_a_rebuilt_image_stops_the_main_run_before_its_next_step(commit, current):
+    main_run_recorded(commit)
+    write_manifest_sessions("main", ("sha256:aaa", "b100"))
+    called, stages = steps_that(lambda: current.update(image_id="sha256:bbb"))
+    with pytest.raises(SystemExit, match=r"refusing to run evaluate-1 of run 'main': sandbox image changed"):
+        run_pipeline("configs/experiment.yaml", "main", [1], None, None, StopFlag(), stages=stages)
+    assert called == ["run-1"]
+
+
 # ---- state ----------------------------------------------------------------------------------
 
 def test_update_state_merges_fields_and_replaces_the_file_atomically(tmp_runs):

@@ -118,28 +118,21 @@ class Sandbox:
         finally:
             shutil.rmtree(workdir, ignore_errors=True)
 
+    def image_id(self) -> str:
+        """The configured image's id (`<engine> image inspect`); SandboxError when it cannot be read."""
+        return _run_checked(self.cfg["engine"], "image", "inspect", "-f", "{{.Id}}", self.cfg["image"])
+
     def describe(self) -> dict:
         engine, image = self.cfg["engine"], self.cfg["image"]
-
-        def run_checked(*cmd: str, timeout: float = 120) -> str:
-            try:
-                r = subprocess.run(list(cmd), capture_output=True, text=True, errors="replace", timeout=timeout,
-                                   **own_session())
-            except (OSError, subprocess.TimeoutExpired) as e:
-                raise SandboxError(f"{' '.join(cmd)}: {e}") from e
-            text = r.stdout.strip()
-            if r.returncode != 0 or not text:
-                raise SandboxError(f"{' '.join(cmd)} exited {r.returncode}: {(r.stderr.strip() or text)[-300:]}")
-            return text
 
         def in_image(*cmd: str) -> str:
             label = ["--label", f"transpile-study.run={self.label}"] if self.label else []
             name = f"ts-{uuid.uuid4().hex[:12]}"
-            return run_checked(engine, "run", "--rm", "--name", name, "--network", "none", *label,
-                               image, *cmd).splitlines()[0]
+            return _run_checked(engine, "run", "--rm", "--name", name, "--network", "none", *label,
+                                image, *cmd).splitlines()[0]
 
         return {
-            "image_id": run_checked(engine, "image", "inspect", "-f", "{{.Id}}", image),
+            "image_id": self.image_id(),
             "versions": {
                 "g++": in_image("g++", "--version"),
                 "python3": in_image("python3", "--version"),
@@ -147,6 +140,19 @@ class Sandbox:
                 "righttyper": in_image("python3", "-m", "righttyper", "--version"),
             },
         }
+
+
+def _run_checked(*cmd: str, timeout: float = 120) -> str:
+    """The stripped stdout of `cmd`; SandboxError if it cannot run, fails, or prints nothing."""
+    try:
+        r = subprocess.run(list(cmd), capture_output=True, text=True, errors="replace", timeout=timeout,
+                           **own_session())
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise SandboxError(f"{' '.join(cmd)}: {e}") from e
+    text = r.stdout.strip()
+    if r.returncode != 0 or not text:
+        raise SandboxError(f"{' '.join(cmd)} exited {r.returncode}: {(r.stderr.strip() or text)[-300:]}")
+    return text
 
 
 def _collect(workdir: Path, collect: Sequence[str]) -> dict[str, str]:
