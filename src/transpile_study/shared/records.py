@@ -171,4 +171,8 @@ def eval_keys(state: RunState, tasks: Collection[str]) -> tuple[list[tuple], lis
     for (task, inp, _, run) in sorted(state.transpiles, key=repr):
         if inp == "reference" and task in tasks:
             wanted.append((task, "A_oracle", None, run))
+    started = {(task, run) for task, _, _, run in [*state.calls, *state.annotations] if task in tasks}
+    for task, run in sorted(started, key=repr):
+        if (task, "reference", None, run) not in state.transpiles:
+            incomplete((task, "A_oracle", None, run), "reference transpile")
     return [k for k in wanted if k not in state.evals], warns

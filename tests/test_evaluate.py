@@ -46,7 +46,7 @@ def test_eval_keys_cover_every_condition_once():
 
 
 def test_eval_keys_wait_for_incomplete_generation():
-    keys, warns = eval_keys(state([call("S1")], [TR_OK]), {"t1": make_task()})
+    keys, warns = eval_keys(state([call("S1")], [TR_OK, REF_OK]), {"t1": make_task()})
     assert ("t1", "B", "base", 1) not in keys and ("t1", "A", "base", 1) in keys
     assert len(warns) == 1
 
@@ -139,21 +139,27 @@ K = lambda cond, config="base": ("t1", cond, config, 1)   # noqa: E731
 
 @pytest.mark.parametrize("s1", [call("S1", truncated=True), call("S1", code=None, extraction="no_code_block")])
 def test_eval_keys_emit_early_failure_keys_for_a_failed_stage1(s1):
-    keys, warns = eval_keys(state([s1]), {"t1": make_task()})
-    assert sorted(keys, key=repr) == sorted([K("S1_python"), K("A"), K("B")], key=repr)
+    keys, warns = eval_keys(state([s1], [REF_OK]), {"t1": make_task()})
+    assert sorted(keys, key=repr) == sorted([K("S1_python"), K("A"), K("B"), ("t1", "A_oracle", None, 1)], key=repr)
     assert warns == []
 
 
 def test_a_waits_for_its_transpile_with_one_warning():
-    keys, warns = eval_keys(state([call("S1"), call("B")]), {"t1": make_task()})
+    keys, warns = eval_keys(state([call("S1"), call("B")], [REF_OK]), {"t1": make_task()})
     assert K("A") not in keys and K("B") in keys
     assert len(warns) == 1 and "transpile" in warns[0]
 
 
 def test_b_waits_for_its_call_with_one_warning():
-    keys, warns = eval_keys(state([call("S1")], [TR_OK]), {"t1": make_task()})
+    keys, warns = eval_keys(state([call("S1")], [TR_OK, REF_OK]), {"t1": make_task()})
     assert K("B") not in keys and K("A") in keys
     assert len(warns) == 1 and "B call" in warns[0]
+
+
+def test_a_oracle_waits_for_a_missing_reference_transpile_with_one_warning():
+    keys, warns = eval_keys(state([call("C0"), call("BO")]), {"t1": make_task()})   # the A-oracle unit is not done
+    assert sorted(keys, key=repr) == sorted([K("C0"), K("B_oracle")], key=repr)
+    assert warns == ["('t1', 'A_oracle', None, 1): generation incomplete (no reference transpile); not evaluated yet"]
 
 
 def test_a_oracle_is_built_from_the_reference_transpile():
