@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from transpile_study.control.components.process import is_alive
+from transpile_study.control.components.process import is_start_process
 from transpile_study.control.components.state import LIVE
 from transpile_study.shared.records import (
     ANNOTATION_KEY, CALL_KEY, EVAL_KEY, TRANSPILE_KEY, JsonlLog, RunState, by_key, run_path,
@@ -78,18 +78,19 @@ def _per_hour(times: Sequence[datetime | None]) -> float | None:
 
 # ---- rendering ------------------------------------------------------------------------------
 
-def process_state(state: dict | None) -> str:
-    """The recorded status, except that a live status whose process is gone shows as "died"."""
+def process_state(run_id: str, state: dict | None) -> str:
+    """The recorded status, except that a live status whose process is gone shows as "died": also when its
+    pid is alive but is no longer `study start` for this run (the kernel reused it)."""
     if state is None:
         return "not started"
     pid = state.get("pid")
-    if state["status"] in LIVE and not (pid and is_alive(pid)):
+    if state["status"] in LIVE and not (pid and is_start_process(pid, run_id)):
         return "died"
     return state["status"]
 
 
-def render_status(state: dict | None, runs: list[RunProgress], now: datetime) -> str:
-    shown = process_state(state)
+def render_status(run_id: str, state: dict | None, runs: list[RunProgress], now: datetime) -> str:
+    shown = process_state(run_id, state)
     if state is None:
         lines = ["status: not started with `study start`"]
     else:
@@ -115,7 +116,7 @@ def render_status(state: dict | None, runs: list[RunProgress], now: datetime) ->
 
 def status_line(run_id: str, state: dict) -> str:
     """One line of `study status` without --run-id."""
-    return f"{run_id}: {process_state(state)}, step {state.get('step') or '-'}, updated {_when(state['updated_at'])}"
+    return f"{run_id}: {process_state(run_id, state)}, step {state.get('step') or '-'}, updated {_when(state['updated_at'])}"
 
 
 def _eta(step: str | None, runs: list[RunProgress]) -> str | None:

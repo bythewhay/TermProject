@@ -40,7 +40,7 @@ def start(config_path: str, run_id: str, runs: Sequence[int] | None, sample: str
         _run_foreground(config_path, run_id, runs, sample, limit, argv)
         return
     state = read_state(run_id)
-    if _running(state):
+    if _running(run_id, state):
         raise SystemExit(f"run '{run_id}' is already running (pid {state['pid']}); "
                          f"see `study status --run-id {run_id}`")
     _refuse_restart(run_id)
@@ -56,7 +56,7 @@ def stop(run_id: str, now: bool) -> None:
     state = read_state(run_id)
     if state is None:
         raise SystemExit(f"run '{run_id}' was never started with `study start` (no {control_path(run_id)})")
-    pid, shown = state.get("pid"), process_state(state)
+    pid, shown = state.get("pid"), process_state(run_id, state)
     if now and shown == "died":
         killed = kill_containers(_engine(state), run_id)
         _set_if_live(run_id, pid, LIVE, status="stopped")
@@ -70,7 +70,7 @@ def stop(run_id: str, now: bool) -> None:
     if not now:
         # compare-and-set before the signal: never overwrite an outcome the process recorded meanwhile
         if not _set_if_live(run_id, pid, ("starting", "running"), status="stopping"):
-            raise SystemExit(f"run '{run_id}' is {process_state(read_state(run_id))} now; not signalling it")
+            raise SystemExit(f"run '{run_id}' is {process_state(run_id, read_state(run_id))} now; not signalling it")
         if not signal_stop(pid, now=False):
             print(f"pid {pid} had already exited")
             return
@@ -85,7 +85,7 @@ def stop(run_id: str, now: bool) -> None:
         _set_if_live(run_id, pid, LIVE, status="stopped")
     killed = kill_containers(_engine(state), run_id)
     if not signalled:
-        print(f"pid {pid} had already exited (status: {process_state(read_state(run_id))}); "
+        print(f"pid {pid} had already exited (status: {process_state(run_id, read_state(run_id))}); "
               f"killed {killed} container(s)")
         return
     print(f"killed pid {pid} (with the llama server) and {killed} container(s); "
@@ -98,7 +98,7 @@ def resume(run_id: str) -> None:
     state = read_state(run_id)
     if not state or not state.get("argv"):
         raise SystemExit(f"nothing to resume: run '{run_id}' was never started with `study start`")
-    if _running(state):
+    if _running(run_id, state):
         raise SystemExit(f"run '{run_id}' is still running (pid {state['pid']}); `study stop --run-id {run_id}` first")
     if drift := frozen_drift(run_id, _options(state["argv"])[0]):
         raise SystemExit(f"refusing to resume run '{run_id}': {drift} (revert the change, or start a new run id)")
@@ -130,10 +130,10 @@ def status(run_id: str | None) -> None:
     try:
         task_ids = [t.task_id for t in select_tasks(cfg["dataset"]["tasks_file"], sample, limit)]
     except FileNotFoundError as e:   # e.g. a run that failed because the dataset is not built yet
-        print(render_status(state, [], now))
+        print(render_status(run_id, state, [], now))
         print(f"progress unknown: {e}")
         return
-    print(render_status(state, progress(run_id, cfg, runs, task_ids), now))
+    print(render_status(run_id, state, progress(run_id, cfg, runs, task_ids), now))
 
 
 # ---- helpers --------------------------------------------------------------------------------
@@ -209,9 +209,9 @@ def _require_lock_free(run_id: str) -> None:
         raise SystemExit(f"run '{run_id}' is in use: {e}") from None
 
 
-def _running(state: dict | None) -> bool:
-    """A live status whose process is still alive."""
-    return process_state(state) in LIVE
+def _running(run_id: str, state: dict | None) -> bool:
+    """A live status whose process is still `study start` for this run (not just any process with its pid)."""
+    return process_state(run_id, state) in LIVE
 
 
 def _record_start(run_id: str, argv: list[str], config_path: str) -> None:

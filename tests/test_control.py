@@ -18,7 +18,9 @@ from transpile_study.control.components.pipeline import config_sha256, pipeline_
 from transpile_study.control.components.process import (
     is_alive, is_start_process, kill_containers, launch_detached, signal_stop,
 )
-from transpile_study.control.components.progress import RunProgress, progress, render_status
+from transpile_study.control.components.progress import (
+    RunProgress, process_state, progress, render_status, status_line,
+)
 from transpile_study.control.components.state import read_state, update_state, update_state_if
 from transpile_study.shared.control import StopFlag, run_lock
 
@@ -55,9 +57,38 @@ def wait_gone(pid: int, timeout: float = 10) -> None:
 
 
 def fake_start_process(run_id: str, code: str = "import time; time.sleep(30)") -> subprocess.Popen:
-    """A child whose command line reads like `study start --run-id <run_id>`, leading its own process group."""
-    return subprocess.Popen([sys.executable, "-c", code, "transpile_study.cli", "start", "--run-id", run_id],
+    """A child whose command line reads like `study start --run-id <run_id>`, leading its own process group.
+    Returned once its exec is visible: until then /proc shows the parent's command line."""
+    proc = subprocess.Popen([sys.executable, "-c", code, "transpile_study.cli", "start", "--run-id", run_id],
                             stdout=subprocess.PIPE, start_new_session=True)
+    deadline = time.monotonic() + 10
+    while not is_start_process(proc.pid, run_id):
+        assert time.monotonic() < deadline and proc.poll() is None, "fake start process did not come up"
+        time.sleep(0.01)
+    return proc
+
+
+@pytest.fixture
+def start_process():
+    """fake_start_process(run_id), killed after the test."""
+    procs = []
+    def make(run_id: str = "debug-x") -> subprocess.Popen:
+        procs.append(fake_start_process(run_id))
+        return procs[-1]
+    yield make
+    for proc in procs:
+        proc.kill()
+        proc.wait()
+        proc.stdout.close()
+
+
+@pytest.fixture
+def unrelated_process():
+    """A live process that is not `study start`, as when the kernel reuses a dead run's pid."""
+    proc = subprocess.Popen(["sleep", "30"])
+    yield proc
+    proc.kill()
+    proc.wait()
 
 
 def recorded_start(run_id: str, pid: int | None, status: str = "running", **fields) -> dict:
@@ -356,11 +387,22 @@ def test_kill_containers_reports_an_unreachable_engine(tmp_path):
 
 # ---- start ----------------------------------------------------------------------------------
 
-def test_start_refuses_while_running(tmp_runs, monkeypatch):
-    recorded_start("debug-x", os.getpid())
+def test_start_refuses_while_running(tmp_runs, monkeypatch, start_process):
+    recorded_start("debug-x", start_process("debug-x").pid)
     monkeypatch.setattr(commands, "launch_detached", lambda *a: pytest.fail("launched a second process"))
     with pytest.raises(SystemExit, match="already running"):
         start(CONFIG, "debug-x", [1], None, None, foreground=False)
+
+
+def test_a_reused_pid_does_not_block_start_or_resume(tmp_runs, monkeypatch, fake_launch, unrelated_process):
+    recorded_start("debug-x", unrelated_process.pid)   # the run died; the kernel gave its pid to `sleep`
+    resume("debug-x")
+    assert len(fake_launch) == 1 and read_state("debug-x")["pid"] == 4242
+    recorded_start("debug-y", unrelated_process.pid)
+    monkeypatch.setattr(commands, "require_clean_tree", lambda *a, **k: None)
+    monkeypatch.setattr(commands, "head_commit", lambda: "abc123")
+    start(CONFIG, "debug-y", [1], None, None, foreground=False)
+    assert len(fake_launch) == 2
 
 
 def test_start_refuses_a_dirty_tree_for_main_runs(commit, monkeypatch):
@@ -553,19 +595,26 @@ def test_a_real_detached_foreground_is_recognized_and_killed_with_its_group(tmp_
             os.kill(pid, signal.SIGKILL)
 
 
-def test_stop_never_signals_a_pid_that_is_not_the_runs_start_process():
-    other = subprocess.Popen(["sleep", "30"])
-    try:
-        recorded_start("debug-x", other.pid)
-        with pytest.raises(SystemExit, match="not `study start`"):
-            stop("debug-x", now=True)
-        assert other.poll() is None
-        recorded_start("debug-y", None)
-        with pytest.raises(SystemExit, match="not running"):
-            stop("debug-y", now=False)
-    finally:
-        other.kill()
-        other.wait()
+def test_stop_never_signals_a_pid_that_is_not_the_runs_start_process(monkeypatch, unrelated_process):
+    killed = []
+    monkeypatch.setattr(commands, "kill_containers", lambda engine, run_id: killed.append(run_id) or 0)
+    recorded_start("debug-x", unrelated_process.pid)   # the run died and its pid was reused: it shows as died
+    with pytest.raises(SystemExit, match=r"not running \(status: died\)"):
+        stop("debug-x", now=False)
+    stop("debug-x", now=True)                           # kills the died run's leftover containers only
+    assert unrelated_process.poll() is None and killed == ["debug-x"]
+    assert read_state("debug-x")["status"] == "stopped"
+    recorded_start("debug-y", None)
+    with pytest.raises(SystemExit, match="not running"):
+        stop("debug-y", now=False)
+
+
+def test_stop_rechecks_the_pid_before_signalling(monkeypatch, unrelated_process):
+    monkeypatch.setattr(commands, "process_state", lambda run_id, state: "running")   # it exited just now
+    recorded_start("debug-x", unrelated_process.pid)
+    with pytest.raises(SystemExit, match="not `study start`"):
+        stop("debug-x", now=True)
+    assert unrelated_process.poll() is None
 
 
 def test_stop_does_not_overwrite_a_run_that_finished_meanwhile(monkeypatch):
@@ -690,10 +739,10 @@ def test_resume_refuses_a_commit_that_touches_src_naming_the_path(commit, fake_l
     assert fake_launch == []
 
 
-def test_resume_refuses_when_nothing_was_started_or_it_still_runs(fake_launch):
+def test_resume_refuses_when_nothing_was_started_or_it_still_runs(fake_launch, start_process):
     with pytest.raises(SystemExit, match="never started"):
         resume("debug-x")
-    recorded_start("debug-x", os.getpid())
+    recorded_start("debug-x", start_process("debug-x").pid)
     with pytest.raises(SystemExit, match="still running"):
         resume("debug-x")
     assert fake_launch == []
@@ -752,14 +801,15 @@ def test_units_per_hour_uses_the_last_50_units(tmp_runs):
     assert p.units_done == 60 and p.units_per_hour == pytest.approx(49 * 60 / 98)
 
 
-def test_render_status(tmp_runs):
-    state = {"argv": [], "pid": os.getpid(), "status": "running", "step": "run-2",
+def test_render_status(tmp_runs, start_process):
+    pid = start_process("debug-x").pid
+    state = {"argv": [], "pid": pid, "status": "running", "step": "run-2",
              "started_at": "2026-10-23T08:00:00.000+00:00", "updated_at": "2026-10-23T11:58:30.000+00:00",
              "config_sha256": "0" * 64, "git_commit": "abc123", "error": None}
     runs = [RunProgress(1, 14, 14, 22, 22, 0, at(60), 6.0, 30.0),
             RunProgress(2, 5, 14, 0, 22, 1, at(178), 6.0, None)]
-    assert render_status(state, runs, now=at(180)) == (
-        f"status: running (pid {os.getpid()})\n"
+    assert render_status("debug-x", state, runs, now=at(180)) == (
+        f"status: running (pid {pid})\n"
         "step: run-2\n"
         "started 2026-10-23 08:00 UTC, updated 2026-10-23 11:58 UTC\n"
         "run-1: units 14/14, evals 22/22, duplicates: 0, last activity 2026-10-23 10:00 UTC (2 h 00 min ago)\n"
@@ -772,21 +822,31 @@ def test_render_status_shows_a_dead_running_process_as_died_and_failures_with_th
     gone = subprocess.Popen(["true"])
     gone.wait()
     runs = [RunProgress(1, 0, 14, 0, 22, 0, None, None, None)]
-    died = render_status({"pid": gone.pid, "status": "running", "step": "evaluate-1"}, runs, now=at(0))
+    died = render_status("debug-x", {"pid": gone.pid, "status": "running", "step": "evaluate-1"}, runs, now=at(0))
     assert died.splitlines()[0] == f"status: died (pid {gone.pid} exited without recording an outcome)"
     assert died.splitlines()[-1] == "run-1: units 0/14, evals 0/22, duplicates: 0, last activity -"
-    failed = render_status({"pid": gone.pid, "status": "failed", "step": "run-1", "error": "RuntimeError: boom"},
-                           runs, now=at(0))
+    failed = render_status("debug-x", {"pid": gone.pid, "status": "failed", "step": "run-1",
+                                       "error": "RuntimeError: boom"}, runs, now=at(0))
     assert failed.splitlines()[:2] == ["status: failed: RuntimeError: boom", "step: run-1"]
-    assert render_status(None, runs, now=at(0)).splitlines()[0] == "status: not started with `study start`"
+    assert render_status("debug-x", None, runs, now=at(0)).splitlines()[0] == "status: not started with `study start`"
 
 
-def test_render_status_eta_while_evaluating():
-    state = {"pid": os.getpid(), "status": "running", "step": "evaluate-1"}
+def test_a_live_pid_that_is_not_the_runs_start_process_shows_as_died(unrelated_process, start_process):
+    runs = [RunProgress(1, 0, 14, 0, 22, 0, None, None, None)]
+    state = {"pid": unrelated_process.pid, "status": "running", "step": "run-1", "updated_at": T0.isoformat()}
+    assert render_status("debug-x", state, runs, now=at(0)).splitlines()[0].startswith("status: died")
+    assert status_line("debug-x", state).startswith("debug-x: died,")
+    other = {**state, "pid": start_process("debug-y").pid}       # `study start` of another run id
+    assert process_state("debug-x", other) == "died" and process_state("debug-y", other) == "running"
+
+
+def test_render_status_eta_while_evaluating(start_process):
+    state = {"pid": start_process("debug-x").pid, "status": "running", "step": "evaluate-1"}
     runs = [RunProgress(1, 14, 14, 12, 22, 0, at(0), 6.0, 30.0)]
-    assert render_status(state, runs, now=at(0)).splitlines()[-1] == "ETA evaluate-1: 20 min (10 evals left at 30.0 evals/h)"
+    assert render_status("debug-x", state, runs, now=at(0)).splitlines()[-1] == \
+        "ETA evaluate-1: 20 min (10 evals left at 30.0 evals/h)"
     runs = [RunProgress(1, 14, 14, 1, 22, 0, at(0), 6.0, None)]
-    assert render_status(state, runs, now=at(0)).splitlines()[-1] == "ETA evaluate-1: not known yet"
+    assert render_status("debug-x", state, runs, now=at(0)).splitlines()[-1] == "ETA evaluate-1: not known yet"
 
 
 def test_status_of_one_run_reads_its_tasks_and_records(tmp_runs, capsys):
