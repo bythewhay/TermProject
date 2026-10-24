@@ -28,7 +28,8 @@ shared/                           # used by two or more stages
   extract.py  prompts.py  normalize.py
   inference/{client,server}.py
   sandbox/{runner,driver}.py      # Docker runner + in-container driver
-  records.py  control.py  parallel.py    # JSONL logs + RunState; stop flag + locks; worker pool
+  records.py  control.py  parallel.py    # JSONL logs, RunState, eval keys; stop flag + locks; worker pool
+  spawn.py                        # child processes in their own session
   cpp.py                          # harness, assembly, compile + run, classification
   python_tests.py                 # Python test runs
   righttyper.py                   # prepare_input
@@ -49,7 +50,7 @@ evaluate/                         # study evaluate
   components/inputs.py
 analysis/                         # study analyze | classify-failures
   report.py  classify.py
-  components/{attempts,metrics,bootstrap,failure_causes}.py
+  components/{attempts,metrics,bootstrap,tables,record_tables,failure_causes,python_drafts}.py
 control/                          # study start | stop | resume | status
   commands.py  components/{state,process,pipeline,progress}.py
 detect/                           # study detect | detector-sample | detector-eval
@@ -57,13 +58,13 @@ detect/                           # study detect | detector-sample | detector-ev
 harness/adapters/convert.hpp      # C++ conversion rules
 ```
 
-Some of these modules are planned and not yet written.
-
 ## Setup (Linux)
 
 ```bash
-uv sync
+python3 -m venv .venv
+.venv/bin/pip install -e . --group dev
 docker build -t transpile-study-sandbox:latest docker/sandbox
+.venv/bin/pytest -q                  # tests marked `sandbox` skip when Docker or the image is unavailable
 ```
 
 ### Pilot (design doc §4.10)
@@ -71,9 +72,9 @@ docker build -t transpile-study-sandbox:latest docker/sandbox
 Measures Qwen3-8B throughput on llama.cpp and projects the full experiment's GPU time. It starts and stops its own llama.cpp server (settings in `configs/pilot.yaml`, model path in `configs/models/qwen3-8b.yaml`):
 
 ```bash
-uv run study fetch
-uv run study pilot --run-id pilot-01           # llama bench, then every LLM call type x configuration on 60 tasks
-uv run study pilot --run-id pilot-01 --report-only
+.venv/bin/study fetch
+.venv/bin/study pilot --run-id pilot-01           # llama bench, then every LLM call type x configuration on 60 tasks
+.venv/bin/study pilot --run-id pilot-01 --report-only
 ```
 
 Rerunning the same `--run-id` resumes an interrupted run. Output in `runs/pilot-01/`: `report.md`, `summary.json`, `calls.jsonl` (every prompt, raw response, token counts and timings), `bench.json`, `sample.json`, `manifest.json`.
@@ -82,7 +83,7 @@ Rerunning the same `--run-id` resumes an interrupted run. Output in `runs/pilot-
 
 Settings in `configs/experiment.yaml`. Every command that needs the model starts and stops its own llama.cpp server.
 
-What runs where (commands marked *planned* are not written yet):
+What runs where:
 
 | Command | When | What it does |
 | :--- | :--- | :--- |
@@ -90,9 +91,10 @@ What runs where (commands marked *planned* are not written yet):
 | `study dataset` | once, and again at freeze to verify | Applies and records corrections, selects tasks, prepares few-shot examples (`data/tasks/`) |
 | `study check-harness` | once | Stub-compiles every task's harness; validates HumanEval tasks with HumanEval-X |
 | `study run --run-id X --run N` | per run (~15 h) | Executes the run's generation units in shuffled order, one step at a time (below) |
-| `study evaluate --path P` | per run (~2 h), *planned* | Compiles and tests all five conditions, runs the Python tests on S1 output |
+| `study evaluate --path P` | per run (~2 h) | Compiles and tests all five conditions, runs the Python tests on S1 output (below) |
 | `study start / stop / resume / status --run-id X` | wraps the above | run → evaluate for each run, then analyze, in the background (below) |
-| `study analyze`, `study classify-failures`, `study detect` | after the runs, *planned* | Tables and bootstrap CIs; failure causes on harness-defect tasks; Python-draft detector |
+| `study analyze`, `study classify-failures` | after the runs | Tables and bootstrap CIs; failure causes on the harness-defect tasks (below) |
+| `study detect`, `study detector-sample`, `study detector-eval` | after the runs | Python-draft detector and its hand-labeled check (below) |
 
 Each generation unit runs its steps in order, and finishes before the next unit starts:
 
@@ -106,32 +108,67 @@ Each generation unit runs its steps in order, and finishes before the next unit 
 A truncated or unextractable S1 skips its RightTyper, py2many and B steps. The llama server starts only when a unit first needs an LLM call, so completing a run whose calls all exist uses no GPU.
 
 ```bash
-uv run study run --run-id main --run 1                     # one main run; rerun the same command to resume
-uv run study run --run-id debug-01 --run 1 --sample runs/pilot-01/sample.json --limit 4   # smoke test
-uv run study run --run-id pilot-01 --sample runs/pilot-01/sample.json   # complete pilot-01 (flat layout, run 1)
+.venv/bin/study run --run-id main --run 1                     # one main run; rerun the same command to resume
+.venv/bin/study run --run-id debug-01 --run 1 --sample runs/pilot-01/sample.json --limit 4   # smoke test
+.venv/bin/study run --run-id pilot-01 --sample runs/pilot-01/sample.json   # complete pilot-01 (flat layout, run 1)
 ```
 
-- **Output:** `runs/<run-id>/run-<n>/{calls,annotations,transpiles}.jsonl` and `server.log`; `runs/<run-id>/manifest.json` holds the model's sha256 (hashed once) and one entry per run (git commit, config, llama.cpp version, sandbox image and tool versions, GPU snapshots). Without `--run`, the run writes pilot-01's flat layout, `runs/<run-id>/`.
+- **Output:** `runs/<run-id>/run-<n>/{calls,annotations,transpiles}.jsonl` and `server.log`; `runs/<run-id>/manifest.json` holds the model's sha256 (hashed once) and one entry per run (git commit, config, llama.cpp version, sandbox image and tool versions, GPU snapshots), with one line per session (start or resume: its git commit, sandbox image id, llama.cpp version and model sha256). Without `--run`, the run writes pilot-01's flat layout, `runs/<run-id>/`.
 - **Stopping:** Ctrl-C (or SIGTERM) finishes the step in flight, records it, and exits (the llama server and `docker` clients run in their own sessions, so the terminal's SIGINT reaches only `study`); a second Ctrl-C stops at once, and that step is redone on resume. Each step appends one record as it finishes, so a rerun continues every unit at its first missing step.
+- **Sandbox errors:** a RightTyper or py2many step whose container fails to start (a transient Docker error) is tried three times, a few seconds apart; if it still fails, the run stops with the error and that step is redone on resume.
 - **Clean tree:** a run refuses to start from uncommitted changes in what can change results (`src/`, `configs/`, `prompts/`, `docker/`, `harness/`, `data/tasks/` and `pyproject.toml`), unless its id starts with `pilot-` or `debug-`, or `--allow-dirty` is passed. The write-up (`README.md`, `report/`, `proposal/`) can be edited at any time.
+
+### Evaluating
+
+```bash
+.venv/bin/study evaluate --path runs/main/run-1          # compile and test every program not evaluated yet
+.venv/bin/study evaluate --path runs/main/run-1 --redo   # archive evals.jsonl as evals.<timestamp>.jsonl, evaluate all again
+```
+
+One record per (task, condition, configuration, run) goes to `runs/<run-id>/run-<n>/evals.jsonl`; a failure is assigned to the first step it reaches (truncation, extraction, transpiler rejection, compile error, sanitizer error, timeout, failed test). Programs run one at a time by default, so compile times are uncontended. A sandbox error is retried three times; an evaluation that still fails, or fails with any other error, stays unrecorded, and the command then exits non-zero (`evaluate incomplete`). Rerun it to retry those. The analysis keeps the first compile and test times through a `--redo`.
+
+### Analysis
+
+```bash
+.venv/bin/study analyze --path runs/main/run-1 --path runs/main/run-2 --path runs/main/run-3 --out results/main
+.venv/bin/study analyze --path runs/pilot-01 --sample runs/pilot-01/sample.json --out results/pilot-01
+.venv/bin/study classify-failures --path runs/main/run-1 --path runs/main/run-2 --path runs/main/run-3 --out results/main
+```
+
+- **`analyze`** writes `summary.md` and one CSV per table: performance, tokens and time by stage, tasks never solved, stage-1 pass rate and outcome breakdown, silent repair, support and annotation rates, the adapter diagnostic, the RQ1–RQ3 paired-bootstrap comparisons, A-oracle determinism and simulated lower caps; and, once `study detect` has run, the Python-draft tables. `completeness.csv` counts, per run directory, the generation units not done and the evaluations still pending; when any are missing, `summary.md` opens with an **INCOMPLETE** block. `--sample` (and `--limit`) say which tasks the runs were meant to cover, as given to `study run`; by default every task in `data/tasks/tasks.jsonl`.
+- **`classify-failures`** writes `untestable.md` and `untestable.csv`: why attempts fail on the harness-defect tasks (from `data/tasks/harness_validation.csv`), and the headline metrics with and without those tasks.
+
+### Python-draft detector
+
+```bash
+.venv/bin/study detect --path runs/main/run-1      # detections.jsonl; rerun to resume
+.venv/bin/study detector-sample --path runs/pilot-01 --path runs/pilot-02/run-2 --n 50 --positive-share 0.5 \
+    --out taxonomy/detector/dev                    # traces/ and an empty labels.csv to fill in by hand
+.venv/bin/study detector-eval --labels taxonomy/detector/dev/labels.csv --path runs/pilot-01 --path runs/pilot-02/run-2
+```
+
+- **`detect`** looks for Python drafts in the reasoning of a run's thinking-mode C0, B and B-oracle calls. It counts draft tokens with a CPU-only llama server (no GPU layers) on the configured port + 1, so it needs no GPU.
+- **`detector-sample`** samples traces for hand labeling, over-sampling detector positives (`--positive-share`), without writing the detector's verdict. Fill `has_draft` in `labels.csv` with `yes` or `no`; blank rows are skipped.
+- **`detector-eval`** prints the detector's precision and recall against the filled labels.
 
 ### Starting, stopping and resuming
 
 `study start` runs the whole pipeline in the background: for each run n, `study run` then `study evaluate`, then `study analyze` into `results/<run-id>/`. It survives closing the terminal.
 
 ```bash
-uv run study start  --run-id main                     # runs 1 to the config's `runs` (3); --runs 1-3 or 1,3 to choose
-uv run study start  --run-id debug-02 --runs 1 --sample runs/pilot-01/sample.json --limit 3   # smoke test
-uv run study status --run-id main                     # process state, step, units and evals done per run, ETA
-uv run study status                                   # one line per started run
-uv run study stop   --run-id main                     # graceful: exits after the step in flight
-uv run study stop   --run-id main --now               # kills it at once
-uv run study resume --run-id main                     # relaunches the same command; finished work is skipped
+.venv/bin/study start  --run-id main                     # runs 1 to the config's `runs` (3); --runs 1-3 or 1,3 to choose
+.venv/bin/study start  --run-id debug-02 --runs 1 --sample runs/pilot-01/sample.json --limit 3   # smoke test
+.venv/bin/study status --run-id main                     # process state, step, units and evals done per run, ETA
+.venv/bin/study status                                   # one line per started run
+.venv/bin/study stop   --run-id main                     # graceful: exits after the step in flight
+.venv/bin/study stop   --run-id main --now               # kills it at once
+.venv/bin/study resume --run-id main                     # relaunches the same command; finished work is skipped
 ```
 
 - **Files:** `runs/<run-id>/control.json` records the command, pid, status (`starting`, `running`, `stopping`, `stopped`, `finished` or `failed`, with the error), current step, config sha256 and git commit. `runs/<run-id>/console.log` collects the pipeline's output (`tail -f` it).
 - **`stop` versus `stop --now`:** `stop` sends SIGTERM. The step in flight finishes and is recorded, so nothing is lost, but the process may take up to about 3 minutes (one LLM call) to exit. `stop --now` kills the process group at once; the llama server dies with it, and every container labeled with the run id is killed. The step in flight is lost and redone on resume (one LLM call or one sandbox step). On a run that `died`, `stop --now` kills its leftover containers.
 - **Start once, then resume:** a main run id is started once. `start` refuses an id that already has `control.json` or run records, so one run never mixes two commits; continue it with `resume`, or use a new run id (`pilot-` and `debug-` ids may start again). `start` and `resume` also refuse while another process (e.g. `study run`) holds the run's lock.
-- **Resume:** every stage skips work its records already hold, so `resume` walks the steps again from the start. It refuses while the run is still running, and for a main run (an id not starting with `pilot-` or `debug-`) when `configs/experiment.yaml` differs from the one recorded at `start`, or a commit since then touches the frozen paths (the refusal names the files). Commits that touch only the write-up are fine.
+- **Incomplete evaluation:** when an `evaluate-<n>` step leaves evaluations unrecorded (sandbox errors that outlived their retries), the run stops as `failed` ("N evaluations failed; resume to retry") before `analyze`, so the analysis never runs on missing records; `resume` retries them.
+- **Resume:** every stage skips work its records already hold, so `resume` walks the steps again from the start. It refuses while the run is still running, and for a main run (an id not starting with `pilot-` or `debug-`) when `configs/experiment.yaml` differs from the one recorded at `start`, a commit since then touches the frozen paths (the refusal names the files), or the sandbox image or llama.cpp version differs from the run's first session (below). Commits that touch only the write-up are fine.
 - **Status:** a `running` run whose process has gone (a crash, a reboot) shows as `died`; `resume` continues it. Each run shows units done/total (tasks × configurations × 3 + tasks), evals done/total (tasks × configurations × 5 + tasks), duplicate records (expected 0), and its last activity. The ETA uses the rate over the last 50 completed units (or evaluations).
-- **Freeze:** `start` refuses a main run from uncommitted changes in `src/`, `configs/`, `prompts/`, `docker/`, `harness/`, `data/tasks/` and `pyproject.toml`, and before every step the pipeline checks again: if the config, or anything in those paths, changed since `start` (committed or not), the run stops as `failed` before that step, naming what changed, and `resume` refuses it too. Leave them alone until the main run finishes. The write-up can be edited and committed while a main run goes on.
+- **Freeze:** `start` refuses a main run from uncommitted changes in `src/`, `configs/`, `prompts/`, `docker/`, `harness/`, `data/tasks/` and `pyproject.toml`, and before every step the pipeline checks again: if the config, or anything in those paths, changed since `start` (committed or not), or the sandbox image id or `llama version` differs from the run's first recorded session, the run stops as `failed` before that step, naming what changed, and `resume` refuses it too. When Docker cannot describe the image, the check fails with that error rather than being skipped. Leave them alone until the main run finishes. The write-up can be edited and committed while a main run goes on.
