@@ -99,8 +99,9 @@ def incomplete_block(completeness: list[list]) -> list[str]:
     if not gaps:
         return []
     return ["**INCOMPLETE: these runs are missing records, so every table below covers only what was recorded.**",
-            *gaps, "", "Finish them (`study resume`, or `study run` / `study evaluate`) and analyze again; "
-            "completeness.csv has the counts.", ""]
+            *gaps, "",
+            ("Finish them (`study resume`, or `study run` / `study evaluate`) and analyze again; "
+             "completeness.csv has the counts."), ""]
 
 
 def write_analysis(config_path: str, paths: Sequence[Path], out_dir: Path, sample: str | None = None,

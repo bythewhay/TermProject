@@ -8,6 +8,7 @@ import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Self
 
 
 class StopFlag:
@@ -40,7 +41,7 @@ class Incomplete(str):
 
     failed: int
 
-    def __new__(cls, failed: int) -> Incomplete:
+    def __new__(cls, failed: int) -> Self:
         result = super().__new__(cls, "incomplete")
         result.failed = failed
         return result

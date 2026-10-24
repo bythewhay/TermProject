@@ -14,7 +14,6 @@ from contextlib import AbstractContextManager, ExitStack, contextmanager
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
-from typing import TypeVar
 
 import yaml
 
@@ -37,7 +36,6 @@ from transpile_study.shared.units import (
 TRANSLATION_INPUT = {"B": "annotate:S1", "BO": "annotate:reference"}   # the step whose code B / B-oracle translate
 
 Chat = Callable[..., ChatResult]   # chat(messages, *, thinking, sampling, max_tokens, seed)
-T = TypeVar("T")
 
 
 @dataclass(frozen=True)
@@ -124,7 +122,7 @@ class RunExecutor:
             return py2many.transpile_record(key, *self._sandboxed(step, task, lambda: c.transpile(code, task)))
         raise ValueError(f"unknown step {step!r}")
 
-    def _sandboxed(self, step: str, task: Task, fn: Callable[[], T]) -> tuple[T, str]:
+    def _sandboxed[T](self, step: str, task: Task, fn: Callable[[], T]) -> tuple[T, str]:
         """(fn(), the started_at of the attempt that succeeded), retrying a SandboxError."""
         def attempt() -> tuple[T, str]:
             started_at = self.collaborators.now()
