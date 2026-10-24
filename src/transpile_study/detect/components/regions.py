@@ -15,7 +15,7 @@ PYTHON_KEYWORDS = (
 
 _KEYWORD_COLON = re.compile(r"\s*(?:" + "|".join(PYTHON_KEYWORDS) + r")\b.*:\s*$")
 _THINK_TAG = re.compile(r"</?think>")
-_FENCE = re.compile(r"^\s*```\s*([^\s`]*)")
+_FENCE = re.compile(r"^\s*(`{3,}|~{3,})\s*(\S*)")
 
 
 @dataclass(frozen=True)
@@ -56,16 +56,19 @@ def find_regions(reasoning: str) -> list[Region]:
         if not m:
             i += 1
             continue
+        marker = m.group(1)
+        closer = re.compile(
+            r"^\s*" + re.escape(marker[0]) + "{" + str(len(marker)) + r",}\s*$"
+        )
         close = next(
-            (j for j in range(i + 1, len(lines)) if lines[j].strip() == "```"),
-            len(lines),
+            (j for j in range(i + 1, len(lines)) if closer.match(lines[j])), len(lines)
         )
         for k in range(i, min(close + 1, len(lines))):
             in_fence[k] = True
         body = lines[i + 1 : close]
         if body:
             regions.append(
-                Region(i + 2, i + 1 + len(body), "\n".join(body), m.group(1).lower())
+                Region(i + 2, i + 1 + len(body), "\n".join(body), m.group(2).lower())
             )
         i = close + 1
 

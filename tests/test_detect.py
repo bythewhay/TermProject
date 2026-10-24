@@ -66,3 +66,45 @@ def test_parsers():
     assert not parses_as_python("int x = 1;")
     assert parses_as_cpp("int x = 1;")
     assert not parses_as_cpp("def f(x):\n    return x")
+
+
+def test_python3_fence_case_insensitive():
+    assert kinds("```Python3\nx = 1\n```") == ["python"]
+    assert kinds("```c++ extra\nint x;\n```") == ["cpp"]
+
+
+def test_four_backtick_fence_closes_on_four():
+    text = "````python\n```\nx = 1\n````\nprose\n    a = 1\n    b = 2"
+    regions = find_regions(text)
+    assert [(r.fence, r.start_line, r.end_line) for r in regions] == [
+        ("python", 2, 3),
+        (None, 6, 7),
+    ]
+
+
+def test_tilde_fence():
+    text = "~~~cpp\nint x = 1;\n~~~\nafter"
+    (r,) = find_regions(text)
+    assert (r.fence, r.text, r.end_line) == ("cpp", "int x = 1;", 2)
+
+
+def test_unterminated_fence_runs_to_end():
+    (r,) = find_regions("intro\n```python\nx = 1\ny = 2")
+    assert (r.start_line, r.end_line, r.text) == (3, 4, "x = 1\ny = 2")
+
+
+def test_line_numbers_after_think_stripping():
+    (r,) = find_regions("<think>\n```py\nx = 1\n```\n</think>")
+    assert (r.start_line, r.end_line) == (3, 3)
+
+
+def test_invalid_escape_parses_under_warnings_as_error():
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert parses_as_python("import re\nre.match('\\d+', s)")
+
+
+def test_deeply_nested_source_is_not_a_parse():
+    assert not parses_as_python("x = " + "-" * 200000 + "1")

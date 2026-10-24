@@ -2,16 +2,17 @@
 
 import ast
 import re
+import warnings
 from textwrap import dedent
 
 import tree_sitter
 import tree_sitter_cpp
 
+from transpile_study.shared.extract import LANGUAGE_TAGS
+
 from .regions import Region
 
 # Initial marker lists; a later labeling pass on the development set tunes them.
-PYTHON_TAGS = frozenset({"python", "py"})
-CPP_TAGS = frozenset({"cpp", "c++", "cxx", "cc"})
 
 _CPP_TYPES = r"(?:int|long|short|unsigned|double|float|bool|char|auto|size_t|string|void|vector<[^>\n]*>)"
 PYTHON_MARKERS = [
@@ -43,9 +44,12 @@ def parses_as_python(text: str) -> bool:
         candidates.append(source.rstrip() + "\n    pass")
     for candidate in candidates:
         try:
-            ast.parse(candidate)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", SyntaxWarning)
+                warnings.simplefilter("ignore", DeprecationWarning)
+                ast.parse(candidate)
             return True
-        except (SyntaxError, ValueError):
+        except (SyntaxError, ValueError, RecursionError, MemoryError):
             pass
     return False
 
@@ -61,9 +65,9 @@ def _count(markers: list[re.Pattern[str]], text: str) -> int:
 
 def classify_region(region: Region) -> str:
     if region.fence is not None and region.fence != "":
-        if region.fence in PYTHON_TAGS:
+        if region.fence in LANGUAGE_TAGS["python"]:
             return "python"
-        if region.fence in CPP_TAGS:
+        if region.fence in LANGUAGE_TAGS["cpp"]:
             return "cpp"
         return "other"
     py, cpp = parses_as_python(region.text), parses_as_cpp(region.text)
