@@ -285,9 +285,10 @@ def test_study_evaluate_exits_nonzero_when_incomplete(tmp_path, monkeypatch):
 
     from transpile_study import cli
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(stage, "evaluate_run", lambda *a: "incomplete")
+    from transpile_study.shared.control import Incomplete
+    monkeypatch.setattr(stage, "evaluate_run", lambda *a: Incomplete(2))
     monkeypatch.setattr(sys, "argv", ["study", "evaluate", "--path", "runs/debug-x/run-1"])
-    with pytest.raises(SystemExit, match="evaluate incomplete") as e:
+    with pytest.raises(SystemExit, match="evaluate incomplete: 2 evaluations failed") as e:
         cli.main()
     assert e.value.code != 0
 

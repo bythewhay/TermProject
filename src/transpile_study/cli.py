@@ -144,8 +144,8 @@ def main() -> None:
         except LockHeld as e:
             raise SystemExit(str(e)) from None
         if status == "incomplete":
-            raise SystemExit("evaluate incomplete: some evaluations failed and stay unrecorded; "
-                             "rerun the same command to retry them")
+            raise SystemExit(f"evaluate incomplete: {getattr(status, 'failed', 'some')} evaluations failed and stay "
+                             "unrecorded; rerun the same command to retry them")
         print(f"evaluate {status}" + ("; rerun the same command to resume" if status == "stopped" else ""))
         return
     if args.stage == "analyze":

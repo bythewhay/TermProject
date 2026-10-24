@@ -76,13 +76,14 @@ def evaluate_labels(labels_csv: Path, paths: Sequence[Path]) -> dict:
     detections: dict[Path, dict[tuple, dict]] = {}
     tp = fp = fn = n = 0
     with open(labels_csv, newline="", encoding="utf-8") as f:
-        for line, row in enumerate(csv.DictReader(f), start=2):
+        reader = csv.DictReader(f)
+        for row in reader:
             label = (row["has_draft"] or "").strip().lower()
             if not label:   # not labeled yet
                 continue
             if label not in ("yes", "no"):
-                raise ValueError(f"{labels_csv}:{line}: has_draft {row['has_draft'].strip()!r} is not yes or no "
-                                 f"(trace {row['trace_id']})")
+                raise ValueError(f"{labels_csv}:{reader.line_num}: has_draft {row['has_draft'].strip()!r} is not "
+                                 f"yes or no (trace {row['trace_id']})")
             path, task, kind, config, run = parse_trace_id(row["trace_id"])
             if path.resolve() not in resolved:
                 raise ValueError(f"{row['trace_id']}: run {path} is not among the given paths")
