@@ -126,6 +126,17 @@ def test_rq1_has_generated_tokens_per_call_and_caps_have_solved_counts(analysed)
     assert {"solved per run", "tokens per correct (generated)"} <= set(caps[0])
 
 
+def test_rq3_has_one_sanity_line_for_the_configuration_independent_a_oracle(analysed):
+    rows = read_csv(analysed / "rq3.csv")
+    oracle = [r for r in rows if r["comparison"].startswith("A_oracle")]
+    assert [(r["comparison"], r["subset"], r["metric"]) for r in oracle] == [
+        ("A_oracle: configuration-independent", "combined", "pass@1")]
+    (line,) = oracle
+    assert (line["x"], float(line["x value"]), float(line["difference (x - y)"])) == ("baseline, thinking", 1.0, 0.0)
+    assert line["tasks"] == "2" and line["x solved per run"] == "2"
+    assert {r["comparison"] for r in rows} >= {"C0: thinking vs baseline", "B_oracle: thinking vs baseline"}
+
+
 def test_tokens_by_stage_splits_b_into_its_two_calls(analysed):
     rows = {(r["condition"], r["call"]): r for r in read_csv(analysed / "tokens_by_stage.csv") if r["configuration"] == "baseline"}
     assert set(rows) == {("C0", "C0"), ("A", "S1"), ("B", "S1"), ("B", "B"), ("B_oracle", "BO")}

@@ -79,7 +79,9 @@ SECTIONS = [
      "Per-call tokens and time from the call records; pass rate is C0's against the stage-1 Python's. "
      "Differences are x minus y with a paired bootstrap 95% CI over tasks."),
     ("rq2", "RQ2: does annotation or translation help?", "A and B against C0; A_oracle against B_oracle."),
-    ("rq3", "RQ3: thinking and few-shot against baseline", "Every condition."),
+    ("rq3", "RQ3: thinking and few-shot against baseline",
+     ("Every condition with an LLM call. A_oracle makes none, so it is the same in every configuration; its one "
+      "line gives its pass@1 and, as the difference, the spread of pass@1 across configurations (0 by construction).")),
     ("determinism", "A_oracle determinism across runs", "Annotated code, py2many output and outcome should not vary."),
     ("caps", "Simulated lower generation caps",
      "Calls longer than the cap are cut there and fail; cost is recharged at the call's own decode rate."),

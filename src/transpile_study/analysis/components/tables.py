@@ -280,16 +280,27 @@ def rq2_table(attempts: Sequence[Attempt], cfg: dict) -> Table:
 
 
 def rq3_table(attempts: Sequence[Attempt], cfg: dict) -> Table:
-    """Do thinking and few-shot help? Each configuration against baseline, in every condition."""
+    """Do thinking and few-shot help? Each configuration against baseline, in every condition with an LLM call.
+    A_oracle has none, so its comparisons would be identical by construction; one sanity line instead shows
+    its pass@1 and the spread of pass@1 across configurations, which must be 0."""
     configs = list(cfg["configurations"])
     base = baseline_config(configs)
     table = [COMPARISON_HEADER]
     for condition in CONDITIONS:
+        if condition == "A_oracle":
+            continue
         for config in configs:
             if config != base:
                 table += comparison_rows(f"{condition}: {config} vs {base}", select(attempts, config, condition),
                                          select(attempts, base, condition), f"{config}/{condition}",
                                          f"{base}/{condition}", cfg)
+    oracle = {config: rows for config in configs if (rows := select(attempts, config, "A_oracle"))}
+    if oracle:
+        rates = [pass_at_1(rows) for rows in oracle.values()]
+        rows = oracle.get(base) or next(iter(oracle.values()))
+        table.append(["A_oracle: configuration-independent", "combined", "pass@1", ", ".join(oracle), None,
+                      pass_at_1(rows), None, max(rates) - min(rates), None, None, len({a.task_id for a in rows}),
+                      _solved_per_run(rows), None, None])
     return table
 
 
