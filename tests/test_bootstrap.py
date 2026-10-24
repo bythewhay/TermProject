@@ -172,14 +172,14 @@ def test_spread_columns_stay_unrounded_in_the_csv_and_rounded_in_markdown(tmp_pa
     from dataclasses import replace
 
     from transpile_study.analysis.components.tables import performance_table
-    from transpile_study.analysis.report import _markdown, _write_csv
+    from transpile_study.analysis.report import markdown_table, write_csv
     a = attempt("t1", 1, True)
     a = replace(a, seconds={**a.seconds, "prefill": 10234.5})
     table = performance_table([a], ["c1"])
-    _write_csv(tmp_path / "p.csv", table)
+    write_csv(tmp_path / "p.csv", table)
     row = [r for r in read_csv(tmp_path / "p.csv") if r["subset"] == "combined"][0]
     assert row["seconds per correct"] == "10234.5"
     assert row["seconds per correct, per run"] == "10234.5"
     assert row["seconds per correct, range"] == "10234.5;10234.5"
-    markdown = _markdown(table)
+    markdown = markdown_table(table)
     assert "1.023e+04 to 1.023e+04" in markdown and "10234.5" not in markdown

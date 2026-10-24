@@ -34,7 +34,7 @@ class Attempt:
     truncated_calls: int
 
 
-def _eval_history(path: Path, current: dict[tuple, dict]) -> tuple[dict[tuple, dict], dict[tuple, dict]]:
+def eval_history(path: Path, current: dict[tuple, dict]) -> tuple[dict[tuple, dict], dict[tuple, dict]]:
     """(latest evals, original evals). A redo re-evaluates everything and archives the old file as
     evals.<timestamp>.jsonl; the new evals.jsonl is partial only when the redo was interrupted. So the
     latest are the archives in order with the current file on top, and the originals are the oldest
@@ -151,7 +151,7 @@ def build_attempts(paths: Sequence[Path], tasks: dict[str, Task], configs: Seque
     out: list[Attempt] = []
     for path in map(Path, paths):
         state = load_state(path)
-        evals, originals = _eval_history(path, state.evals)
+        evals, originals = eval_history(path, state.evals)
         out += _build(state, evals, originals, tasks, configs, cap, exclude)
     return out
 
@@ -165,7 +165,7 @@ def s1_python_passed(paths: Sequence[Path], tasks: dict[str, Task], exclude: Col
     (outcome pass, failed_test or timeout); truncated or unextracted stage 1s are left out."""
     out: dict[tuple[str, str, int], bool] = {}
     for path in map(Path, paths):
-        evals, _ = _eval_history(path, load_state(path).evals)
+        evals, _ = eval_history(path, load_state(path).evals)
         for (task_id, condition, config, run), ev in evals.items():
             if (condition == "S1_python" and task_id in tasks and task_id not in exclude
                     and ev["outcome"] in S1_PYTHON_RAN):

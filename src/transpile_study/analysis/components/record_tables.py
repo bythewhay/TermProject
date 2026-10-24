@@ -7,7 +7,7 @@ from pathlib import Path
 
 from transpile_study.shared.records import RunState, load_state
 
-from .attempts import _eval_history
+from .attempts import eval_history
 from .tables import Table
 
 
@@ -50,7 +50,7 @@ def adapter_table(paths: Sequence[Path]) -> Table:
     i.e. failed only once adapted to the harness."""
     counts: dict[tuple[str, str], Counter] = defaultdict(Counter)
     for path in paths:
-        evals, _ = _eval_history(path, load_state(path).evals)
+        evals, _ = eval_history(path, load_state(path).evals)
         for (_, condition, config, _run), ev in evals.items():
             if ev["outcome"] == "compile_error":
                 c = counts[(condition, config or "-")]
@@ -72,7 +72,7 @@ def determinism_table(paths: Sequence[Path]) -> Table:
     seen: dict[str, dict[str, int]] = {f: defaultdict(int) for f in values}
     for path in paths:
         state = load_state(path)
-        evals, _ = _eval_history(path, state.evals)
+        evals, _ = eval_history(path, state.evals)
         for field, recs, value in (
             ("annotated code", state.annotations.values(), "code"),
             ("py2many output", state.transpiles.values(), "code"),

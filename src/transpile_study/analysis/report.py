@@ -39,12 +39,12 @@ def _cell(value: object, digits: bool = False) -> str:
     return str(value)
 
 
-def _write_csv(path: Path, table: list[list]) -> None:
+def write_csv(path: Path, table: list[list]) -> None:
     with open(path, "w", newline="", encoding="utf-8") as f:
         csv.writer(f).writerows([[_cell(v) for v in row] for row in table])
 
 
-def _markdown(table: list[list]) -> str:
+def markdown_table(table: list[list]) -> str:
     if len(table) == 1:
         return "_none_\n"
     rows = [[_cell(v, True).replace("|", "\\|").replace("\n", " ") for v in row] for row in table]
@@ -127,6 +127,6 @@ def write_analysis(config_path: str, paths: Sequence[Path], out_dir: Path) -> No
              f"{len({a.task_id for a in attempts})} tasks, {len(attempts)} attempts. "
              f"Bootstrap: {cfg['analysis']['bootstrap']} draws, seed {cfg['analysis']['seed']}, resampling tasks with all their runs.", ""]
     for name, heading, note in SECTIONS:
-        _write_csv(out_dir / f"{name}.csv", tables[name])
-        lines += [f"## {heading}", "", note, "", _markdown(tables[name])]
+        write_csv(out_dir / f"{name}.csv", tables[name])
+        lines += [f"## {heading}", "", note, "", markdown_table(tables[name])]
     (out_dir / "summary.md").write_text("\n".join(lines), encoding="utf-8")

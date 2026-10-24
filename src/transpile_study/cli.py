@@ -49,6 +49,11 @@ def main() -> None:
     p.add_argument("--path", action="append", required=True, help="Run directory, e.g. runs/main/run-1 (repeatable)")
     p.add_argument("--out", required=True, help="Output directory, e.g. results/main")
 
+    p = sub.add_parser("classify-failures", help="Why attempts fail on the harness-defect tasks, and the headline metrics without them")
+    p.add_argument("--config", default="configs/experiment.yaml")
+    p.add_argument("--path", action="append", required=True, help="Run directory, e.g. runs/main/run-1 (repeatable)")
+    p.add_argument("--out", required=True, help="Output directory, e.g. results/main")
+
     p = sub.add_parser("start", help="Run → evaluate for each run, then analyze, in the background")
     p.add_argument("--config", default="configs/experiment.yaml")
     p.add_argument("--run-id", required=True, help="Run directory under runs/ (e.g. main, debug-02)")
@@ -140,6 +145,14 @@ def main() -> None:
 
         write_analysis(args.config, [Path(p) for p in args.path], Path(args.out))
         print(f"wrote {args.out}/summary.md")
+        return
+    if args.stage == "classify-failures":
+        from pathlib import Path
+
+        from transpile_study.analysis.classify import classify_failures
+
+        classify_failures(args.config, [Path(p) for p in args.path], Path(args.out))
+        print(f"wrote {args.out}/untestable.md")
         return
     if args.stage in ("start", "stop", "resume", "status"):
         from transpile_study.control import commands
