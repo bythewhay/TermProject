@@ -10,8 +10,6 @@ from transpile_study.shared.python_tests import PythonOutcome
 from transpile_study.shared.records import RunState, now_iso
 from transpile_study.shared.tasks import Task
 
-CONDITIONS = ("C0", "A", "B", "A_oracle", "B_oracle")
-
 
 @dataclass(frozen=True)
 class EvalInput:

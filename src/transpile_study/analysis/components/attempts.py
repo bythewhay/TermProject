@@ -6,9 +6,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from transpile_study.evaluate.components.inputs import CONDITIONS
 from transpile_study.shared.caps import simulate_cap
-from transpile_study.shared.records import EVAL_KEY, JsonlLog, RunState, by_key, load_state
+from transpile_study.shared.records import CONDITIONS, EVAL_KEY, JsonlLog, RunState, by_key, load_state
 from transpile_study.shared.tasks import Task
 from transpile_study.shared.units import STEPS, step_key, step_table
 

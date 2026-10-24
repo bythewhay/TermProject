@@ -12,7 +12,7 @@ from dataclasses import replace
 from pathlib import Path
 from statistics import fmean, median
 
-from transpile_study.evaluate.components.inputs import CONDITIONS
+from transpile_study.shared.records import CONDITIONS
 
 from .attempts import CHARGED, Attempt
 from .bootstrap import bootstrap

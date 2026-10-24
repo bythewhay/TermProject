@@ -6,9 +6,8 @@ from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 
-from transpile_study.evaluate.components.inputs import CONDITIONS
 from transpile_study.shared.config import load_config
-from transpile_study.shared.records import load_state
+from transpile_study.shared.records import CONDITIONS, load_state
 from transpile_study.shared.tasks import load_selected_tasks
 
 from .components.attempts import build_attempts, eval_history

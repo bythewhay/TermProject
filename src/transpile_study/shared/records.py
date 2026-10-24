@@ -17,6 +17,7 @@ CALL_KEY = ("task_id", "kind", "config", "run")
 ANNOTATION_KEY = ("task_id", "input", "config", "run")   # input "S1" | "reference"; config None for reference
 TRANSPILE_KEY = ANNOTATION_KEY
 EVAL_KEY = ("task_id", "condition", "config", "run")     # config None for A_oracle
+CONDITIONS = ("C0", "A", "B", "A_oracle", "B_oracle")   # the analysed conditions; evals also hold S1_python
 
 
 def run_path(run_id: str, run: int | None) -> Path:
