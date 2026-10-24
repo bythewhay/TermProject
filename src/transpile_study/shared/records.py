@@ -1,7 +1,7 @@
 """Run records: JSONL logs keyed by (task, kind/input/condition, config, run).
 
-Resume after a crash depends on these, so a half-written last line is dropped
-(with a warning) while corruption anywhere else is an error.
+Resume after a crash depends on these, so a torn last line (torn_tail_start) is dropped by records() and cut
+by the next append(), both with a warning, while corruption anywhere else is an error.
 """
 from __future__ import annotations
 
@@ -60,32 +60,54 @@ class JsonlLog:
                 f.flush()
 
     def _drop_torn_tail(self) -> None:
-        """A crash can leave a last line without its newline; cut it so the next record starts a fresh line."""
+        """Cut a torn last line (torn_tail_start), so the next record starts a fresh line and records() keeps
+        exactly what it showed before."""
         if not self.path.exists():
             return
         data = self.path.read_bytes()
-        if data and not data.endswith(b"\n"):
+        if (start := torn_tail_start(data)) is not None:
+            if data[start:].strip():
+                warnings.warn(f"{self.path}: truncating torn last line", stacklevel=3)
             with open(self.path, "r+b") as f:
-                f.truncate(data.rfind(b"\n") + 1)
+                f.truncate(start)
 
     def records(self) -> list[dict]:
         if not self.path.exists():
             return []
-        lines = self.path.read_text(encoding="utf-8").split("\n")
-        while lines and not lines[-1].strip():
-            lines.pop()
+        data = self.path.read_bytes()
+        start = torn_tail_start(data)
+        if start is None:
+            start = len(data)
+        elif data[start:].strip():
+            warnings.warn(f"{self.path}: ignoring torn last line", stacklevel=2)
         out = []
-        for i, line in enumerate(lines):
+        for i, line in enumerate(str(memoryview(data)[:start], "utf-8").split("\n")):
             if not line.strip():
                 continue
             try:
                 out.append(json.loads(line))
             except json.JSONDecodeError as e:
-                if i == len(lines) - 1:
-                    warnings.warn(f"{self.path}: ignoring torn last line", stacklevel=2)
-                else:
-                    raise ValueError(f"{self.path}:{i + 1}: corrupt record: {e}") from e
+                raise ValueError(f"{self.path}:{i + 1}: corrupt record: {e}") from e
         return out
+
+
+def torn_tail_start(data: bytes) -> int | None:
+    """The byte offset where a JSONL file's torn last line starts, or None if it has none. A last line without
+    its newline is torn (a crash cut the write), and so is a newline-terminated last line that does not parse;
+    an unparseable line anywhere else is corruption."""
+    if not data.endswith(b"\n"):
+        return data.rfind(b"\n") + 1
+    end = len(data)
+    while end and data[end - 1] in b" \t\r\n":   # skip trailing blank lines without copying a large log
+        end -= 1
+    if not end:
+        return None
+    start = data.rfind(b"\n", 0, end) + 1
+    try:
+        json.loads(data[start:end].decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return start
+    return None
 
 
 def by_key(records: Iterable[dict], fields: Sequence[str]) -> dict[tuple, dict]:

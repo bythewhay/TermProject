@@ -6,7 +6,7 @@ import pytest
 
 from transpile_study.shared.records import (
     ANNOTATION_KEY, CALL_KEY, EVAL_KEY, TRANSPILE_KEY, JsonlLog, by_key, load_state, needs_b, now_iso,
-    run_id_of, run_path,
+    run_id_of, run_number, run_path,
 )
 
 
@@ -26,8 +26,24 @@ def test_jsonl_ignores_a_torn_last_line(tmp_path):
 def test_append_after_a_torn_line_starts_a_fresh_line(tmp_path):
     (tmp_path / "x.jsonl").write_text('{"a": 1}\n{"a": ')
     log = JsonlLog(tmp_path / "x.jsonl")
-    log.append({"a": 2})
+    with pytest.warns(UserWarning, match="truncating torn last line"):
+        log.append({"a": 2})
     assert log.records() == [{"a": 1}, {"a": 2}]
+
+
+@pytest.mark.parametrize("torn", [
+    b'{"a": 2}',             # complete JSON, but the newline never reached the disk
+    b'{"a": \n',             # newline-terminated, but the line does not parse
+    b'{"t": "\xc3',          # cut inside a multi-byte character
+])
+def test_records_and_append_agree_on_a_torn_last_line(tmp_path, torn):
+    path = tmp_path / "x.jsonl"
+    path.write_bytes(b'{"a": 1}\n' + torn)
+    with pytest.warns(UserWarning, match="torn"):
+        assert JsonlLog(path).records() == [{"a": 1}]   # what a resume sees ...
+    with pytest.warns(UserWarning, match="torn"):
+        JsonlLog(path).append({"a": 3})                # ... is what the log keeps
+    assert JsonlLog(path).records() == [{"a": 1}, {"a": 3}]
 
 
 def test_jsonl_rejects_corruption_in_the_middle(tmp_path):
@@ -43,6 +59,7 @@ def test_missing_log_is_empty(tmp_path):
 def test_run_paths():
     assert run_path("pilot-01", None) == Path("runs/pilot-01") and run_path("main", 2) == Path("runs/main/run-2")
     assert run_id_of(Path("runs/main/run-2")) == "main" and run_id_of(Path("runs/pilot-01")) == "pilot-01"
+    assert run_number(Path("runs/main/run-2")) == 2 and run_number(Path("runs/pilot-01")) == 1
 
 
 def test_now_iso_is_utc_with_milliseconds():
