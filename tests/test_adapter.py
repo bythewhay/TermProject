@@ -1,10 +1,15 @@
+import re
+from pathlib import Path
+
 import pytest
 
+from transpile_study.run.components.py2many import transpile
 from transpile_study.shared.adapter import (
     CONVERT_HPP, AdapterError, Param, Signature, assemble_adapted, find_signature, parse_signature,
     value_type, wrapper,
 )
 from transpile_study.shared.cpp import cpp_harness, evaluate_cpp
+from transpile_study.shared.tasks import load_tasks
 
 
 def test_parse_signature_splits_only_top_level_commas():
@@ -115,3 +120,80 @@ def test_wrapper_renames_parameters_and_opens_the_tool_namespace():
     text = wrapper(h, t)
     assert text.startswith("std::string flip_case(std::string p0) {\n    using namespace tool;\n")
     assert "string a0 = adapt::convert<string>(p0);" in text
+
+
+# py2many 0.9 writes `auto&` for parameter containers it has no type for (typing's Tuple/Union, PEP 585
+# list/dict/tuple) and `template <typename T0>` for unannotated parameters; both are passed through.
+
+def test_auto_ref_tuple_parameter_is_passed_through():
+    h = parse_signature("long tuple_to_int(std::tuple<long, long, long> nums)")
+    t = find_signature("inline int tuple_to_int(auto& nums) {\nreturn 0;\n}\n", "tuple_to_int")
+    assert wrapper(h, t) == (
+        "long tuple_to_int(std::tuple<long, long, long> p0) {\n"
+        "    using namespace tool;\n"
+        "    auto a0 = p0;\n"
+        "    return adapt::convert<long>(tool::tuple_to_int(a0));\n"
+        "}\n")
+
+
+@pytest.mark.parametrize("t", ["const auto&", "auto&&", "auto &", "const auto"])
+def test_qualified_auto_parameter_is_passed_through(t):
+    text = wrapper(parse_signature("long f(std::vector<long> xs, long n)"),
+                   find_signature(f"inline int f({t} xs, int n) {{\nreturn n;\n}}\n", "f"))
+    assert "    auto a0 = p0;\n" in text
+    assert "    int a1 = adapt::convert<int>(p1);\n" in text
+    assert "convert<auto>" not in text
+
+
+def test_template_on_the_same_line_is_stripped_and_its_parameters_passed_through():
+    code = "#include <cstdint>  // NOLINT(build/include_order)\ntemplate <typename T0>int f(T0 x, int y) {\nreturn x + y;\n}\n"
+    sig = find_signature(code, "f")
+    assert sig.return_type == "int"
+    assert sig.template_params == ("T0",)
+    text = wrapper(parse_signature("long f(long x, long y)"), sig)
+    assert "    auto a0 = p0;\n" in text
+    assert "    int a1 = adapt::convert<int>(p1);\n" in text
+
+
+def test_template_on_the_previous_line_is_stripped():
+    code = "template <typename T0, class T1>\nauto g(const T0& a, T1 b) {\nreturn a;\n}\n"
+    sig = find_signature(code, "g")
+    assert (sig.return_type, sig.template_params) == ("auto", ("T0", "T1"))
+    text = wrapper(parse_signature("long g(long a, std::string b)"), sig)
+    assert "    auto a0 = p0;\n    auto a1 = p1;\n" in text
+
+
+def test_an_unrelated_template_line_above_is_not_taken():
+    code = "template <typename T>\nT id(T x) { return x; }\n\ninline int f(T0 x) {\nreturn 0;\n}\n"
+    sig = find_signature(code, "f")
+    assert sig.template_params == ()
+    assert "T0 a0 = adapt::convert<T0>(p0);" in wrapper(parse_signature("long f(long x)"), sig)
+
+
+@pytest.mark.sandbox
+def test_adapted_auto_ref_tuple_parameter_passes_the_harness(sandbox, cfg):
+    gen = "#include <tuple>\ninline int pair_sum(auto& t) {\nreturn std::get<0>(t) + std::get<1>(t);\n}\n"
+    sig = "long pair_sum(std::tuple<long, long> t)"
+    tests = "}\nint main() {\n    auto candidate = ::pair_sum;\n    assert(candidate((std::make_tuple(2, 3))) == (5));\n}\n"
+    tu = assemble_adapted(gen, "pair_sum", sig, cpp_harness(HP.format(sig=sig), tests))
+    assert evaluate_cpp(sandbox, cfg, tu, cfg["cpp"]["py2many_flags"]).outcome == "pass"
+
+
+def _error_lines(log: str) -> list[int]:
+    return [int(m.group(1)) for m in re.finditer(r"^main\.cpp:(\d+):\d+: (?:fatal )?error:", log, re.MULTILINE)]
+
+
+@pytest.mark.sandbox
+def test_real_py2many_tuple_parameter_end_to_end(sandbox, cfg):
+    """py2many 0.9 on mbpp_106_add_lists's reference writes `auto& test_tup`. Its own C++ does not compile
+    (no #include <vector>, Python's tuple()/list()), but every error must be in that code: none in the
+    adapter's wrapper or the harness below it."""
+    task = next(t for t in load_tasks(Path("data/raw")) if t.task_id == "mbpp_106_add_lists")
+    tr = transpile(sandbox, cfg, task.reference_python, task.entry_point)
+    assert tr.status == "ok" and "auto& test_tup" in tr.code
+    tu = assemble_adapted(tr.code, task.entry_point, task.cpp_signature, cpp_harness(task.cpp_prompt, task.cpp_tests))
+    assert "    auto a1 = p1;\n" in tu
+    out = evaluate_cpp(sandbox, cfg, tu, cfg["cpp"]["py2many_flags"], tr.code)
+    tool_end = tu.splitlines().index("}  // namespace tool") + 1
+    assert (out.outcome, out.standalone_compiles) == ("compile_error", False)
+    assert _error_lines(out.log) and max(_error_lines(out.log)) < tool_end, out.log
