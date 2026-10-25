@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections import defaultdict
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, ExitStack, contextmanager
 from dataclasses import dataclass
@@ -90,7 +91,10 @@ class RunExecutor:
         by_id = {t.task_id: t for t in tasks}
         units = unit_order(plan_units(list(by_id), list(self.cfg["configurations"])), self.cfg["seed"], self.run)
         state = load_state(self.run_dir)
-        done = sum(unit_done(u, state, self.run) for u in units)
+        pending = {u for u in units if not unit_done(u, state, self.run)}
+        units_of_task = defaultdict(list)   # a step can finish other units of its task (annotate:reference is shared)
+        for u in units:
+            units_of_task[u[0]].append(u)
         try:
             with ExitStack() as self._resources:
                 for unit in units:
@@ -100,8 +104,8 @@ class RunExecutor:
                         record = self.run_step(unit, step, by_id[unit[0]], state)
                         self.logs[step.split(":")[0]].append(record)
                         step_table(state, step)[step_key(unit, step, self.run)] = record
-                        done += unit_done(unit, state, self.run)
-                        print(self._progress(done, len(units), unit, step, record), flush=True)
+                        pending.difference_update([u for u in units_of_task[unit[0]] if unit_done(u, state, self.run)])
+                        print(self._progress(len(units) - len(pending), len(units), unit, step, record), flush=True)
         finally:
             self._resources = self._chat = None   # the model (server, GPU lock) was released on leaving the stack
         return "finished"

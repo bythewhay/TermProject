@@ -165,6 +165,19 @@ def test_executes_each_unit_end_to_end_in_order(fake_executor):
     assert len(log) == len(unique_keys(fake_executor)) == 4 + 2 + 2   # 4 calls, 2 annotations, 2 transpiles
 
 
+def test_progress_counts_units_another_units_step_finished(fake_executor, capsys):
+    # with the calls already made (as for pilot-01), a BO unit's only missing step is annotate:reference,
+    # which AO and every configuration's BO share, so one step finishes several units
+    fake_executor.execute_and_log(tasks=["t1", "t2"], configs=["baseline", "thinking"])
+    for name in ("annotations", "transpiles"):
+        (run_path("main", 1) / f"{name}.jsonl").unlink()
+    capsys.readouterr()
+    fake_executor.execute_and_log(tasks=["t1", "t2"], configs=["baseline", "thinking"])
+    lines = [ln for ln in capsys.readouterr().out.splitlines() if "units]" in ln]
+    total = len(plan_units(["t1", "t2"], ["baseline", "thinking"]))
+    assert lines[-1].startswith(f"[{total:5d}/{total} units]")
+
+
 def test_stop_finishes_the_step_in_flight_then_returns(fake_executor):
     fake_executor.stop_during = lambda prompt: prompt.startswith("Complete the following Python")   # the S1 call
     log = fake_executor.execute_and_log(tasks=["t1", "t2"], configs=["baseline"])
