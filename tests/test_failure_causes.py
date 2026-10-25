@@ -5,7 +5,7 @@ import yaml
 from test_analysis import TASKS, ev, tmp_run, write  # noqa: F401  (tmp_run is a fixture)
 from test_bootstrap import analysis_config
 
-from transpile_study.analysis.classify import classify_failures
+from transpile_study.analysis.classify import _defect_row, _defect_tasks, classify_failures
 from transpile_study.analysis.components.failure_causes import attempt_cause, compile_cause
 
 
@@ -49,9 +49,9 @@ def test_classify_failures_reports_with_and_without_the_defect_tasks(tmp_run, tm
     validation = tmp_path / "harness_validation.csv"
     with open(validation, "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["task_id", "stub_outcome", "stub_error", "humaneval_x_outcome", "humaneval_x_detail"])
-        w.writerow(["t1", "pass", "", "pass", ""])
-        w.writerow(["t2", "compile_error", "main.cpp:3:1: error: 'Union_std_string_long' does not name a type", "pass", ""])
+        w.writerow(["task_id", "stub_outcome", "stub_error", "contradictory_asserts", "humaneval_x_outcome", "humaneval_x_detail"])
+        w.writerow(["t1", "pass", "", "", "pass", ""])
+        w.writerow(["t2", "compile_error", "main.cpp:3:1: error: 'Union_std_string_long' does not name a type", "", "pass", ""])
     cfg["dataset"]["harness_validation_file"] = str(validation)
     yaml.safe_dump(cfg, open(config, "w"))
     evals = tmp_run / "evals.jsonl"
@@ -86,3 +86,17 @@ def test_classify_failures_reports_with_and_without_the_defect_tasks(tmp_run, tm
 def test_classify_failures_needs_the_harness_validation_file(tmp_run, tmp_path):  # noqa: F811
     with pytest.raises(SystemExit, match="study check-harness"):
         classify_failures(analysis_config(tmp_run, tmp_path), [tmp_run], tmp_path / "out")
+
+
+def test_defect_tasks_include_contradictory_asserts(tmp_path):
+    path = tmp_path / "harness_validation.csv"
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["task_id", "stub_outcome", "stub_error", "contradictory_asserts", "humaneval_x_outcome", "humaneval_x_detail"])
+        w.writerow(["ok", "pass", "", "", "pass", ""])
+        w.writerow(["union", "compile_error", "main.cpp:3:1: error: 'Union_a' does not name a type", "", "", ""])
+        w.writerow(["any_int", "pass", "", "12, 13", "failed_test", "assertion"])
+    defects = _defect_tasks(path)
+    assert sorted(defects) == ["any_int", "union"]
+    assert _defect_row("union", defects["union"])[1] == "union_type_undefined"
+    assert _defect_row("any_int", defects["any_int"]) == ["any_int", "contradictory_asserts", "test program lines 12, 13"]

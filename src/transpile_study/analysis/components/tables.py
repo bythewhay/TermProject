@@ -109,6 +109,7 @@ def harness_defects(path: str | Path | None) -> dict[str, str] | None:
     with open(path, newline="", encoding="utf-8") as f:
         return {r["task_id"]: ", ".join(name for name, bad in (
             ("stub does not compile", r["stub_outcome"] != "pass"),
+            ("asserts contradict each other", bool(r["contradictory_asserts"])),
             ("HumanEval-X solution rejected", r["humaneval_x_outcome"] not in ("", "pass"))) if bad)
             for r in csv.DictReader(f)}
 

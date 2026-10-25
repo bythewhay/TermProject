@@ -6,7 +6,7 @@ import pytest
 from transpile_study.dataset.components.corrections import correct_task
 from transpile_study.dataset.components.selection import screen
 from transpile_study.dataset.harness_check import (
-    humaneval_x_name, humaneval_x_row, humaneval_x_solution, humaneval_x_tu, stub_compiles, stub_source,
+    contradictory_asserts, humaneval_x_name, humaneval_x_row, humaneval_x_solution, humaneval_x_tu, stub_compiles, stub_source,
 )
 from transpile_study.shared.cpp import evaluate_cpp
 from transpile_study.shared.tasks import Task, load_tasks
@@ -38,6 +38,28 @@ def test_stub_source_puts_the_stub_after_the_includes_and_before_the_tests():
              "}\nint main() {\n    auto candidate = ::f;\n}\n", "", None, "", "f")
     assert stub_source(t) == ("#include<assert.h>\nlong f(long x) { return {}; }\n"
                               "int main() {\n    auto candidate = ::f;\n}\n")
+
+
+def test_contradictory_asserts_treat_equal_float_spellings_as_the_same_call():
+    tests = ("}\nint main() {\n    auto candidate = ::any_int;\n"
+             "    assert(candidate((float(2)), (float(3)), (float(1))) == (true));\n"
+             "    assert(candidate((float(3)), (float(4)), (float(7))) == (true));\n"
+             "    assert(candidate((3.0f), (float(4)), (float(7))) == (false));\n}\n")
+    assert contradictory_asserts(tests) == [5, 6]
+
+
+def test_contradictory_asserts_keep_spaces_inside_strings_and_ignore_repeats():
+    tests = ('    assert(candidate(("Example")) == ("Example"));\n'
+             '    assert(candidate(("Exa   mple")) == ("Exa-mple"));\n'
+             '    assert(candidate((2.5f)) == (float(1)));\n'
+             '    assert(candidate((2.50f)) == (1.0f));\n'
+             '    assert(candidate((2.5f)) == (1.0f));\n')
+    assert contradictory_asserts(tests) == []
+
+
+@needs_data
+def test_only_any_int_has_contradictory_asserts():
+    assert [t.task_id for t in corrected_kept() if contradictory_asserts(t.cpp_tests)] == ["HumanEval_92_any_int"]
 
 
 def corrected_kept():

@@ -1,4 +1,4 @@
-"""Why attempts fail on the tasks whose published test harness does not compile."""
+"""Why attempts fail on the tasks whose published test harness does not compile or cannot be passed."""
 from __future__ import annotations
 
 import re

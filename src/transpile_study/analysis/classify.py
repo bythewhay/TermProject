@@ -18,9 +18,16 @@ HEADLINE = ("tasks", "solved per run", "pass@1", "tokens per correct (total)", "
 
 
 def _defect_tasks(path: Path) -> dict[str, dict[str, str]]:
-    """task_id -> its harness_validation row, for the tasks whose stub does not compile."""
+    """task_id -> its harness_validation row, for the tasks whose stub does not compile or whose asserts contradict."""
     with open(path, newline="", encoding="utf-8") as f:
-        return {r["task_id"]: r for r in csv.DictReader(f) if r["stub_outcome"] != "pass"}
+        return {r["task_id"]: r for r in csv.DictReader(f) if r["stub_outcome"] != "pass" or r["contradictory_asserts"]}
+
+
+def _defect_row(task_id: str, row: dict[str, str]) -> list[str]:
+    """[task, defect, detail] for the per-task table."""
+    if row["stub_outcome"] != "pass":
+        return [task_id, compile_cause(row["stub_error"]), row["stub_error"].splitlines()[0] if row["stub_error"] else ""]
+    return [task_id, "contradictory_asserts", f"test program lines {row['contradictory_asserts']}"]
 
 
 def _cause_counts(paths: Sequence[Path], defects: dict, configs: Sequence[str]) -> list[list]:
@@ -62,9 +69,7 @@ def classify_failures(config_path: str, paths: Sequence[Path], out_dir: Path) ->
     defects = _defect_tasks(validation)
     tasks = {t.task_id: t for t in load_selected_tasks(cfg["dataset"]["tasks_file"])}
 
-    stub = [["task", "stub-compile cause", "stub error"]]
-    for task_id, row in sorted(defects.items()):
-        stub.append([task_id, compile_cause(row["stub_error"]), (row["stub_error"] or "").splitlines()[0] if row["stub_error"] else ""])
+    per_task = [["task", "defect", "detail"], *(_defect_row(i, r) for i, r in sorted(defects.items()))]
     causes = _cause_counts(paths, defects, configs)
 
     everything = build_attempts(paths, tasks, configs)
@@ -77,9 +82,12 @@ def classify_failures(config_path: str, paths: Sequence[Path], out_dir: Path) ->
     write_csv(out_dir / "untestable.csv", causes)
     n_all, n_kept = len({a.task_id for a in everything}), len({a.task_id for a in kept})
     lines = ["# Harness-defect tasks", "",
-             f"{len(defects)} task(s) whose test harness does not compile against a stub, read from {validation}. "
+             f"{len(defects)} task(s) whose test harness does not compile against a stub, or whose asserts expect "
+             f"different results for the same call, read from {validation}. "
              f"Run directories: {', '.join(map(str, paths))}.", "",
-             "## Stub-compile cause per task", "", markdown_table(stub),
+             "## Defect per task", "",
+             "A compile cause for a stub that does not compile; `contradictory_asserts` for a test program no "
+             "solution can pass.", "", markdown_table(per_task),
              "## Attempts by cause", "",
              "Per task, condition and configuration, counted across runs. `pass` is an attempt that passed anyway; "
              "`runtime_failure` and `early_failure` are failures other than a compile error.", "",

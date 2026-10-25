@@ -99,9 +99,10 @@ def e2e(tmp_path_factory):
                       Path("data/tasks/fewshot.jsonl"))
         with open("data/tasks/harness_validation.csv", "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
-            w.writerow(["task_id", "stub_outcome", "stub_error", "humaneval_x_outcome", "humaneval_x_detail"])
-            w.writerows([["HumanEval_1_f", "pass", "", "pass", ""], ["HumanEval_23_strlen", "pass", "", "pass", ""],
-                         [DEFECT, "compile_error", UNION_ERROR, "", ""]])
+            w.writerow(["task_id", "stub_outcome", "stub_error", "contradictory_asserts", "humaneval_x_outcome",
+                        "humaneval_x_detail"])
+            w.writerows([["HumanEval_1_f", "pass", "", "", "pass", ""], ["HumanEval_23_strlen", "pass", "", "", "pass", ""],
+                         [DEFECT, "compile_error", UNION_ERROR, "", "", ""]])
         cfg = yaml.safe_load((REPO / "configs" / "experiment.yaml").read_text())
         cfg["prompts"] = {k: str(REPO / v) for k, v in cfg["prompts"].items()}
         Path("experiment.yaml").write_text(yaml.safe_dump(cfg))

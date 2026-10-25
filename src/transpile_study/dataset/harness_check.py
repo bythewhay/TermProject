@@ -1,11 +1,14 @@
 """`study check-harness`: validate each task's C++ harness before any run (design doc §4.1).
 
-Two checks per kept task: the harness compiles against a stub of its published signature, and, for
-HumanEval tasks, it accepts HumanEval-X's hand-written C++ solution wrapped by the py2many adapter.
+Three checks per kept task: the harness compiles against a stub of its published signature, no two of its
+asserts expect different results for the same call, and, for HumanEval tasks, it accepts HumanEval-X's
+hand-written C++ solution wrapped by the py2many adapter.
 """
 
 import csv
 import json
+import re
+from collections import defaultdict
 from pathlib import Path
 
 from transpile_study.shared.adapter import AdapterError, assemble_adapted
@@ -16,7 +19,9 @@ from transpile_study.shared.parallel import run_parallel
 from transpile_study.shared.sandbox.runner import Sandbox
 from transpile_study.shared.tasks import Task, cpp_function_name, load_selected_tasks
 
-COLUMNS = ["task_id", "stub_outcome", "stub_error", "humaneval_x_outcome", "humaneval_x_detail"]
+COLUMNS = ["task_id", "stub_outcome", "stub_error", "contradictory_asserts", "humaneval_x_outcome", "humaneval_x_detail"]
+
+_ASSERT = re.compile(r"^\s*assert\(candidate\((.*)\) == (.*)\);\s*$")
 
 
 def stub_source(task: Task) -> str:
@@ -36,6 +41,23 @@ def stub_compiles(sandbox: Sandbox, cfg: dict, task: Task) -> tuple[bool, str]:
         return False, "compile_timeout"
     lines = result.stderr.splitlines()
     return False, next((ln for ln in lines if "error" in ln), lines[0] if lines else f"exit_{result.exit_code}")
+
+
+def _same_value_spelling(expr: str) -> str:
+    """Spell whole-number float literals alike: `float(3)`, `3.0f` and `3.00f` all become `3.0f`."""
+    expr = re.sub(r"float\((-?\d+)\)", r"\1.0f", expr)
+    return re.sub(r"(?<![\w.])(-?\d+)\.0+f", r"\1.0f", expr)
+
+
+def contradictory_asserts(tests: str) -> list[int]:
+    """1-based lines of asserts that call the candidate with the same arguments as another assert but expect
+    a different result, so no solution passes them all (MultiPL-E erases Python's int/float distinction)."""
+    expected: dict[str, dict[str, list[int]]] = defaultdict(lambda: defaultdict(list))
+    for number, line in enumerate(tests.splitlines(), start=1):
+        m = _ASSERT.match(line)
+        if m:
+            expected[_same_value_spelling(m.group(1))][_same_value_spelling(m.group(2))].append(number)
+    return sorted(n for results in expected.values() if len(results) > 1 for lines in results.values() for n in lines)
 
 
 def humaneval_x_solution(row: dict) -> str:
@@ -61,6 +83,7 @@ def humaneval_x_tu(task: Task, row: dict) -> str:
 def _check(sandbox: Sandbox, cfg: dict, hx_rows: list[dict], task: Task) -> dict[str, str]:
     ok, error = stub_compiles(sandbox, cfg, task)
     record = {"task_id": task.task_id, "stub_outcome": "pass" if ok else "compile_error", "stub_error": error,
+              "contradictory_asserts": ", ".join(map(str, contradictory_asserts(task.cpp_tests))),
               "humaneval_x_outcome": "", "humaneval_x_detail": ""}
     if task.source == "humaneval":
         try:
@@ -95,5 +118,7 @@ def check_harness(config_path: str, stop: StopFlag | None = None) -> None:
         writer.writeheader()
         writer.writerows(records[t.task_id] for t in tasks)
     stub_failures = sum(r["stub_outcome"] != "pass" for r in records.values())
+    contradictions = sum(bool(r["contradictory_asserts"]) for r in records.values())
     hx_failures = sum(r["humaneval_x_outcome"] not in ("", "pass") for r in records.values())
-    print(f"checked {len(tasks)} tasks: {stub_failures} stub failures, {hx_failures} HumanEval-X non-passes; wrote {path}")
+    print(f"checked {len(tasks)} tasks: {stub_failures} stub failures, {contradictions} with contradictory asserts, "
+          f"{hx_failures} HumanEval-X non-passes; wrote {path}")
