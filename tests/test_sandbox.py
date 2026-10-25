@@ -52,8 +52,8 @@ CFG = {"engine": "docker", "image": "img", "network": "none", "memory": "2g", "c
 def test_argv_isolates_and_labels_the_container(tmp_path):
     argv = Sandbox(CFG, label="main").argv(tmp_path, "ts-x")
     for pair in (["--network", "none"], ["--memory", "2g"], ["--memory-swap", "2g"], ["--cpus", "1"],
-                 ["--pids-limit", "256"], ["--name", "ts-x"], ["-v", f"{tmp_path}:/work"],
-                 ["--label", "transpile-study.run=main"]):
+                 ["--pids-limit", "256"], ["--cap-drop", "ALL"], ["--security-opt", "no-new-privileges"],
+                 ["--name", "ts-x"], ["-v", f"{tmp_path}:/work"], ["--label", "transpile-study.run=main"]):
         assert any(argv[i:i + 2] == pair for i in range(len(argv)))
     assert "--rm" in argv and any(a.endswith("/driver/driver.py:ro") for a in argv)
 
@@ -90,6 +90,14 @@ def test_sandbox_round_trips_files(sandbox):
 def test_sandbox_has_no_network(sandbox):
     probe = "import socket; socket.create_connection(('1.1.1.1', 53), timeout=3)"
     assert sandbox.run({}, [Step("net", ["python3", "-c", probe], 10)]).steps[0].exit_code != 0
+
+
+@pytest.mark.sandbox
+def test_sandbox_has_no_capabilities_and_no_new_privileges(sandbox):
+    r = sandbox.run({}, [Step("status", ["cat", "/proc/self/status"], 5)])
+    status = dict(line.split(":\t", 1) for line in r.steps[0].stdout.splitlines() if ":\t" in line)
+    assert {k: status[k].strip() for k in ("CapEff", "CapBnd", "NoNewPrivs")} == {
+        "CapEff": "0000000000000000", "CapBnd": "0000000000000000", "NoNewPrivs": "1"}
 
 
 def test_collect_ignores_symlinks_out_of_the_work_dir(tmp_path):

@@ -107,6 +107,9 @@ H = cpp_harness("#include<assert.h>\n#include<bits/stdc++.h>\nlong f(long x) {\n
     ("long f(long x) { int* p = new int[1]; p[0] = (int)x; delete[] p; volatile int* q = p; return q[0]; }",
      "sanitizer_error", "asan"),
     ("long f(long x) { volatile long spin = x; while (spin > 0) {} return x; }", "timeout", None),
+    # leak: LeakSanitizer must still run with --cap-drop ALL and no-new-privileges
+    ("long f(long x) { int* p = new int[4]; p[0] = (int)x; volatile int* q = p; return q[0]; }",
+     "sanitizer_error", "lsan"),
 ])
 def test_known_programs(sandbox, cfg, generated, outcome, detail):
     o = evaluate_cpp(sandbox, cfg, assemble(generated, H))

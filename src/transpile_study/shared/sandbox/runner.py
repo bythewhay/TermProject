@@ -76,6 +76,7 @@ class Sandbox:
             "--network", c["network"],
             "--memory", c["memory"], "--memory-swap", c["memory"],
             "--cpus", str(c["cpus"]), "--pids-limit", str(c["pids_limit"]),
+            "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
             "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp", "-w", "/work",
             "-v", f"{workdir}:/work", "-v", f"{DRIVER}:/driver/driver.py:ro",
         ]
