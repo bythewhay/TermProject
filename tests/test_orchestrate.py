@@ -1,6 +1,7 @@
 import hashlib
 import itertools
 import json
+import re
 import subprocess
 from contextlib import contextmanager
 from dataclasses import asdict
@@ -108,6 +109,7 @@ class FakeRun:
     def write_config(self, configs: list[str]) -> Path:
         cfg = yaml.safe_load((REPO / "configs" / "experiment.yaml").read_text())
         cfg["configurations"] = {c: cfg["configurations"][c] for c in configs}
+        cfg.pop("llama_version")   # the fake model has no llama build to check
         cfg["prompts"] = {k: str(REPO / v) for k, v in cfg["prompts"].items()}
         cfg["dataset"]["few_shot_file"] = str(self.root / "fewshot.jsonl")
         (self.root / "fewshot.jsonl").write_text(json.dumps(asdict(EXAMPLE)) + "\n")
@@ -251,6 +253,27 @@ def test_executor_extracts_cpp_answers_by_the_cpp_name(fake_executor):
     assert all(calls[kind]["code"].startswith("long string_length(") for kind in ("C0", "B", "BO"))
 
 
+@pytest.mark.parametrize("pin, value, message", [
+    ("sha256", "abc", "has sha256 f00, not the abc pinned"),
+    ("llama_version", "version: 2", "reports 'version: 1', not the pinned 'version: 2'"),
+])
+def test_a_session_refuses_a_model_or_llama_build_that_differs_from_its_pin(fake_executor, monkeypatch, pin, value, message):
+    monkeypatch.setattr(orchestrate, "git_commit", lambda: "aaa")
+    monkeypatch.setattr(orchestrate, "llama_version", lambda llama_bin: "version: 1\nbuilt with clang")
+    monkeypatch.setattr(orchestrate, "gpu_snapshot", dict)
+    monkeypatch.setattr(orchestrate, "file_sha256", lambda path: "f00")
+    executor = fake_executor.make_executor(["baseline"])
+    executor.model_cfg = {"path": "model.gguf", "sha256": "f00"}
+    executor.cfg["llama_version"] = "version: 1"
+    executor.sandbox.describe = lambda: {"image_id": "img"}
+    executor.write_manifest()   # both pins match
+    (executor.model_cfg if pin == "sha256" else executor.cfg)[pin] = value
+    with pytest.raises(SystemExit, match=re.escape(message)):
+        executor.write_manifest()
+    sessions = json.loads((fake_executor.root / "runs" / "main" / "manifest.json").read_text())["runs"]["1"]["sessions"]
+    assert len(sessions) == 1   # the refused session is not recorded
+
+
 def test_an_unknown_step_is_an_error(fake_executor):
     executor = fake_executor.make_executor(["baseline"])
     with pytest.raises(ValueError, match="unknown step"):
@@ -276,7 +299,7 @@ def test_a_resumed_run_keeps_its_first_provenance_and_lists_each_session(fake_ex
     assert list(entry["config"]["configurations"]) == ["baseline"]
     assert [s["git_commit"] for s in entry["sessions"]] == ["aaa", "bbb-dirty"]
     assert entry["started_at"] == entry["sessions"][0]["started_at"]
-    assert manifest["model_sha256"] == "f00" and len(hashes) == 1   # hashed once per run id
+    assert manifest["model_sha256"] == "f00" and len(hashes) == 2   # hashed every session
     # every session records what can change results besides the commit: the image, the llama binary, the model
     assert [(s["image_id"], s["llama_version"], s["model_sha256"]) for s in entry["sessions"]] == [
         ("img1", "v1", "f00"), ("img2", "v2", "f00")]

@@ -79,7 +79,7 @@ def current_provenance(config_path: str) -> dict[str, str]:
 
 def provenance_drift(run_id: str, config_path: str) -> str | None:
     """How a later session in runs/<id>/manifest.json, or a session started now, differs from the run id's
-    first session in its sandbox image, llama version or (recorded, hashed once) model hash. None before
+    first session in its sandbox image, llama version or model hash. None before
     the first session; a clear message, never a skipped check, when the image cannot be described."""
     path = Path("runs") / run_id / "manifest.json"
     manifest = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}

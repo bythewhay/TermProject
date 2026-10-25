@@ -2,6 +2,7 @@
 
 model: qwen3-8b                     # configs/models/<model>.yaml
 llama_bin: ~/.local/bin/llama
+llama_version: "version: 0.7.0-dev (build 11706, commit f74e2fa6a)"   # first line of `llama version`; checked every session
 server: {host: 127.0.0.1, port: 8091, ctx_size: 20480, n_gpu_layers: all, flash_attn: "on", cache_type: f16, startup_timeout_s: 300}
 
 runs: 3                             # §7; three, chosen after pilot-02 (report/notes.md, "pilot-02: run-to-run variation")

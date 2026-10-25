@@ -220,7 +220,8 @@ class RunExecutor:
         path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
     def write_manifest(self) -> None:
-        """Record this session (a start or a resume) of the run; the model is hashed once per run id."""
+        """Record this session (a start or a resume) of the run. Every session hashes the model, and exits
+        when the model file or the llama build differs from its pin (check_pins)."""
         provenance = {
             "sandbox": self.sandbox.describe(),   # first, so an unreachable Docker fails before the long hash
             "git_commit": git_commit(),
@@ -229,17 +230,29 @@ class RunExecutor:
             "llama_version": llama_version(self.llama_bin),
             "gpu_idle": gpu_snapshot(),
         }
+        print(f"hashing {self.model_path} ...", flush=True)
+        model_sha256 = file_sha256(self.model_path)
+        check_pins(self.cfg, self.model_cfg, self.model_path, model_sha256, provenance["llama_version"])
         with self._manifest() as (manifest, entry):
-            if "model_sha256" not in manifest:
-                print(f"hashing {self.model_path} ...", flush=True)
-                manifest["model_sha256"] = file_sha256(self.model_path)
-            record_session(entry, provenance, manifest["model_sha256"], now_iso())
+            manifest.setdefault("model_sha256", model_sha256)
+            record_session(entry, provenance, model_sha256, now_iso())
+
+
+def check_pins(cfg: dict, model_cfg: dict, model_path: str, model_sha256: str, version: str) -> None:
+    """SystemExit when the model file's sha256 differs from configs/models/<model>.yaml's `sha256`, or the first
+    line of `llama version` from the config's `llama_version`. A pin that is not set is not checked."""
+    if (pinned := model_cfg.get("sha256")) and model_sha256 != pinned:
+        raise SystemExit(f"{model_path} has sha256 {model_sha256}, not the {pinned} pinned in "
+                         f"configs/models/{cfg['model']}.yaml")
+    first_line = version.splitlines()[0] if version else ""
+    if (pinned := cfg.get("llama_version")) and first_line != pinned:
+        raise SystemExit(f"{cfg['llama_bin']} reports {first_line!r}, not the pinned {pinned!r}")
 
 
 def record_session(entry: dict, provenance: dict, model_sha256: str, started_at: str) -> None:
     """Add one session to a run's manifest entry. The entry keeps its first session's provenance; every
     session appends its start time, git commit, sandbox image id, llama version and model hash, which
-    frozen_drift compares with the run id's first session (the model is hashed once per run id)."""
+    frozen_drift compares with the run id's first session."""
     for field, value in {"started_at": started_at, **provenance}.items():
         entry.setdefault(field, value)
     entry.setdefault("sessions", []).append({
