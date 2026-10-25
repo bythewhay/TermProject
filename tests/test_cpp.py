@@ -102,8 +102,10 @@ H = cpp_harness("#include<assert.h>\n#include<bits/stdc++.h>\nlong f(long x) {\n
     ("long f(long x) { return x; }", "pass", None),
     ("long f(long x) { std::vector<long> v{x}; return v[0]; }", "compile_error", None),   # harness includes come later
     ("long f(long x) { return x + 1; }", "failed_test", "assertion"),
-    # use-after-free: an out-of-bounds read of new int[1] trips UBSan's object-size check before ASan
-    ("long f(long x) { int* p = new int[1]; p[0] = (int)x; delete[] p; return p[0]; }", "sanitizer_error", "asan"),
+    # use-after-free: an out-of-bounds read of new int[1] trips UBSan's object-size check before ASan, and
+    # g++ 13 at -O1 forwards a plain store to the read after delete[], so read through a volatile pointer
+    ("long f(long x) { int* p = new int[1]; p[0] = (int)x; delete[] p; volatile int* q = p; return q[0]; }",
+     "sanitizer_error", "asan"),
     ("long f(long x) { volatile long spin = x; while (spin > 0) {} return x; }", "timeout", None),
 ])
 def test_known_programs(sandbox, cfg, generated, outcome, detail):
