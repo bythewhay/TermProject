@@ -1,0 +1,19 @@
+{
+  "kept": {
+    "humaneval": 153,
+    "mbpp": 289
+  },
+  "excluded": {
+    "c": 41,
+    "d": 40,
+    "few_shot": 3,
+    "b": 32
+  },
+  "corrections": {
+    "global_reference": 445,
+    "cppthon_prose": 88,
+    "typing_import": 18,
+    "cppthon_url": 10
+  },
+  "prompts_corrected": 95
+}

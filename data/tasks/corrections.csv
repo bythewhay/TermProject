@@ -1,0 +1,562 @@
+task_id,field,kind,line,before,after
+HumanEval_0_has_close_elements,cpp_tests,global_reference,3,    auto candidate = has_close_elements;,    auto candidate = ::has_close_elements;
+HumanEval_1_separate_paren_groups,cpp_tests,global_reference,3,    auto candidate = separate_paren_groups;,    auto candidate = ::separate_paren_groups;
+HumanEval_2_truncate_number,cpp_tests,global_reference,3,    auto candidate = truncate_number;,    auto candidate = ::truncate_number;
+HumanEval_3_below_zero,cpp_tests,global_reference,3,    auto candidate = below_zero;,    auto candidate = ::below_zero;
+HumanEval_4_mean_absolute_deviation,cpp_tests,global_reference,3,    auto candidate = mean_absolute_deviation;,    auto candidate = ::mean_absolute_deviation;
+HumanEval_5_intersperse,cpp_tests,global_reference,3,    auto candidate = intersperse;,    auto candidate = ::intersperse;
+HumanEval_6_parse_nested_parens,cpp_tests,global_reference,3,    auto candidate = parse_nested_parens;,    auto candidate = ::parse_nested_parens;
+HumanEval_7_filter_by_substring,cpp_tests,global_reference,3,    auto candidate = filter_by_substring;,    auto candidate = ::filter_by_substring;
+HumanEval_8_sum_product,cpp_tests,global_reference,3,    auto candidate = sum_product;,    auto candidate = ::sum_product;
+HumanEval_9_rolling_max,cpp_tests,global_reference,3,    auto candidate = rolling_max;,    auto candidate = ::rolling_max;
+HumanEval_10_make_palindrome,cpp_tests,global_reference,3,    auto candidate = make_palindrome;,    auto candidate = ::make_palindrome;
+HumanEval_11_string_xor,cpp_tests,global_reference,3,    auto candidate = string_xor;,    auto candidate = ::string_xor;
+HumanEval_13_greatest_common_divisor,cpp_tests,global_reference,3,    auto candidate = greatest_common_divisor;,    auto candidate = ::greatest_common_divisor;
+HumanEval_14_all_prefixes,cpp_tests,global_reference,3,    auto candidate = all_prefixes;,    auto candidate = ::all_prefixes;
+HumanEval_15_string_sequence,cpp_tests,global_reference,3,    auto candidate = string_sequence;,    auto candidate = ::string_sequence;
+HumanEval_16_count_distinct_characters,cpp_tests,global_reference,3,    auto candidate = count_distinct_characters;,    auto candidate = ::count_distinct_characters;
+HumanEval_17_parse_music,cpp_tests,global_reference,3,    auto candidate = parse_music;,    auto candidate = ::parse_music;
+HumanEval_18_how_many_times,cpp_tests,global_reference,3,    auto candidate = how_many_times;,    auto candidate = ::how_many_times;
+HumanEval_19_sort_numbers,cpp_tests,global_reference,3,    auto candidate = sort_numbers;,    auto candidate = ::sort_numbers;
+HumanEval_20_find_closest_elements,cpp_tests,global_reference,3,    auto candidate = find_closest_elements;,    auto candidate = ::find_closest_elements;
+HumanEval_21_rescale_to_unit,cpp_tests,global_reference,3,    auto candidate = rescale_to_unit;,    auto candidate = ::rescale_to_unit;
+HumanEval_23_strlen,cpp_tests,global_reference,3,    auto candidate = string_length;,    auto candidate = ::string_length;
+HumanEval_24_largest_divisor,cpp_tests,global_reference,3,    auto candidate = largest_divisor;,    auto candidate = ::largest_divisor;
+HumanEval_25_factorize,cpp_tests,global_reference,3,    auto candidate = factorize;,    auto candidate = ::factorize;
+HumanEval_26_remove_duplicates,cpp_tests,global_reference,3,    auto candidate = remove_duplicates;,    auto candidate = ::remove_duplicates;
+HumanEval_27_flip_case,cpp_tests,global_reference,3,    auto candidate = flip_case;,    auto candidate = ::flip_case;
+HumanEval_28_concatenate,cpp_tests,global_reference,3,    auto candidate = concatenate;,    auto candidate = ::concatenate;
+HumanEval_29_filter_by_prefix,cpp_tests,global_reference,3,    auto candidate = filter_by_prefix;,    auto candidate = ::filter_by_prefix;
+HumanEval_30_get_positive,cpp_tests,global_reference,3,    auto candidate = get_positive;,    auto candidate = ::get_positive;
+HumanEval_31_is_prime,cpp_tests,global_reference,3,    auto candidate = is_prime;,    auto candidate = ::is_prime;
+HumanEval_33_sort_third,cpp_tests,global_reference,3,    auto candidate = sort_third;,    auto candidate = ::sort_third;
+HumanEval_34_unique,cpp_tests,global_reference,3,    auto candidate = unique;,    auto candidate = ::unique;
+HumanEval_35_max_element,cpp_tests,global_reference,3,    auto candidate = max_element;,    auto candidate = ::max_element;
+HumanEval_36_fizz_buzz,cpp_tests,global_reference,3,    auto candidate = fizz_buzz;,    auto candidate = ::fizz_buzz;
+HumanEval_37_sort_even,cpp_tests,global_reference,3,    auto candidate = sort_even;,    auto candidate = ::sort_even;
+HumanEval_39_prime_fib,cpp_tests,global_reference,3,    auto candidate = prime_fib;,    auto candidate = ::prime_fib;
+HumanEval_40_triples_sum_to_zero,cpp_tests,global_reference,3,    auto candidate = triples_sum_to_zero;,    auto candidate = ::triples_sum_to_zero;
+HumanEval_41_car_race_collision,cpp_tests,global_reference,3,    auto candidate = car_race_collision;,    auto candidate = ::car_race_collision;
+HumanEval_42_incr_list,cpp_tests,global_reference,3,    auto candidate = incr_list;,    auto candidate = ::incr_list;
+HumanEval_43_pairs_sum_to_zero,cpp_tests,global_reference,3,    auto candidate = pairs_sum_to_zero;,    auto candidate = ::pairs_sum_to_zero;
+HumanEval_44_change_base,cpp_tests,global_reference,3,    auto candidate = change_base;,    auto candidate = ::change_base;
+HumanEval_45_triangle_area,cpp_tests,global_reference,3,    auto candidate = triangle_area;,    auto candidate = ::triangle_area;
+HumanEval_46_fib4,cpp_tests,global_reference,3,    auto candidate = fib4;,    auto candidate = ::fib4;
+HumanEval_47_median,cpp_tests,global_reference,3,    auto candidate = median;,    auto candidate = ::median;
+HumanEval_48_is_palindrome,cpp_tests,global_reference,3,    auto candidate = is_palindrome;,    auto candidate = ::is_palindrome;
+HumanEval_49_modp,cpp_tests,global_reference,3,    auto candidate = modp;,    auto candidate = ::modp;
+HumanEval_51_remove_vowels,cpp_tests,global_reference,3,    auto candidate = remove_vowels;,    auto candidate = ::remove_vowels;
+HumanEval_52_below_threshold,cpp_tests,global_reference,3,    auto candidate = below_threshold;,    auto candidate = ::below_threshold;
+HumanEval_53_add,cpp_tests,global_reference,3,    auto candidate = add;,    auto candidate = ::add;
+HumanEval_54_same_chars,cpp_tests,global_reference,3,    auto candidate = same_chars;,    auto candidate = ::same_chars;
+HumanEval_55_fib,cpp_tests,global_reference,3,    auto candidate = fib;,    auto candidate = ::fib;
+HumanEval_56_correct_bracketing,cpp_tests,global_reference,3,    auto candidate = correct_bracketing;,    auto candidate = ::correct_bracketing;
+HumanEval_57_monotonic,cpp_tests,global_reference,3,    auto candidate = monotonic;,    auto candidate = ::monotonic;
+HumanEval_58_common,cpp_tests,global_reference,3,    auto candidate = common;,    auto candidate = ::common;
+HumanEval_59_largest_prime_factor,cpp_tests,global_reference,3,    auto candidate = largest_prime_factor;,    auto candidate = ::largest_prime_factor;
+HumanEval_60_sum_to_n,cpp_tests,global_reference,3,    auto candidate = sum_to_n;,    auto candidate = ::sum_to_n;
+HumanEval_61_correct_bracketing,cpp_tests,global_reference,3,    auto candidate = correct_bracketing;,    auto candidate = ::correct_bracketing;
+HumanEval_62_derivative,cpp_tests,global_reference,3,    auto candidate = derivative;,    auto candidate = ::derivative;
+HumanEval_63_fibfib,cpp_tests,global_reference,3,    auto candidate = fibfib;,    auto candidate = ::fibfib;
+HumanEval_64_vowels_count,cpp_tests,global_reference,3,    auto candidate = vowels_count;,    auto candidate = ::vowels_count;
+HumanEval_65_circular_shift,cpp_tests,global_reference,3,    auto candidate = circular_shift;,    auto candidate = ::circular_shift;
+HumanEval_66_digitSum,cpp_tests,global_reference,3,    auto candidate = digitSum;,    auto candidate = ::digitSum;
+HumanEval_67_fruit_distribution,cpp_tests,global_reference,3,    auto candidate = fruit_distribution;,    auto candidate = ::fruit_distribution;
+HumanEval_68_pluck,cpp_tests,global_reference,3,    auto candidate = pluck;,    auto candidate = ::pluck;
+HumanEval_69_search,cpp_tests,global_reference,3,    auto candidate = search;,    auto candidate = ::search;
+HumanEval_70_strange_sort_list,cpp_tests,global_reference,3,    auto candidate = strange_sort_list;,    auto candidate = ::strange_sort_list;
+HumanEval_71_triangle_area,cpp_tests,global_reference,3,    auto candidate = triangle_area;,    auto candidate = ::triangle_area;
+HumanEval_72_will_it_fly,cpp_tests,global_reference,3,    auto candidate = will_it_fly;,    auto candidate = ::will_it_fly;
+HumanEval_73_smallest_change,cpp_tests,global_reference,3,    auto candidate = smallest_change;,    auto candidate = ::smallest_change;
+HumanEval_74_total_match,cpp_tests,global_reference,3,    auto candidate = total_match;,    auto candidate = ::total_match;
+HumanEval_75_is_multiply_prime,cpp_tests,global_reference,3,    auto candidate = is_multiply_prime;,    auto candidate = ::is_multiply_prime;
+HumanEval_76_is_simple_power,cpp_tests,global_reference,3,    auto candidate = is_simple_power;,    auto candidate = ::is_simple_power;
+HumanEval_77_iscube,cpp_tests,global_reference,3,    auto candidate = iscube;,    auto candidate = ::iscube;
+HumanEval_78_hex_key,cpp_tests,global_reference,3,    auto candidate = hex_key;,    auto candidate = ::hex_key;
+HumanEval_79_decimal_to_binary,cpp_tests,global_reference,3,    auto candidate = decimal_to_binary;,    auto candidate = ::decimal_to_binary;
+HumanEval_80_is_happy,cpp_tests,global_reference,3,    auto candidate = is_happy;,    auto candidate = ::is_happy;
+HumanEval_81_numerical_letter_grade,cpp_tests,global_reference,3,    auto candidate = numerical_letter_grade;,    auto candidate = ::numerical_letter_grade;
+HumanEval_82_prime_length,cpp_tests,global_reference,3,    auto candidate = prime_length;,    auto candidate = ::prime_length;
+HumanEval_83_starts_one_ends,cpp_tests,global_reference,3,    auto candidate = starts_one_ends;,    auto candidate = ::starts_one_ends;
+HumanEval_84_solve,cpp_tests,global_reference,3,    auto candidate = solve;,    auto candidate = ::solve;
+HumanEval_85_add,cpp_tests,global_reference,3,    auto candidate = add;,    auto candidate = ::add;
+HumanEval_86_anti_shuffle,cpp_tests,global_reference,3,    auto candidate = anti_shuffle;,    auto candidate = ::anti_shuffle;
+HumanEval_87_get_row,cpp_tests,global_reference,3,    auto candidate = get_row;,    auto candidate = ::get_row;
+HumanEval_88_sort_array,cpp_tests,global_reference,3,    auto candidate = sort_array;,    auto candidate = ::sort_array;
+HumanEval_89_encrypt,cpp_tests,global_reference,3,    auto candidate = encrypt;,    auto candidate = ::encrypt;
+HumanEval_91_is_bored,cpp_tests,global_reference,3,    auto candidate = is_bored;,    auto candidate = ::is_bored;
+HumanEval_92_any_int,cpp_tests,global_reference,3,    auto candidate = any_int;,    auto candidate = ::any_int;
+HumanEval_93_encode,cpp_tests,global_reference,3,    auto candidate = encode;,    auto candidate = ::encode;
+HumanEval_94_skjkasdkd,cpp_tests,global_reference,3,    auto candidate = skjkasdkd;,    auto candidate = ::skjkasdkd;
+HumanEval_95_check_dict_case,cpp_tests,global_reference,3,    auto candidate = check_dict_case;,    auto candidate = ::check_dict_case;
+HumanEval_96_count_up_to,cpp_tests,global_reference,3,    auto candidate = count_up_to;,    auto candidate = ::count_up_to;
+HumanEval_97_multiply,cpp_tests,global_reference,3,    auto candidate = multiply;,    auto candidate = ::multiply;
+HumanEval_98_count_upper,cpp_tests,global_reference,3,    auto candidate = count_upper;,    auto candidate = ::count_upper;
+HumanEval_99_closest_integer,cpp_tests,global_reference,3,    auto candidate = closest_integer;,    auto candidate = ::closest_integer;
+HumanEval_100_make_a_pile,cpp_tests,global_reference,3,    auto candidate = make_a_pile;,    auto candidate = ::make_a_pile;
+HumanEval_101_words_string,cpp_tests,global_reference,3,    auto candidate = words_string;,    auto candidate = ::words_string;
+HumanEval_102_choose_num,cpp_tests,global_reference,3,    auto candidate = choose_num;,    auto candidate = ::choose_num;
+HumanEval_103_rounded_avg,cpp_tests,global_reference,3,    auto candidate = rounded_avg;,    auto candidate = ::rounded_avg;
+HumanEval_104_unique_digits,cpp_tests,global_reference,3,    auto candidate = unique_digits;,    auto candidate = ::unique_digits;
+HumanEval_105_by_length,cpp_tests,global_reference,3,    auto candidate = by_length;,    auto candidate = ::by_length;
+HumanEval_106_f,cpp_tests,global_reference,3,    auto candidate = f;,    auto candidate = ::f;
+HumanEval_107_even_odd_palindrome,cpp_tests,global_reference,3,    auto candidate = even_odd_palindrome;,    auto candidate = ::even_odd_palindrome;
+HumanEval_108_count_nums,cpp_tests,global_reference,3,    auto candidate = count_nums;,    auto candidate = ::count_nums;
+HumanEval_109_move_one_ball,cpp_tests,global_reference,3,    auto candidate = move_one_ball;,    auto candidate = ::move_one_ball;
+HumanEval_110_exchange,cpp_tests,global_reference,3,    auto candidate = exchange;,    auto candidate = ::exchange;
+HumanEval_111_histogram,cpp_tests,global_reference,3,    auto candidate = histogram;,    auto candidate = ::histogram;
+HumanEval_112_reverse_delete,cpp_tests,global_reference,3,    auto candidate = reverse_delete;,    auto candidate = ::reverse_delete;
+HumanEval_113_odd_count,cpp_tests,global_reference,3,    auto candidate = odd_count;,    auto candidate = ::odd_count;
+HumanEval_114_minSubArraySum,cpp_tests,global_reference,3,    auto candidate = minSubArraySum;,    auto candidate = ::minSubArraySum;
+HumanEval_115_max_fill,cpp_tests,global_reference,3,    auto candidate = max_fill;,    auto candidate = ::max_fill;
+HumanEval_116_sort_array,cpp_tests,global_reference,3,    auto candidate = sort_array;,    auto candidate = ::sort_array;
+HumanEval_117_select_words,cpp_tests,global_reference,3,    auto candidate = select_words;,    auto candidate = ::select_words;
+HumanEval_118_get_closest_vowel,cpp_tests,global_reference,3,    auto candidate = get_closest_vowel;,    auto candidate = ::get_closest_vowel;
+HumanEval_119_match_parens,cpp_tests,global_reference,3,    auto candidate = match_parens;,    auto candidate = ::match_parens;
+HumanEval_120_maximum,cpp_tests,global_reference,3,    auto candidate = maximum;,    auto candidate = ::maximum;
+HumanEval_121_solution,cpp_tests,global_reference,3,    auto candidate = solution;,    auto candidate = ::solution;
+HumanEval_122_add_elements,cpp_tests,global_reference,3,    auto candidate = add_elements;,    auto candidate = ::add_elements;
+HumanEval_123_get_odd_collatz,cpp_tests,global_reference,3,    auto candidate = get_odd_collatz;,    auto candidate = ::get_odd_collatz;
+HumanEval_124_valid_date,cpp_tests,global_reference,3,    auto candidate = valid_date;,    auto candidate = ::valid_date;
+HumanEval_125_split_words,cpp_tests,global_reference,3,    auto candidate = split_words;,    auto candidate = ::split_words;
+HumanEval_126_is_sorted,cpp_tests,global_reference,3,    auto candidate = is_sorted;,    auto candidate = ::is_sorted;
+HumanEval_127_intersection,cpp_tests,global_reference,3,    auto candidate = intersection;,    auto candidate = ::intersection;
+HumanEval_129_minPath,cpp_tests,global_reference,3,    auto candidate = minPath;,    auto candidate = ::minPath;
+HumanEval_130_tri,cpp_tests,global_reference,3,    auto candidate = tri;,    auto candidate = ::tri;
+HumanEval_131_digits,cpp_tests,global_reference,3,    auto candidate = digits;,    auto candidate = ::digits;
+HumanEval_132_is_nested,cpp_tests,global_reference,3,    auto candidate = is_nested;,    auto candidate = ::is_nested;
+HumanEval_133_sum_squares,cpp_tests,global_reference,3,    auto candidate = sum_squares;,    auto candidate = ::sum_squares;
+HumanEval_134_check_if_last_char_is_a_letter,cpp_tests,global_reference,3,    auto candidate = check_if_last_char_is_a_letter;,    auto candidate = ::check_if_last_char_is_a_letter;
+HumanEval_135_can_arrange,cpp_tests,global_reference,3,    auto candidate = can_arrange;,    auto candidate = ::can_arrange;
+HumanEval_137_compare_one,cpp_tests,global_reference,3,    auto candidate = compare_one;,    auto candidate = ::compare_one;
+HumanEval_138_is_equal_to_sum_even,cpp_tests,global_reference,3,    auto candidate = is_equal_to_sum_even;,    auto candidate = ::is_equal_to_sum_even;
+HumanEval_139_special_factorial,cpp_tests,global_reference,3,    auto candidate = special_factorial;,    auto candidate = ::special_factorial;
+HumanEval_140_fix_spaces,cpp_tests,global_reference,3,    auto candidate = fix_spaces;,    auto candidate = ::fix_spaces;
+HumanEval_141_file_name_check,cpp_tests,global_reference,3,    auto candidate = file_name_check;,    auto candidate = ::file_name_check;
+HumanEval_142_sum_squares,cpp_tests,global_reference,3,    auto candidate = sum_squares;,    auto candidate = ::sum_squares;
+HumanEval_143_words_in_sentence,cpp_tests,global_reference,3,    auto candidate = words_in_sentence;,    auto candidate = ::words_in_sentence;
+HumanEval_144_simplify,cpp_tests,global_reference,3,    auto candidate = simplify;,    auto candidate = ::simplify;
+HumanEval_145_order_by_points,cpp_tests,global_reference,3,    auto candidate = order_by_points;,    auto candidate = ::order_by_points;
+HumanEval_146_specialFilter,cpp_tests,global_reference,3,    auto candidate = specialFilter;,    auto candidate = ::specialFilter;
+HumanEval_147_get_max_triples,cpp_tests,global_reference,3,    auto candidate = get_max_triples;,    auto candidate = ::get_max_triples;
+HumanEval_148_bf,cpp_tests,global_reference,3,    auto candidate = bf;,    auto candidate = ::bf;
+HumanEval_149_sorted_list_sum,cpp_tests,global_reference,3,    auto candidate = sorted_list_sum;,    auto candidate = ::sorted_list_sum;
+HumanEval_150_x_or_y,cpp_tests,global_reference,3,    auto candidate = x_or_y;,    auto candidate = ::x_or_y;
+HumanEval_152_compare,cpp_tests,global_reference,3,    auto candidate = compare;,    auto candidate = ::compare;
+HumanEval_153_Strongest_Extension,cpp_tests,global_reference,3,    auto candidate = Strongest_Extension;,    auto candidate = ::Strongest_Extension;
+HumanEval_154_cycpattern_check,cpp_tests,global_reference,3,    auto candidate = cycpattern_check;,    auto candidate = ::cycpattern_check;
+HumanEval_155_even_odd_count,cpp_tests,global_reference,3,    auto candidate = even_odd_count;,    auto candidate = ::even_odd_count;
+HumanEval_156_int_to_mini_roman,cpp_tests,global_reference,3,    auto candidate = int_to_mini_roman;,    auto candidate = ::int_to_mini_roman;
+HumanEval_157_right_angle_triangle,cpp_tests,global_reference,3,    auto candidate = right_angle_triangle;,    auto candidate = ::right_angle_triangle;
+HumanEval_158_find_max,cpp_tests,global_reference,3,    auto candidate = find_max;,    auto candidate = ::find_max;
+HumanEval_159_eat,cpp_tests,global_reference,3,    auto candidate = eat;,    auto candidate = ::eat;
+HumanEval_160_do_algebra,cpp_tests,global_reference,3,    auto candidate = do_algebra;,    auto candidate = ::do_algebra;
+HumanEval_161_solve,cpp_tests,global_reference,3,    auto candidate = solve;,    auto candidate = ::solve;
+HumanEval_163_generate_integers,cpp_tests,global_reference,3,    auto candidate = generate_integers;,    auto candidate = ::generate_integers;
+mbpp_3_is_not_prime,cpp_prompt,cppthon_prose,3,// Write a cppthon function to identify non-prime numbers.,// Write a C++ function to identify non-prime numbers.
+mbpp_3_is_not_prime,cpp_tests,global_reference,3,    auto candidate = is_not_prime;,    auto candidate = ::is_not_prime;
+mbpp_4_heap_queue_largest,cpp_tests,global_reference,3,    auto candidate = heap_queue_largest;,    auto candidate = ::heap_queue_largest;
+mbpp_6_differ_At_One_Bit_Pos,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether the two numbers differ at one bit position only or not.,// Write a C++ function to check whether the two numbers differ at one bit position only or not.
+mbpp_6_differ_At_One_Bit_Pos,cpp_tests,global_reference,3,    auto candidate = differ_At_One_Bit_Pos;,    auto candidate = ::differ_At_One_Bit_Pos;
+mbpp_8_square_nums,cpp_tests,global_reference,3,    auto candidate = square_nums;,    auto candidate = ::square_nums;
+mbpp_9_find_Rotations,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the minimum number of rotations (greater than 0) required to get the same string.,// Write a C++ function to find the minimum number of rotations (greater than 0) required to get the same string.
+mbpp_9_find_Rotations,cpp_tests,global_reference,3,    auto candidate = find_Rotations;,    auto candidate = ::find_Rotations;
+mbpp_11_remove_Occ,cpp_prompt,cppthon_prose,3,// Write a cppthon function to remove first and last occurrence of a given character from the string.,// Write a C++ function to remove first and last occurrence of a given character from the string.
+mbpp_11_remove_Occ,cpp_tests,global_reference,3,    auto candidate = remove_Occ;,    auto candidate = ::remove_Occ;
+mbpp_12_sort_matrix,cpp_tests,global_reference,3,    auto candidate = sort_matrix;,    auto candidate = ::sort_matrix;
+mbpp_14_find_Volume,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the volume of a triangular prism.,// Write a C++ function to find the volume of a triangular prism.
+mbpp_14_find_Volume,cpp_tests,global_reference,3,    auto candidate = find_Volume;,    auto candidate = ::find_Volume;
+mbpp_17_square_perimeter,cpp_tests,global_reference,3,    auto candidate = square_perimeter;,    auto candidate = ::square_perimeter;
+mbpp_18_remove_dirty_chars,cpp_tests,global_reference,3,    auto candidate = remove_dirty_chars;,    auto candidate = ::remove_dirty_chars;
+mbpp_19_test_duplicate,cpp_tests,global_reference,3,    auto candidate = test_duplicate;,    auto candidate = ::test_duplicate;
+mbpp_20_is_woodall,cpp_tests,global_reference,3,    auto candidate = is_woodall;,    auto candidate = ::is_woodall;
+mbpp_58_opposite_Signs,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether the given two integers have opposite sign or not.,// Write a C++ function to check whether the given two integers have opposite sign or not.
+mbpp_58_opposite_Signs,cpp_tests,global_reference,3,    auto candidate = opposite_Signs;,    auto candidate = ::opposite_Signs;
+mbpp_59_is_octagonal,cpp_tests,global_reference,3,    auto candidate = is_octagonal;,    auto candidate = ::is_octagonal;
+mbpp_62_smallest_num,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find smallest number in a vector.,// Write a C++ function to find smallest number in a vector.
+mbpp_62_smallest_num,cpp_tests,global_reference,3,    auto candidate = smallest_num;,    auto candidate = ::smallest_num;
+mbpp_63_max_difference,cpp_tests,global_reference,3,    auto candidate = max_difference;,    auto candidate = ::max_difference;
+mbpp_64_subject_marks,cpp_tests,global_reference,3,    auto candidate = subject_marks;,    auto candidate = ::subject_marks;
+mbpp_65_recursive_list_sum,cpp_tests,global_reference,3,    auto candidate = recursive_list_sum;,    auto candidate = ::recursive_list_sum;
+mbpp_65_recursive_list_sum,python_prompt,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_65_recursive_list_sum,reference_python,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_66_pos_count,cpp_prompt,cppthon_prose,3,// Write a cppthon function to count the number of positive numbers in a vector.,// Write a C++ function to count the number of positive numbers in a vector.
+mbpp_66_pos_count,cpp_tests,global_reference,3,    auto candidate = pos_count;,    auto candidate = ::pos_count;
+mbpp_67_bell_number,cpp_tests,global_reference,3,    auto candidate = bell_number;,    auto candidate = ::bell_number;
+mbpp_68_is_Monotonic,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether the given vector is monotonic or not.,// Write a C++ function to check whether the given vector is monotonic or not.
+mbpp_68_is_Monotonic,cpp_tests,global_reference,3,    auto candidate = is_Monotonic;,    auto candidate = ::is_Monotonic;
+mbpp_69_is_sublist,cpp_tests,global_reference,3,    auto candidate = is_sublist;,    auto candidate = ::is_sublist;
+mbpp_71_comb_sort,cpp_tests,global_reference,3,    auto candidate = comb_sort;,    auto candidate = ::comb_sort;
+mbpp_72_dif_Square,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether the given number can be represented as the difference of two squares or not.,// Write a C++ function to check whether the given number can be represented as the difference of two squares or not.
+mbpp_72_dif_Square,cpp_tests,global_reference,3,    auto candidate = dif_Square;,    auto candidate = ::dif_Square;
+mbpp_74_is_samepatterns,cpp_tests,global_reference,3,    auto candidate = is_samepatterns;,    auto candidate = ::is_samepatterns;
+mbpp_77_is_Diff,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find whether a number is divisible by 11.,// Write a C++ function to find whether a number is divisible by 11.
+mbpp_77_is_Diff,cpp_tests,global_reference,3,    auto candidate = is_Diff;,    auto candidate = ::is_Diff;
+mbpp_79_word_len,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether the length of the word is odd or not.,// Write a C++ function to check whether the length of the word is odd or not.
+mbpp_79_word_len,cpp_tests,global_reference,3,    auto candidate = word_len;,    auto candidate = ::word_len;
+mbpp_80_tetrahedral_number,cpp_tests,global_reference,3,    auto candidate = tetrahedral_number;,    auto candidate = ::tetrahedral_number;
+mbpp_83_get_Char,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the character made by adding the ASCII value of all the characters of the given string modulo 26.,// Write a C++ function to find the character made by adding the ASCII value of all the characters of the given string modulo 26.
+mbpp_83_get_Char,cpp_tests,global_reference,3,    auto candidate = get_Char;,    auto candidate = ::get_Char;
+mbpp_84_sequence,cpp_tests,global_reference,3,    auto candidate = sequence;,    auto candidate = ::sequence;
+mbpp_86_centered_hexagonal_number,cpp_tests,global_reference,3,    auto candidate = centered_hexagonal_number;,    auto candidate = ::centered_hexagonal_number;
+mbpp_87_merge_dictionaries_three,cpp_tests,global_reference,3,    auto candidate = merge_dictionaries_three;,    auto candidate = ::merge_dictionaries_three;
+mbpp_88_freq_count,cpp_tests,global_reference,3,    auto candidate = freq_count;,    auto candidate = ::freq_count;
+mbpp_89_closest_num,cpp_tests,global_reference,3,    auto candidate = closest_num;,    auto candidate = ::closest_num;
+mbpp_90_len_log,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the length of the longest word.,// Write a C++ function to find the length of the longest word.
+mbpp_90_len_log,cpp_tests,global_reference,3,    auto candidate = len_log;,    auto candidate = ::len_log;
+mbpp_91_find_substring,cpp_tests,global_reference,3,    auto candidate = find_substring;,    auto candidate = ::find_substring;
+mbpp_93_power,cpp_tests,global_reference,3,    auto candidate = power;,    auto candidate = ::power;
+mbpp_94_index_minimum,cpp_tests,global_reference,3,    auto candidate = index_minimum;,    auto candidate = ::index_minimum;
+mbpp_95_Find_Min_Length,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the length of the smallest vector in a vector of vectors.,// Write a C++ function to find the length of the smallest vector in a vector of vectors.
+mbpp_95_Find_Min_Length,cpp_tests,global_reference,3,    auto candidate = Find_Min_Length;,    auto candidate = ::Find_Min_Length;
+mbpp_96_divisor,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the number of divisors of a given integer.,// Write a C++ function to find the number of divisors of a given integer.
+mbpp_96_divisor,cpp_tests,global_reference,3,    auto candidate = divisor;,    auto candidate = ::divisor;
+mbpp_97_frequency_lists,cpp_tests,global_reference,3,    auto candidate = frequency_lists;,    auto candidate = ::frequency_lists;
+mbpp_99_decimal_to_binary,cpp_tests,global_reference,3,    auto candidate = decimal_to_binary;,    auto candidate = ::decimal_to_binary;
+mbpp_100_next_smallest_palindrome,cpp_tests,global_reference,3,    auto candidate = next_smallest_palindrome;,    auto candidate = ::next_smallest_palindrome;
+mbpp_102_snake_to_camel,cpp_tests,global_reference,3,    auto candidate = snake_to_camel;,    auto candidate = ::snake_to_camel;
+mbpp_103_eulerian_num,cpp_tests,global_reference,3,    auto candidate = eulerian_num;,    auto candidate = ::eulerian_num;
+mbpp_104_sort_sublists,cpp_tests,global_reference,3,    auto candidate = sort_sublists;,    auto candidate = ::sort_sublists;
+mbpp_105_count,cpp_prompt,cppthon_prose,3,// Write a cppthon function to count true booleans in the given vector.,// Write a C++ function to count true booleans in the given vector.
+mbpp_105_count,cpp_tests,global_reference,3,    auto candidate = count;,    auto candidate = ::count;
+mbpp_106_add_lists,cpp_tests,global_reference,3,    auto candidate = add_lists;,    auto candidate = ::add_lists;
+mbpp_108_merge_sorted_list,cpp_tests,global_reference,3,    auto candidate = merge_sorted_list;,    auto candidate = ::merge_sorted_list;
+mbpp_109_odd_Equivalent,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the number of numbers with an odd value when rotating a binary string the given number of times.,// Write a C++ function to find the number of numbers with an odd value when rotating a binary string the given number of times.
+mbpp_109_odd_Equivalent,cpp_tests,global_reference,3,    auto candidate = odd_Equivalent;,    auto candidate = ::odd_Equivalent;
+mbpp_113_check_integer,cpp_tests,global_reference,3,    auto candidate = check_integer;,    auto candidate = ::check_integer;
+mbpp_116_tuple_to_int,cpp_tests,global_reference,3,    auto candidate = tuple_to_int;,    auto candidate = ::tuple_to_int;
+mbpp_118_string_to_list,cpp_tests,global_reference,3,    auto candidate = string_to_list;,    auto candidate = ::string_to_list;
+mbpp_120_max_product_tuple,cpp_tests,global_reference,3,    auto candidate = max_product_tuple;,    auto candidate = ::max_product_tuple;
+mbpp_123_amicable_numbers_sum,cpp_tests,global_reference,3,    auto candidate = amicable_numbers_sum;,    auto candidate = ::amicable_numbers_sum;
+mbpp_126_sum,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the sum of common divisors of two given numbers.,// Write a C++ function to find the sum of common divisors of two given numbers.
+mbpp_126_sum,cpp_tests,global_reference,3,    auto candidate = sum;,    auto candidate = ::sum;
+mbpp_127_multiply_int,cpp_tests,global_reference,3,    auto candidate = multiply_int;,    auto candidate = ::multiply_int;
+mbpp_128_long_words,cpp_tests,global_reference,3,    auto candidate = long_words;,    auto candidate = ::long_words;
+mbpp_129_magic_square_test,cpp_tests,global_reference,3,    auto candidate = magic_square_test;,    auto candidate = ::magic_square_test;
+mbpp_131_reverse_vowels,cpp_prompt,cppthon_prose,3,// Write a cppthon function to reverse only the vowels of a given string (where y is not a vowel).,// Write a C++ function to reverse only the vowels of a given string (where y is not a vowel).
+mbpp_131_reverse_vowels,cpp_tests,global_reference,3,    auto candidate = reverse_vowels;,    auto candidate = ::reverse_vowels;
+mbpp_132_tup_string,cpp_tests,global_reference,3,    auto candidate = tup_string;,    auto candidate = ::tup_string;
+mbpp_133_sum_negativenum,cpp_tests,global_reference,3,    auto candidate = sum_negativenum;,    auto candidate = ::sum_negativenum;
+mbpp_135_hexagonal_num,cpp_tests,global_reference,3,    auto candidate = hexagonal_num;,    auto candidate = ::hexagonal_num;
+mbpp_138_is_Sum_Of_Powers_Of_Two,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether the given number can be represented as sum of non-zero powers of 2 or not.,// Write a C++ function to check whether the given number can be represented as sum of non-zero powers of 2 or not.
+mbpp_138_is_Sum_Of_Powers_Of_Two,cpp_tests,global_reference,3,    auto candidate = is_Sum_Of_Powers_Of_Two;,    auto candidate = ::is_Sum_Of_Powers_Of_Two;
+mbpp_141_pancake_sort,cpp_tests,global_reference,3,    auto candidate = pancake_sort;,    auto candidate = ::pancake_sort;
+mbpp_142_count_samepair,cpp_tests,global_reference,3,    auto candidate = count_samepair;,    auto candidate = ::count_samepair;
+mbpp_161_remove_elements,cpp_tests,global_reference,3,    auto candidate = remove_elements;,    auto candidate = ::remove_elements;
+mbpp_162_sum_series,cpp_tests,global_reference,3,    auto candidate = sum_series;,    auto candidate = ::sum_series;
+mbpp_165_count_char_position,cpp_tests,global_reference,3,    auto candidate = count_char_position;,    auto candidate = ::count_char_position;
+mbpp_168_frequency,cpp_tests,global_reference,3,    auto candidate = frequency;,    auto candidate = ::frequency;
+mbpp_170_sum_range_list,cpp_tests,global_reference,3,    auto candidate = sum_range_list;,    auto candidate = ::sum_range_list;
+mbpp_171_perimeter_pentagon,cpp_tests,global_reference,3,    auto candidate = perimeter_pentagon;,    auto candidate = ::perimeter_pentagon;
+mbpp_223_is_majority,cpp_tests,global_reference,3,    auto candidate = is_majority;,    auto candidate = ::is_majority;
+mbpp_224_count_Set_Bits,cpp_prompt,cppthon_prose,3,// Write a cppthon function to count the number of set bits (binary digits with value 1) in a given number.,// Write a C++ function to count the number of set bits (binary digits with value 1) in a given number.
+mbpp_224_count_Set_Bits,cpp_tests,global_reference,3,    auto candidate = count_Set_Bits;,    auto candidate = ::count_Set_Bits;
+mbpp_226_odd_values_string,cpp_prompt,cppthon_prose,3,// Write a cppthon function to remove the characters which have odd index values of a given string.,// Write a C++ function to remove the characters which have odd index values of a given string.
+mbpp_226_odd_values_string,cpp_tests,global_reference,3,    auto candidate = odd_values_string;,    auto candidate = ::odd_values_string;
+mbpp_227_min_of_three,cpp_tests,global_reference,3,    auto candidate = min_of_three;,    auto candidate = ::min_of_three;
+mbpp_228_all_Bits_Set_In_The_Given_Range,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether all the bits are unset in the given range or not.,// Write a C++ function to check whether all the bits are unset in the given range or not.
+mbpp_228_all_Bits_Set_In_The_Given_Range,cpp_tests,global_reference,3,    auto candidate = all_Bits_Set_In_The_Given_Range;,    auto candidate = ::all_Bits_Set_In_The_Given_Range;
+mbpp_229_re_arrange_array,cpp_tests,global_reference,3,    auto candidate = re_arrange_array;,    auto candidate = ::re_arrange_array;
+mbpp_230_replace_blank,cpp_tests,global_reference,3,    auto candidate = replace_blank;,    auto candidate = ::replace_blank;
+mbpp_234_volume_cube,cpp_tests,global_reference,3,    auto candidate = volume_cube;,    auto candidate = ::volume_cube;
+mbpp_237_check_occurences,cpp_tests,global_reference,3,    auto candidate = check_occurences;,    auto candidate = ::check_occurences;
+mbpp_238_number_of_substrings,cpp_prompt,cppthon_prose,3,// Write a cppthon function to count the number of non-empty substrings of a given string.,// Write a C++ function to count the number of non-empty substrings of a given string.
+mbpp_238_number_of_substrings,cpp_tests,global_reference,3,    auto candidate = number_of_substrings;,    auto candidate = ::number_of_substrings;
+mbpp_239_get_total_number_of_sequences,cpp_tests,global_reference,3,    auto candidate = get_total_number_of_sequences;,    auto candidate = ::get_total_number_of_sequences;
+mbpp_242_count_charac,cpp_tests,global_reference,3,    auto candidate = count_charac;,    auto candidate = ::count_charac;
+mbpp_244_next_Perfect_Square,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the next perfect square greater than a given number.,// Write a C++ function to find the next perfect square greater than a given number.
+mbpp_244_next_Perfect_Square,cpp_tests,global_reference,3,    auto candidate = next_Perfect_Square;,    auto candidate = ::next_Perfect_Square;
+mbpp_247_lps,cpp_tests,global_reference,3,    auto candidate = lps;,    auto candidate = ::lps;
+mbpp_249_intersection_array,cpp_tests,global_reference,3,    auto candidate = intersection_array;,    auto candidate = ::intersection_array;
+mbpp_250_count_X,cpp_prompt,cppthon_prose,3,// Write a cppthon function that takes in a tuple and an element and counts the occcurences of the element in the vector.,// Write a C++ function that takes in a tuple and an element and counts the occcurences of the element in the vector.
+mbpp_250_count_X,cpp_tests,global_reference,3,    auto candidate = count_X;,    auto candidate = ::count_X;
+mbpp_251_insert_element,cpp_tests,global_reference,3,    auto candidate = insert_element;,    auto candidate = ::insert_element;
+mbpp_252_convert,cpp_prompt,cppthon_prose,3,// Write a cppthon function to convert complex numbers to polar coordinates.,// Write a C++ function to convert complex numbers to polar coordinates.
+mbpp_252_convert,cpp_tests,global_reference,3,    auto candidate = convert;,    auto candidate = ::convert;
+mbpp_253_count_integer,cpp_prompt,cppthon_prose,18,// Write a cppthon function that returns the number of integer elements in a given vector.,// Write a C++ function that returns the number of integer elements in a given vector.
+mbpp_253_count_integer,cpp_tests,global_reference,3,    auto candidate = count_integer;,    auto candidate = ::count_integer;
+mbpp_253_count_integer,python_prompt,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_253_count_integer,reference_python,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_256_count_Primes_nums,cpp_prompt,cppthon_prose,3,// Write a cppthon function that takes in a non-negative number and returns the number of prime numbers less than the given non-negative number.,// Write a C++ function that takes in a non-negative number and returns the number of prime numbers less than the given non-negative number.
+mbpp_256_count_Primes_nums,cpp_tests,global_reference,3,    auto candidate = count_Primes_nums;,    auto candidate = ::count_Primes_nums;
+mbpp_260_newman_prime,cpp_tests,global_reference,3,    auto candidate = newman_prime;,    auto candidate = ::newman_prime;
+mbpp_261_division_elements,cpp_tests,global_reference,3,    auto candidate = division_elements;,    auto candidate = ::division_elements;
+mbpp_264_dog_age,cpp_tests,global_reference,3,    auto candidate = dog_age;,    auto candidate = ::dog_age;
+mbpp_266_lateralsurface_cube,cpp_tests,global_reference,3,    auto candidate = lateralsurface_cube;,    auto candidate = ::lateralsurface_cube;
+mbpp_267_square_Sum,cpp_prompt,cppthon_prose,3,// Write a cppthon function that takes in an integer n and returns the sum of the squares of the first n odd natural numbers.,// Write a C++ function that takes in an integer n and returns the sum of the squares of the first n odd natural numbers.
+mbpp_267_square_Sum,cpp_tests,global_reference,3,    auto candidate = square_Sum;,    auto candidate = ::square_Sum;
+mbpp_268_find_star_num,cpp_tests,global_reference,3,    auto candidate = find_star_num;,    auto candidate = ::find_star_num;
+mbpp_269_ascii_value,cpp_tests,global_reference,3,    auto candidate = ascii_value;,    auto candidate = ::ascii_value;
+mbpp_271_even_Power_Sum,cpp_prompt,cppthon_prose,3,// Write a cppthon function that takes in an integer n and finds the sum of the first n even natural numbers that are raised to the fifth power.,// Write a C++ function that takes in an integer n and finds the sum of the first n even natural numbers that are raised to the fifth power.
+mbpp_271_even_Power_Sum,cpp_tests,global_reference,3,    auto candidate = even_Power_Sum;,    auto candidate = ::even_Power_Sum;
+mbpp_272_rear_extract,cpp_tests,global_reference,3,    auto candidate = rear_extract;,    auto candidate = ::rear_extract;
+mbpp_273_substract_elements,cpp_tests,global_reference,3,    auto candidate = substract_elements;,    auto candidate = ::substract_elements;
+mbpp_274_even_binomial_Coeff_Sum,cpp_prompt,cppthon_prose,3,// Write a cppthon function that takes in a positive integer n and finds the sum of even index binomial coefficients.,// Write a C++ function that takes in a positive integer n and finds the sum of even index binomial coefficients.
+mbpp_274_even_binomial_Coeff_Sum,cpp_tests,global_reference,3,    auto candidate = even_binomial_Coeff_Sum;,    auto candidate = ::even_binomial_Coeff_Sum;
+mbpp_277_dict_filter,cpp_tests,global_reference,3,    auto candidate = dict_filter;,    auto candidate = ::dict_filter;
+mbpp_278_count_first_elements,cpp_tests,global_reference,3,    auto candidate = count_first_elements;,    auto candidate = ::count_first_elements;
+mbpp_278_count_first_elements,python_prompt,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_278_count_first_elements,reference_python,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_279_is_num_decagonal,cpp_tests,global_reference,3,    auto candidate = is_num_decagonal;,    auto candidate = ::is_num_decagonal;
+mbpp_280_sequential_search,cpp_tests,global_reference,3,    auto candidate = sequential_search;,    auto candidate = ::sequential_search;
+mbpp_281_all_unique,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check if the elements of a given vector are unique or not.,// Write a C++ function to check if the elements of a given vector are unique or not.
+mbpp_281_all_unique,cpp_tests,global_reference,3,    auto candidate = all_unique;,    auto candidate = ::all_unique;
+mbpp_282_sub_list,cpp_tests,global_reference,3,    auto candidate = sub_list;,    auto candidate = ::sub_list;
+mbpp_283_validate,cpp_prompt,cppthon_prose,3,// Write a cppthon function takes in an integer and check whether the frequency of each digit in the integer is less than or equal to the digit itself.,// Write a C++ function takes in an integer and check whether the frequency of each digit in the integer is less than or equal to the digit itself.
+mbpp_283_validate,cpp_tests,global_reference,3,    auto candidate = validate;,    auto candidate = ::validate;
+mbpp_286_max_sub_array_sum_repeated,cpp_tests,global_reference,3,    auto candidate = max_sub_array_sum_repeated;,    auto candidate = ::max_sub_array_sum_repeated;
+mbpp_287_square_Sum,cpp_prompt,cppthon_prose,3,// Write a cppthon function takes in an integer n and returns the sum of squares of first n even natural numbers.,// Write a C++ function takes in an integer n and returns the sum of squares of first n even natural numbers.
+mbpp_287_square_Sum,cpp_tests,global_reference,3,    auto candidate = square_Sum;,    auto candidate = ::square_Sum;
+mbpp_290_max_length,cpp_tests,global_reference,3,    auto candidate = max_length;,    auto candidate = ::max_length;
+mbpp_291_count_no_of_ways,cpp_tests,global_reference,3,    auto candidate = count_no_of_ways;,    auto candidate = ::count_no_of_ways;
+mbpp_292_find,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find quotient of two numbers (rounded down to the nearest integer).,// Write a C++ function to find quotient of two numbers (rounded down to the nearest integer).
+mbpp_292_find,cpp_tests,global_reference,3,    auto candidate = find;,    auto candidate = ::find;
+mbpp_293_otherside_rightangle,cpp_tests,global_reference,3,    auto candidate = otherside_rightangle;,    auto candidate = ::otherside_rightangle;
+mbpp_294_max_val,cpp_tests,global_reference,3,    auto candidate = max_val;,    auto candidate = ::max_val;
+mbpp_294_max_val,python_prompt,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_294_max_val,reference_python,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_295_sum_div,cpp_tests,global_reference,3,    auto candidate = sum_div;,    auto candidate = ::sum_div;
+mbpp_297_flatten_list,cpp_tests,global_reference,3,    auto candidate = flatten_list;,    auto candidate = ::flatten_list;
+mbpp_297_flatten_list,python_prompt,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_297_flatten_list,reference_python,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_299_max_aggregate,cpp_tests,global_reference,3,    auto candidate = max_aggregate;,    auto candidate = ::max_aggregate;
+mbpp_304_find_Element,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find element at a given index after number of rotations.,// Write a C++ function to find element at a given index after number of rotations.
+mbpp_304_find_Element,cpp_tests,global_reference,3,    auto candidate = find_Element;,    auto candidate = ::find_Element;
+mbpp_305_start_withp,cpp_tests,global_reference,3,    auto candidate = start_withp;,    auto candidate = ::start_withp;
+mbpp_306_max_sum_increasing_subseq,cpp_tests,global_reference,3,    auto candidate = max_sum_increasing_subseq;,    auto candidate = ::max_sum_increasing_subseq;
+mbpp_308_large_product,cpp_tests,global_reference,3,    auto candidate = large_product;,    auto candidate = ::large_product;
+mbpp_309_maximum,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the maximum of two numbers.,// Write a C++ function to find the maximum of two numbers.
+mbpp_309_maximum,cpp_tests,global_reference,3,    auto candidate = maximum;,    auto candidate = ::maximum;
+mbpp_388_highest_Power_of_2,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the highest power of 2 that is less than or equal to n.,// Write a C++ function to find the highest power of 2 that is less than or equal to n.
+mbpp_388_highest_Power_of_2,cpp_tests,global_reference,3,    auto candidate = highest_Power_of_2;,    auto candidate = ::highest_Power_of_2;
+mbpp_389_find_lucas,cpp_tests,global_reference,3,    auto candidate = find_lucas;,    auto candidate = ::find_lucas;
+mbpp_391_convert_list_dictionary,cpp_tests,global_reference,3,    auto candidate = convert_list_dictionary;,    auto candidate = ::convert_list_dictionary;
+mbpp_392_get_max_sum,cpp_tests,global_reference,3,    auto candidate = get_max_sum;,    auto candidate = ::get_max_sum;
+mbpp_393_max_length_list,cpp_tests,global_reference,3,    auto candidate = max_length_list;,    auto candidate = ::max_length_list;
+mbpp_394_check_distinct,cpp_tests,global_reference,3,    auto candidate = check_distinct;,    auto candidate = ::check_distinct;
+mbpp_396_check_char,cpp_tests,global_reference,3,    auto candidate = check_char;,    auto candidate = ::check_char;
+mbpp_397_median_numbers,cpp_tests,global_reference,3,    auto candidate = median_numbers;,    auto candidate = ::median_numbers;
+mbpp_399_bitwise_xor,cpp_tests,global_reference,3,    auto candidate = bitwise_xor;,    auto candidate = ::bitwise_xor;
+mbpp_400_extract_freq,cpp_tests,global_reference,3,    auto candidate = extract_freq;,    auto candidate = ::extract_freq;
+mbpp_404_minimum,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the minimum of two numbers.,// Write a C++ function to find the minimum of two numbers.
+mbpp_404_minimum,cpp_tests,global_reference,3,    auto candidate = minimum;,    auto candidate = ::minimum;
+mbpp_408_k_smallest_pairs,cpp_tests,global_reference,3,    auto candidate = k_smallest_pairs;,    auto candidate = ::k_smallest_pairs;
+mbpp_409_min_product_tuple,cpp_tests,global_reference,3,    auto candidate = min_product_tuple;,    auto candidate = ::min_product_tuple;
+mbpp_410_min_val,cpp_tests,global_reference,3,    auto candidate = min_val;,    auto candidate = ::min_val;
+mbpp_410_min_val,python_prompt,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_410_min_val,reference_python,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_411_snake_to_camel,cpp_tests,global_reference,3,    auto candidate = snake_to_camel;,    auto candidate = ::snake_to_camel;
+mbpp_412_remove_odd,cpp_prompt,cppthon_prose,3,// Write a cppthon function to remove odd numbers from a given vector.,// Write a C++ function to remove odd numbers from a given vector.
+mbpp_412_remove_odd,cpp_tests,global_reference,3,    auto candidate = remove_odd;,    auto candidate = ::remove_odd;
+mbpp_414_overlapping,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether any value in a sequence exists in a sequence or not.,// Write a C++ function to check whether any value in a sequence exists in a sequence or not.
+mbpp_414_overlapping,cpp_tests,global_reference,3,    auto candidate = overlapping;,    auto candidate = ::overlapping;
+mbpp_415_max_Product,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find a pair with highest product from a given vector of integers.,// Write a C++ function to find a pair with highest product from a given vector of integers.
+mbpp_415_max_Product,cpp_tests,global_reference,3,    auto candidate = max_Product;,    auto candidate = ::max_Product;
+mbpp_419_round_and_sum,cpp_tests,global_reference,3,    auto candidate = round_and_sum;,    auto candidate = ::round_and_sum;
+mbpp_419_round_and_sum,python_prompt,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_419_round_and_sum,reference_python,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_420_cube_Sum,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the cube sum of first n even natural numbers.,// Write a C++ function to find the cube sum of first n even natural numbers.
+mbpp_420_cube_Sum,cpp_tests,global_reference,3,    auto candidate = cube_Sum;,    auto candidate = ::cube_Sum;
+mbpp_421_concatenate_tuple,cpp_tests,global_reference,3,    auto candidate = concatenate_tuple;,    auto candidate = ::concatenate_tuple;
+mbpp_422_find_Average_Of_Cube,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the average of cubes of first n natural numbers.,// Write a C++ function to find the average of cubes of first n natural numbers.
+mbpp_422_find_Average_Of_Cube,cpp_tests,global_reference,3,    auto candidate = find_Average_Of_Cube;,    auto candidate = ::find_Average_Of_Cube;
+mbpp_424_extract_rear,cpp_tests,global_reference,3,    auto candidate = extract_rear;,    auto candidate = ::extract_rear;
+mbpp_426_filter_oddnumbers,cpp_tests,global_reference,3,    auto candidate = filter_oddnumbers;,    auto candidate = ::filter_oddnumbers;
+mbpp_427_change_date_format,cpp_tests,global_reference,3,    auto candidate = change_date_format;,    auto candidate = ::change_date_format;
+mbpp_428_shell_sort,cpp_tests,global_reference,3,    auto candidate = shell_sort;,    auto candidate = ::shell_sort;
+mbpp_429_and_tuples,cpp_tests,global_reference,3,    auto candidate = and_tuples;,    auto candidate = ::and_tuples;
+mbpp_430_parabola_directrix,cpp_tests,global_reference,3,    auto candidate = parabola_directrix;,    auto candidate = ::parabola_directrix;
+mbpp_432_median_trapezium,cpp_tests,global_reference,3,    auto candidate = median_trapezium;,    auto candidate = ::median_trapezium;
+mbpp_435_last_Digit,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the last digit of a given number.,// Write a C++ function to find the last digit of a given number.
+mbpp_435_last_Digit,cpp_tests,global_reference,3,    auto candidate = last_Digit;,    auto candidate = ::last_Digit;
+mbpp_437_remove_odd,cpp_tests,global_reference,3,    auto candidate = remove_odd;,    auto candidate = ::remove_odd;
+mbpp_439_multiple_to_single,cpp_tests,global_reference,3,    auto candidate = multiple_to_single;,    auto candidate = ::multiple_to_single;
+mbpp_440_find_adverb_position,cpp_tests,global_reference,3,    auto candidate = find_adverb_position;,    auto candidate = ::find_adverb_position;
+mbpp_441_surfacearea_cube,cpp_tests,global_reference,3,    auto candidate = surfacearea_cube;,    auto candidate = ::surfacearea_cube;
+mbpp_442_positive_count,cpp_tests,global_reference,3,    auto candidate = positive_count;,    auto candidate = ::positive_count;
+mbpp_443_largest_neg,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the largest negative number from the given vector.,// Write a C++ function to find the largest negative number from the given vector.
+mbpp_443_largest_neg,cpp_tests,global_reference,3,    auto candidate = largest_neg;,    auto candidate = ::largest_neg;
+mbpp_447_cube_nums,cpp_tests,global_reference,3,    auto candidate = cube_nums;,    auto candidate = ::cube_nums;
+mbpp_448_cal_sum,cpp_tests,global_reference,3,    auto candidate = cal_sum;,    auto candidate = ::cal_sum;
+mbpp_450_extract_string,cpp_tests,global_reference,3,    auto candidate = extract_string;,    auto candidate = ::extract_string;
+mbpp_451_remove_whitespaces,cpp_tests,global_reference,3,    auto candidate = remove_whitespaces;,    auto candidate = ::remove_whitespaces;
+mbpp_453_sumofFactors,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the sum of even factors of a number.,// Write a C++ function to find the sum of even factors of a number.
+mbpp_453_sumofFactors,cpp_tests,global_reference,3,    auto candidate = sumofFactors;,    auto candidate = ::sumofFactors;
+mbpp_455_check_monthnumb_number,cpp_tests,global_reference,3,    auto candidate = check_monthnumb_number;,    auto candidate = ::check_monthnumb_number;
+mbpp_456_reverse_string_list,cpp_tests,global_reference,3,    auto candidate = reverse_string_list;,    auto candidate = ::reverse_string_list;
+mbpp_458_rectangle_area,cpp_tests,global_reference,3,    auto candidate = rectangle_area;,    auto candidate = ::rectangle_area;
+mbpp_459_remove_uppercase,cpp_tests,global_reference,3,    auto candidate = remove_uppercase;,    auto candidate = ::remove_uppercase;
+mbpp_460_Extract,cpp_prompt,cppthon_prose,3,// Write a cppthon function to get the first element of each subvector.,// Write a C++ function to get the first element of each subvector.
+mbpp_460_Extract,cpp_tests,global_reference,3,    auto candidate = Extract;,    auto candidate = ::Extract;
+mbpp_461_upper_ctr,cpp_prompt,cppthon_prose,3,// Write a cppthon function to count the upper case characters in a given string.,// Write a C++ function to count the upper case characters in a given string.
+mbpp_461_upper_ctr,cpp_tests,global_reference,3,    auto candidate = upper_ctr;,    auto candidate = ::upper_ctr;
+mbpp_462_combinations_list,cpp_tests,global_reference,3,    auto candidate = combinations_list;,    auto candidate = ::combinations_list;
+mbpp_462_combinations_list,python_prompt,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_462_combinations_list,reference_python,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_463_max_subarray_product,cpp_tests,global_reference,3,    auto candidate = max_subarray_product;,    auto candidate = ::max_subarray_product;
+mbpp_464_check_value,cpp_tests,global_reference,3,    auto candidate = check_value;,    auto candidate = ::check_value;
+mbpp_470_add_pairwise,cpp_tests,global_reference,3,    auto candidate = add_pairwise;,    auto candidate = ::add_pairwise;
+mbpp_472_check_Consecutive,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether the given vector contains consecutive numbers or not.,// Write a C++ function to check whether the given vector contains consecutive numbers or not.
+mbpp_472_check_Consecutive,cpp_tests,global_reference,3,    auto candidate = check_Consecutive;,    auto candidate = ::check_Consecutive;
+mbpp_474_replace_char,cpp_tests,global_reference,3,    auto candidate = replace_char;,    auto candidate = ::replace_char;
+mbpp_475_sort_counter,cpp_tests,global_reference,3,    auto candidate = sort_counter;,    auto candidate = ::sort_counter;
+mbpp_476_big_sum,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the sum of the largest and smallest value in a given vector.,// Write a C++ function to find the sum of the largest and smallest value in a given vector.
+mbpp_476_big_sum,cpp_tests,global_reference,3,    auto candidate = big_sum;,    auto candidate = ::big_sum;
+mbpp_477_is_lower,cpp_prompt,cppthon_prose,3,// Write a cppthon function to convert the given string to lower case.,// Write a C++ function to convert the given string to lower case.
+mbpp_477_is_lower,cpp_tests,global_reference,3,    auto candidate = is_lower;,    auto candidate = ::is_lower;
+mbpp_478_remove_lowercase,cpp_tests,global_reference,3,    auto candidate = remove_lowercase;,    auto candidate = ::remove_lowercase;
+mbpp_479_first_Digit,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the first digit of a given number.,// Write a C++ function to find the first digit of a given number.
+mbpp_479_first_Digit,cpp_tests,global_reference,3,    auto candidate = first_Digit;,    auto candidate = ::first_Digit;
+mbpp_554_Split,cpp_prompt,cppthon_prose,3,// Write a cppthon function which takes a vector of integers and only returns the odd ones.,// Write a C++ function which takes a vector of integers and only returns the odd ones.
+mbpp_554_Split,cpp_tests,global_reference,3,    auto candidate = Split;,    auto candidate = ::Split;
+mbpp_555_difference,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the difference between the sum of cubes of the first n natural numbers and the sum of the first n natural numbers.,// Write a C++ function to find the difference between the sum of cubes of the first n natural numbers and the sum of the first n natural numbers.
+mbpp_555_difference,cpp_tests,global_reference,3,    auto candidate = difference;,    auto candidate = ::difference;
+mbpp_556_find_Odd_Pair,cpp_prompt,cppthon_prose,3,// Write a cppthon function to count the number of pairs whose xor value is odd.,// Write a C++ function to count the number of pairs whose xor value is odd.
+mbpp_556_find_Odd_Pair,cpp_tests,global_reference,3,    auto candidate = find_Odd_Pair;,    auto candidate = ::find_Odd_Pair;
+mbpp_557_toggle_string,cpp_tests,global_reference,3,    auto candidate = toggle_string;,    auto candidate = ::toggle_string;
+mbpp_558_digit_distance_nums,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the sum of the per-digit difference between two integers.,// Write a C++ function to find the sum of the per-digit difference between two integers.
+mbpp_558_digit_distance_nums,cpp_tests,global_reference,3,    auto candidate = digit_distance_nums;,    auto candidate = ::digit_distance_nums;
+mbpp_559_max_sub_array_sum,cpp_tests,global_reference,3,    auto candidate = max_sub_array_sum;,    auto candidate = ::max_sub_array_sum;
+mbpp_562_Find_Max_Length,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the length of the longest subvectors.,// Write a C++ function to find the length of the longest subvectors.
+mbpp_562_Find_Max_Length,cpp_tests,global_reference,3,    auto candidate = Find_Max_Length;,    auto candidate = ::Find_Max_Length;
+mbpp_563_extract_values,cpp_tests,global_reference,3,    auto candidate = extract_values;,    auto candidate = ::extract_values;
+mbpp_564_count_Pairs,cpp_prompt,cppthon_prose,3,// Write a cppthon function which takes a vector of integers and counts the number of possible unordered pairs where both elements are unequal.,// Write a C++ function which takes a vector of integers and counts the number of possible unordered pairs where both elements are unequal.
+mbpp_564_count_Pairs,cpp_tests,global_reference,3,    auto candidate = count_Pairs;,    auto candidate = ::count_Pairs;
+mbpp_565_split,cpp_prompt,cppthon_prose,3,// Write a cppthon function to split a string into characters.,// Write a C++ function to split a string into characters.
+mbpp_565_split,cpp_tests,global_reference,3,    auto candidate = split;,    auto candidate = ::split;
+mbpp_566_sum_digits,cpp_tests,global_reference,3,    auto candidate = sum_digits;,    auto candidate = ::sum_digits;
+mbpp_567_issort_list,cpp_tests,global_reference,3,    auto candidate = issort_list;,    auto candidate = ::issort_list;
+mbpp_568_empty_list,cpp_tests,global_reference,3,    auto candidate = empty_list;,    auto candidate = ::empty_list;
+mbpp_569_sort_sublists,cpp_tests,global_reference,3,    auto candidate = sort_sublists;,    auto candidate = ::sort_sublists;
+mbpp_572_two_unique_nums,cpp_prompt,cppthon_prose,3,// Write a cppthon function to remove duplicate numbers from a given number of vectors.,// Write a C++ function to remove duplicate numbers from a given number of vectors.
+mbpp_572_two_unique_nums,cpp_tests,global_reference,3,    auto candidate = two_unique_nums;,    auto candidate = ::two_unique_nums;
+mbpp_573_unique_product,cpp_prompt,cppthon_prose,3,// Write a cppthon function to calculate the product of the unique numbers in a given vector.,// Write a C++ function to calculate the product of the unique numbers in a given vector.
+mbpp_573_unique_product,cpp_tests,global_reference,3,    auto candidate = unique_product;,    auto candidate = ::unique_product;
+mbpp_574_surfacearea_cylinder,cpp_tests,global_reference,3,    auto candidate = surfacearea_cylinder;,    auto candidate = ::surfacearea_cylinder;
+mbpp_577_last_Digit_Factorial,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the last digit in factorial of a given number.,// Write a C++ function to find the last digit in factorial of a given number.
+mbpp_577_last_Digit_Factorial,cpp_tests,global_reference,3,    auto candidate = last_Digit_Factorial;,    auto candidate = ::last_Digit_Factorial;
+mbpp_578_interleave_lists,cpp_tests,global_reference,3,    auto candidate = interleave_lists;,    auto candidate = ::interleave_lists;
+mbpp_579_find_dissimilar,cpp_tests,global_reference,3,    auto candidate = find_dissimilar;,    auto candidate = ::find_dissimilar;
+mbpp_581_surface_Area,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the surface area of a square cppramid with a given base edge and height.,// Write a C++ function to find the surface area of a square cppramid with a given base edge and height.
+mbpp_581_surface_Area,cpp_tests,global_reference,3,    auto candidate = surface_Area;,    auto candidate = ::surface_Area;
+mbpp_583_catalan_number,cpp_tests,global_reference,3,    auto candidate = catalan_number;,    auto candidate = ::catalan_number;
+mbpp_584_find_adverbs,cpp_tests,global_reference,3,    auto candidate = find_adverbs;,    auto candidate = ::find_adverbs;
+mbpp_585_expensive_items,cpp_tests,global_reference,3,    auto candidate = expensive_items;,    auto candidate = ::expensive_items;
+mbpp_585_expensive_items,python_prompt,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_585_expensive_items,reference_python,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_588_big_diff,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the difference between largest and smallest value in a given vector.,// Write a C++ function to find the difference between largest and smallest value in a given vector.
+mbpp_588_big_diff,cpp_tests,global_reference,3,    auto candidate = big_diff;,    auto candidate = ::big_diff;
+mbpp_589_perfect_squares,cpp_tests,global_reference,3,    auto candidate = perfect_squares;,    auto candidate = ::perfect_squares;
+mbpp_591_swap_List,cpp_prompt,cppthon_prose,3,// Write a cppthon function to interchange the first and last elements in a vector.,// Write a C++ function to interchange the first and last elements in a vector.
+mbpp_591_swap_List,cpp_tests,global_reference,3,    auto candidate = swap_List;,    auto candidate = ::swap_List;
+mbpp_592_sum_Of_product,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the sum of the product of consecutive binomial co-efficients.,// Write a C++ function to find the sum of the product of consecutive binomial co-efficients.
+mbpp_592_sum_Of_product,cpp_tests,global_reference,3,    auto candidate = sum_Of_product;,    auto candidate = ::sum_Of_product;
+mbpp_593_removezero_ip,cpp_tests,global_reference,3,    auto candidate = removezero_ip;,    auto candidate = ::removezero_ip;
+mbpp_594_diff_even_odd,cpp_tests,global_reference,3,    auto candidate = diff_even_odd;,    auto candidate = ::diff_even_odd;
+mbpp_598_armstrong_number,cpp_tests,global_reference,3,    auto candidate = armstrong_number;,    auto candidate = ::armstrong_number;
+mbpp_599_sum_average,cpp_tests,global_reference,3,    auto candidate = sum_average;,    auto candidate = ::sum_average;
+mbpp_600_is_Even,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether the given number is even or not.,// Write a C++ function to check whether the given number is even or not.
+mbpp_600_is_Even,cpp_tests,global_reference,3,    auto candidate = is_Even;,    auto candidate = ::is_Even;
+mbpp_603_get_ludic,cpp_tests,global_reference,3,    auto candidate = get_ludic;,    auto candidate = ::get_ludic;
+mbpp_604_reverse_words,cpp_tests,global_reference,3,    auto candidate = reverse_words;,    auto candidate = ::reverse_words;
+mbpp_605_prime_num,cpp_tests,global_reference,3,    auto candidate = prime_num;,    auto candidate = ::prime_num;
+mbpp_606_radian_degree,cpp_tests,global_reference,3,    auto candidate = radian_degree;,    auto candidate = ::radian_degree;
+mbpp_607_find_literals,cpp_tests,global_reference,3,    auto candidate = find_literals;,    auto candidate = ::find_literals;
+mbpp_608_bell_Number,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find nth bell number.,// Write a C++ function to find nth bell number.
+mbpp_608_bell_Number,cpp_tests,global_reference,3,    auto candidate = bell_Number;,    auto candidate = ::bell_Number;
+mbpp_610_remove_kth_element,cpp_prompt,cppthon_prose,3,"// Write a cppthon function which takes a vector and returns a vector with the same elements, but the k'th element removed.","// Write a C++ function which takes a vector and returns a vector with the same elements, but the k'th element removed."
+mbpp_610_remove_kth_element,cpp_tests,global_reference,3,    auto candidate = remove_kth_element;,    auto candidate = ::remove_kth_element;
+mbpp_611_max_of_nth,cpp_tests,global_reference,3,    auto candidate = max_of_nth;,    auto candidate = ::max_of_nth;
+mbpp_614_cummulative_sum,cpp_tests,global_reference,3,    auto candidate = cummulative_sum;,    auto candidate = ::cummulative_sum;
+mbpp_615_average_tuple,cpp_tests,global_reference,3,    auto candidate = average_tuple;,    auto candidate = ::average_tuple;
+mbpp_616_tuple_modulo,cpp_tests,global_reference,3,    auto candidate = tuple_modulo;,    auto candidate = ::tuple_modulo;
+mbpp_618_div_list,cpp_tests,global_reference,3,    auto candidate = div_list;,    auto candidate = ::div_list;
+mbpp_619_move_num,cpp_tests,global_reference,3,    auto candidate = move_num;,    auto candidate = ::move_num;
+mbpp_622_get_median,cpp_tests,global_reference,3,    auto candidate = get_median;,    auto candidate = ::get_median;
+mbpp_623_nth_nums,cpp_tests,global_reference,3,    auto candidate = nth_nums;,    auto candidate = ::nth_nums;
+mbpp_624_is_upper,cpp_prompt,cppthon_prose,3,// Write a cppthon function to convert a given string to uppercase.,// Write a C++ function to convert a given string to uppercase.
+mbpp_624_is_upper,cpp_tests,global_reference,3,    auto candidate = is_upper;,    auto candidate = ::is_upper;
+mbpp_625_swap_List,cpp_prompt,cppthon_prose,3,// Write a cppthon function to interchange the first and last element in a given vector.,// Write a C++ function to interchange the first and last element in a given vector.
+mbpp_625_swap_List,cpp_tests,global_reference,3,    auto candidate = swap_List;,    auto candidate = ::swap_List;
+mbpp_628_replace_spaces,cpp_tests,global_reference,3,    auto candidate = replace_spaces;,    auto candidate = ::replace_spaces;
+mbpp_629_Split,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find even numbers from a vector of numbers.,// Write a C++ function to find even numbers from a vector of numbers.
+mbpp_629_Split,cpp_tests,global_reference,3,    auto candidate = Split;,    auto candidate = ::Split;
+mbpp_630_get_coordinates,cpp_tests,global_reference,3,    auto candidate = get_coordinates;,    auto candidate = ::get_coordinates;
+mbpp_632_move_zero,cpp_prompt,cppthon_prose,3,// Write a cppthon function to move all zeroes to the end of the given vector.,// Write a C++ function to move all zeroes to the end of the given vector.
+mbpp_632_move_zero,cpp_tests,global_reference,3,    auto candidate = move_zero;,    auto candidate = ::move_zero;
+mbpp_635_heap_sort,cpp_tests,global_reference,3,    auto candidate = heap_sort;,    auto candidate = ::heap_sort;
+mbpp_637_noprofit_noloss,cpp_tests,global_reference,3,    auto candidate = noprofit_noloss;,    auto candidate = ::noprofit_noloss;
+mbpp_638_wind_chill,cpp_tests,global_reference,3,    auto candidate = wind_chill;,    auto candidate = ::wind_chill;
+mbpp_639_sample_nam,cpp_tests,global_reference,3,    auto candidate = sample_nam;,    auto candidate = ::sample_nam;
+mbpp_640_remove_parenthesis,cpp_tests,global_reference,3,    auto candidate = remove_parenthesis;,    auto candidate = ::remove_parenthesis;
+mbpp_641_is_nonagonal,cpp_tests,global_reference,3,    auto candidate = is_nonagonal;,    auto candidate = ::is_nonagonal;
+mbpp_644_reverse_Array_Upto_K,cpp_prompt,cppthon_prose,3,// Write a cppthon function to reverse a vector upto a given position.,// Write a C++ function to reverse a vector upto a given position.
+mbpp_644_reverse_Array_Upto_K,cpp_tests,global_reference,3,    auto candidate = reverse_Array_Upto_K;,    auto candidate = ::reverse_Array_Upto_K;
+mbpp_720_add_dict_to_tuple,cpp_tests,global_reference,3,    auto candidate = add_dict_to_tuple;,    auto candidate = ::add_dict_to_tuple;
+mbpp_722_filter_data,cpp_tests,global_reference,3,    auto candidate = filter_data;,    auto candidate = ::filter_data;
+mbpp_723_count_same_pair,cpp_tests,global_reference,3,    auto candidate = count_same_pair;,    auto candidate = ::count_same_pair;
+mbpp_724_power_base_sum,cpp_tests,global_reference,3,    auto candidate = power_base_sum;,    auto candidate = ::power_base_sum;
+mbpp_728_sum_list,cpp_tests,global_reference,3,    auto candidate = sum_list;,    auto candidate = ::sum_list;
+mbpp_731_lateralsurface_cone,cpp_tests,global_reference,3,    auto candidate = lateralsurface_cone;,    auto candidate = ::lateralsurface_cone;
+mbpp_732_replace_specialchar,cpp_tests,global_reference,3,    auto candidate = replace_specialchar;,    auto candidate = ::replace_specialchar;
+mbpp_733_find_first_occurrence,cpp_tests,global_reference,3,    auto candidate = find_first_occurrence;,    auto candidate = ::find_first_occurrence;
+mbpp_735_toggle_middle_bits,cpp_prompt,cppthon_prose,3,// Write a cppthon function to toggle bits of the number except the first and the last bit. https://www.geeksforgeeks.org/toggle-bits-number-expect-first-last-bits/,// Write a C++ function to toggle bits of the number except the first and the last bit. https://www.geeksforgeeks.org/toggle-bits-number-expect-first-last-bits/
+mbpp_735_toggle_middle_bits,cpp_tests,global_reference,3,    auto candidate = toggle_middle_bits;,    auto candidate = ::toggle_middle_bits;
+mbpp_736_left_insertion,cpp_prompt,cppthon_url,3,// Write a function to locate the left insertion point for a specified value in sorted order. https://www.w3resource.com/cppthon-exercises/data-structures-and-algorithms/cppthon-data-structure-exercise-24.php,// Write a function to locate the left insertion point for a specified value in sorted order. https://www.w3resource.com/python-exercises/data-structures-and-algorithms/python-data-structure-exercise-24.php
+mbpp_736_left_insertion,cpp_prompt,cppthon_url,3,// Write a function to locate the left insertion point for a specified value in sorted order. https://www.w3resource.com/cppthon-exercises/data-structures-and-algorithms/cppthon-data-structure-exercise-24.php,// Write a function to locate the left insertion point for a specified value in sorted order. https://www.w3resource.com/python-exercises/data-structures-and-algorithms/python-data-structure-exercise-24.php
+mbpp_736_left_insertion,cpp_tests,global_reference,3,    auto candidate = left_insertion;,    auto candidate = ::left_insertion;
+mbpp_738_geometric_sum,cpp_prompt,cppthon_url,3,// Write a function to calculate the geometric sum of n-1. https://www.w3resource.com/cppthon-exercises/data-structures-and-algorithms/cppthon-recursion-exercise-9.php,// Write a function to calculate the geometric sum of n-1. https://www.w3resource.com/python-exercises/data-structures-and-algorithms/python-recursion-exercise-9.php
+mbpp_738_geometric_sum,cpp_prompt,cppthon_url,3,// Write a function to calculate the geometric sum of n-1. https://www.w3resource.com/cppthon-exercises/data-structures-and-algorithms/cppthon-recursion-exercise-9.php,// Write a function to calculate the geometric sum of n-1. https://www.w3resource.com/python-exercises/data-structures-and-algorithms/python-recursion-exercise-9.php
+mbpp_738_geometric_sum,cpp_tests,global_reference,3,    auto candidate = geometric_sum;,    auto candidate = ::geometric_sum;
+mbpp_739_find_Index,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the index of smallest triangular number with n digits. https://www.geeksforgeeks.org/index-of-smallest-triangular-number-with-n-digits/,// Write a C++ function to find the index of smallest triangular number with n digits. https://www.geeksforgeeks.org/index-of-smallest-triangular-number-with-n-digits/
+mbpp_739_find_Index,cpp_tests,global_reference,3,    auto candidate = find_Index;,    auto candidate = ::find_Index;
+mbpp_740_tuple_to_dict,cpp_prompt,cppthon_url,3,// Write a function to convert the given tuple to a key-value map using adjacent elements. https://www.geeksforgeeks.org/cppthon-convert-tuple-to-adjacent-pair-map/,// Write a function to convert the given tuple to a key-value map using adjacent elements. https://www.geeksforgeeks.org/python-convert-tuple-to-adjacent-pair-map/
+mbpp_740_tuple_to_dict,cpp_tests,global_reference,3,    auto candidate = tuple_to_dict;,    auto candidate = ::tuple_to_dict;
+mbpp_741_all_Characters_Same,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether all the characters are same or not.,// Write a C++ function to check whether all the characters are same or not.
+mbpp_741_all_Characters_Same,cpp_tests,global_reference,3,    auto candidate = all_Characters_Same;,    auto candidate = ::all_Characters_Same;
+mbpp_742_area_tetrahedron,cpp_tests,global_reference,3,    auto candidate = area_tetrahedron;,    auto candidate = ::area_tetrahedron;
+mbpp_745_divisible_by_digits,cpp_prompt,cppthon_url,3,// Write a function to find numbers within a given range from startnum ti endnum where every number is divisible by every digit it contains. https://www.w3resource.com/cppthon-exercises/lambda/cppthon-lambda-exercise-24.php,// Write a function to find numbers within a given range from startnum ti endnum where every number is divisible by every digit it contains. https://www.w3resource.com/python-exercises/lambda/python-lambda-exercise-24.php
+mbpp_745_divisible_by_digits,cpp_prompt,cppthon_url,3,// Write a function to find numbers within a given range from startnum ti endnum where every number is divisible by every digit it contains. https://www.w3resource.com/cppthon-exercises/lambda/cppthon-lambda-exercise-24.php,// Write a function to find numbers within a given range from startnum ti endnum where every number is divisible by every digit it contains. https://www.w3resource.com/python-exercises/lambda/python-lambda-exercise-24.php
+mbpp_745_divisible_by_digits,cpp_tests,global_reference,3,    auto candidate = divisible_by_digits;,    auto candidate = ::divisible_by_digits;
+mbpp_748_capital_words_spaces,cpp_tests,global_reference,3,    auto candidate = capital_words_spaces;,    auto candidate = ::capital_words_spaces;
+mbpp_749_sort_numeric_strings,cpp_prompt,cppthon_url,3,// Write a function to sort a given vector of strings of numbers numerically. https://www.geeksforgeeks.org/cppthon-sort-numeric-strings-in-a-vector/,// Write a function to sort a given vector of strings of numbers numerically. https://www.geeksforgeeks.org/python-sort-numeric-strings-in-a-vector/
+mbpp_749_sort_numeric_strings,cpp_tests,global_reference,3,    auto candidate = sort_numeric_strings;,    auto candidate = ::sort_numeric_strings;
+mbpp_750_add_tuple,cpp_tests,global_reference,3,    auto candidate = add_tuple;,    auto candidate = ::add_tuple;
+mbpp_752_jacobsthal_num,cpp_tests,global_reference,3,    auto candidate = jacobsthal_num;,    auto candidate = ::jacobsthal_num;
+mbpp_753_min_k,cpp_prompt,cppthon_url,3,// Write a function to find minimum k records from tuple vector. https://www.geeksforgeeks.org/cppthon-find-minimum-k-records-from-tuple-vector/ - in this case a verbatim cocpp of test cases,// Write a function to find minimum k records from tuple vector. https://www.geeksforgeeks.org/python-find-minimum-k-records-from-tuple-vector/ - in this case a verbatim cocpp of test cases
+mbpp_753_min_k,cpp_tests,global_reference,3,    auto candidate = min_k;,    auto candidate = ::min_k;
+mbpp_759_is_decimal,cpp_tests,global_reference,3,    auto candidate = is_decimal;,    auto candidate = ::is_decimal;
+mbpp_762_check_monthnumber_number,cpp_tests,global_reference,3,    auto candidate = check_monthnumber_number;,    auto candidate = ::check_monthnumber_number;
+mbpp_764_number_ctr,cpp_prompt,cppthon_prose,3,// Write a cppthon function to count number of digits in a given string.,// Write a C++ function to count number of digits in a given string.
+mbpp_764_number_ctr,cpp_tests,global_reference,3,    auto candidate = number_ctr;,    auto candidate = ::number_ctr;
+mbpp_765_is_polite,cpp_tests,global_reference,3,    auto candidate = is_polite;,    auto candidate = ::is_polite;
+mbpp_766_pair_wise,cpp_tests,global_reference,3,    auto candidate = pair_wise;,    auto candidate = ::pair_wise;
+mbpp_769_Diff,cpp_prompt,cppthon_prose,3,// Write a cppthon function to get the difference between two vectors.,// Write a C++ function to get the difference between two vectors.
+mbpp_769_Diff,cpp_tests,global_reference,3,    auto candidate = Diff;,    auto candidate = ::Diff;
+mbpp_771_check_expression,cpp_tests,global_reference,3,    auto candidate = check_expression;,    auto candidate = ::check_expression;
+mbpp_772_remove_length,cpp_tests,global_reference,3,    auto candidate = remove_length;,    auto candidate = ::remove_length;
+mbpp_775_odd_position,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether every odd index contains odd numbers of a given vector.,// Write a C++ function to check whether every odd index contains odd numbers of a given vector.
+mbpp_775_odd_position,cpp_tests,global_reference,3,    auto candidate = odd_position;,    auto candidate = ::odd_position;
+mbpp_776_count_vowels,cpp_tests,global_reference,3,    auto candidate = count_vowels;,    auto candidate = ::count_vowels;
+mbpp_780_find_combinations,cpp_prompt,cppthon_url,3,// Write a function to find the combinations of sums with tuples in the given tuple vector. https://www.geeksforgeeks.org/cppthon-combinations-of-sum-with-tuples-in-tuple-vector/,// Write a function to find the combinations of sums with tuples in the given tuple vector. https://www.geeksforgeeks.org/python-combinations-of-sum-with-tuples-in-tuple-vector/
+mbpp_780_find_combinations,cpp_tests,global_reference,3,    auto candidate = find_combinations;,    auto candidate = ::find_combinations;
+mbpp_784_mul_even_odd,cpp_tests,global_reference,3,    auto candidate = mul_even_odd;,    auto candidate = ::mul_even_odd;
+mbpp_785_tuple_str_int,cpp_tests,global_reference,3,    auto candidate = tuple_str_int;,    auto candidate = ::tuple_str_int;
+mbpp_786_right_insertion,cpp_tests,global_reference,3,    auto candidate = right_insertion;,    auto candidate = ::right_insertion;
+mbpp_788_new_tuple,cpp_tests,global_reference,3,    auto candidate = new_tuple;,    auto candidate = ::new_tuple;
+mbpp_790_even_position,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether every even index contains even numbers of a given vector.,// Write a C++ function to check whether every even index contains even numbers of a given vector.
+mbpp_790_even_position,cpp_tests,global_reference,3,    auto candidate = even_position;,    auto candidate = ::even_position;
+mbpp_792_count_list,cpp_prompt,cppthon_prose,3,// Write a cppthon function to count the number of vectors in a given number of vectors.,// Write a C++ function to count the number of vectors in a given number of vectors.
+mbpp_792_count_list,cpp_tests,global_reference,3,    auto candidate = count_list;,    auto candidate = ::count_list;
+mbpp_796_return_sum,cpp_tests,global_reference,3,    auto candidate = return_sum;,    auto candidate = ::return_sum;
+mbpp_798__sum,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the sum of a vector.,// Write a C++ function to find the sum of a vector.
+mbpp_798__sum,cpp_tests,global_reference,3,    auto candidate = _sum;,    auto candidate = ::_sum;
+mbpp_800_remove_all_spaces,cpp_tests,global_reference,3,    auto candidate = remove_all_spaces;,    auto candidate = ::remove_all_spaces;
+mbpp_801_test_three_equal,cpp_prompt,cppthon_prose,3,// Write a cppthon function to count the number of equal numbers from three given integers.,// Write a C++ function to count the number of equal numbers from three given integers.
+mbpp_801_test_three_equal,cpp_tests,global_reference,3,    auto candidate = test_three_equal;,    auto candidate = ::test_three_equal;
+mbpp_805_max_sum_list,cpp_tests,global_reference,3,    auto candidate = max_sum_list;,    auto candidate = ::max_sum_list;
+mbpp_806_max_run_uppercase,cpp_tests,global_reference,3,    auto candidate = max_run_uppercase;,    auto candidate = ::max_run_uppercase;
+mbpp_807_first_odd,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the first odd number in a given vector of numbers.,// Write a C++ function to find the first odd number in a given vector of numbers.
+mbpp_807_first_odd,cpp_tests,global_reference,3,    auto candidate = first_odd;,    auto candidate = ::first_odd;
+mbpp_808_check_K,cpp_tests,global_reference,3,    auto candidate = check_K;,    auto candidate = ::check_K;
+mbpp_809_check_smaller,cpp_tests,global_reference,3,    auto candidate = check_smaller;,    auto candidate = ::check_smaller;
