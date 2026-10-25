@@ -64,3 +64,21 @@ The C++ harnesses follow the adapted signatures, so these tasks are well-formed 
 
 **Decision.** Following criterion (b) as written, they are excluded from the whole study, as criterion (d) does for its 40 tasks. **442 tasks remain** (153 HumanEval, 289 MBPP), and 474 = 442 + 32. The design doc's task counts (§4.1) and its GPU-hour projection (§8) need updating to match: the projection scales by 442/474. pilot-01's sample has three of the 32 (`mbpp_406_find_Parity`, `mbpp_631_replace_spaces`, `mbpp_783_rgb_to_hsv`). Runs using that sample warn and skip them, so pilot-02 covers 57 tasks, and pilot comparisons use those 57.
 
+
+## pilot-02: run-to-run variation
+
+pilot-02 is run 2 on pilot-01's sample: 57 tasks, the same sampling settings, llama.cpp build, server flags and model file, and a different seed per call. It took 1 h 55 min: 1 h 41 min to generate, 14 min to evaluate, and under a minute to analyze. Its LLM time scales to 12.3 GPU-hours per run on 442 tasks (thinking 10.9, baseline 0.9, few-shot 0.5), in line with design doc §8 scaled to 442 tasks (12.0). Results are in `results/pilot/` (both runs) and `results/pilot-02/`.
+
+**Unchanged prompts vary little.**
+* Stage-1 Python pass rate: 0.754 and 0.737 (baseline), and the same in both runs for few-shot (0.754) and thinking (0.825).
+* A: 0.088 and 0.070 (baseline), 0.105 in both runs (thinking).
+* B: 0.333 in both runs (baseline), 0.579 and 0.596 (thinking).
+* B-oracle (thinking): 0.596 in both runs.
+* A-oracle is deterministic: annotated code, py2many output, and outcome are identical on all 57 tasks.
+* Tokens and seconds per correct move by under 10% for the thinking B and both oracle conditions. They move by up to 25% for baseline A, which has only 4–5 solved attempts per run.
+
+**C0 on the 47 tasks whose prompt never said "cppthon"** (Decision 17): baseline 33/47 then 30/47, thinking 37/47 then 32/47. All 8 changed tasks went from pass to fail. Their C0 prompts are byte-identical across the runs, and the failures vary: missing `#include`s, one thinking trace that hit the 16,384-token cap, one out-of-range exception, and wrong answers. A single run's C0 pass@1 can therefore move by 6–11 points on a sample of this size.
+
+**Few-shot is not comparable across the pilots.** With `#include` lines added to the few-shot C++ examples, few-shot C0 rose from 0.123 to 0.632, B from 0.105 to 0.649, and B-oracle from 0.193 to 0.702. pilot-01's few-shot C++ numbers measure the missing headers, so pilot-02 is the only few-shot baseline. Few-shot B (0.649) now exceeds baseline B (0.333).
+
+Wall seconds per attempt exist only for pilot-02, because pilot-01's calls predate the `started_at` field.
