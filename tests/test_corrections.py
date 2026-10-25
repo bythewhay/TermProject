@@ -1,4 +1,5 @@
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -35,9 +36,33 @@ def test_correct_task_is_idempotent():
     assert correct_task(once) == (once, [])
 
 
+def test_missing_typing_names_are_imported_in_prompt_and_reference():
+    prompt = "from typing import List, Dict, Tuple\n\ndef f(xs: List[Union[int, str]]) -> Optional[int]:\n    pass"
+    reference = "from typing import List, Dict, Tuple\n\ndef f(xs: List[Union[int, str]]) -> Optional[int]:\n    return None"
+    t = Task("mbpp_3_f", "mbpp", "f", "long f(long x) {\n", "long f(long x)", "}\n", prompt, reference, "", "f")
+    fixed, changes = correct_task(t)
+    assert fixed.python_prompt.splitlines()[0] == "from typing import List, Dict, Tuple, Optional, Union"
+    assert fixed.reference_python.splitlines()[0] == "from typing import List, Dict, Tuple, Optional, Union"
+    assert fixed.python_prompt.splitlines()[1:] == prompt.splitlines()[1:]
+    assert [(c.field, c.kind, c.line) for c in changes] == [("python_prompt", "typing_import", 1)] * 2 + [
+        ("reference_python", "typing_import", 1)] * 2
+    assert correct_task(fixed) == (fixed, [])
+
+
+def test_typing_import_line_is_added_when_there_is_none():
+    fixed, changes = correct_task(replace(task(), python_prompt="def f(x: Any) -> int:\n    pass", reference_python=None))
+    assert fixed.python_prompt == "from typing import Any\ndef f(x: Any) -> int:\n    pass"
+    assert fixed.reference_python is None
+    assert [(c.line, c.before, c.after) for c in changes if c.kind == "typing_import"] == [
+        (1, "", "from typing import Any")]
+
+
 @pytest.mark.skipif(not (RAW / "multipl-e").exists(), reason="run `study fetch` first")
 def test_corrections_on_fetched_data():
     changes = [c for t in load_tasks(RAW) for c in correct_task(t)[1]]
     kinds = Counter(c.kind for c in changes)
     assert (kinds["cppthon_prose"], kinds["cppthon_url"], kinds["global_reference"]) == (123, 16, 558)
     assert len({c.task_id for c in changes if c.kind.startswith("cppthon")}) == 133
+    typing_fields = Counter(c.field for c in changes if c.kind == "typing_import")
+    assert (typing_fields["python_prompt"], typing_fields["reference_python"]) == (36, 35)
+    assert len({c.task_id for c in changes if c.kind == "typing_import"}) == 33
