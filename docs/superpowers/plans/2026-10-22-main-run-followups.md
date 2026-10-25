@@ -32,11 +32,20 @@ The `docker` group exists but this user isn't in it, so every `sandbox`-marked t
 
 ## Before the freeze (plan Task 19)
 
-- Add `--cap-drop ALL --security-opt no-new-privileges` to the sandbox `docker run`, then re-run the LeakSanitizer canary.
-- Pin the base image digest, the apt versions, `requirements.txt` (all packages), the cppitertools commit, and the model's `hf_repo`/`revision`. Today a model file swapped under the same path goes undetected.
-- Give `kill_containers` (`control/components/process.py`) a docker timeout.
-- Bring the plan text up to date where the code moved: `CONDITIONS` and `eval_keys` now live in `shared/records.py`, and `write_analysis` takes `sample` and `limit`.
-- Known edge cases that stay as they are:
-  - an outer-timeout `SandboxError` is retried like any other (bounded cost);
-  - the run number is inferred from the `run-<n>` directory name;
-  - in a main run, the pipeline's analyze step needs Docker because of the per-step provenance check. `study analyze` run directly does not.
+Done 2026-10-25:
+- The sandbox `docker run` adds `--cap-drop ALL --security-opt no-new-privileges`. A live test checks that the container has no capabilities and `NoNewPrivs: 1`. The LeakSanitizer canaries pass: a passing program still passes, and a new leak case is reported as `lsan`.
+- Pinned:
+  - the base image by digest;
+  - the apt versions of the compiler, the sanitizer runtimes, Python, git and ca-certificates;
+  - every Python package in `docker/sandbox/requirements.txt`;
+  - the cppitertools commit.
+
+  The rebuilt image has the same versions as the pilot image.
+- The model is pinned: `Qwen/Qwen3-8B-GGUF` at revision `7c41481f…`, with the file's sha256. Every run session now hashes the file, about 1 s, and refuses a file or llama build that differs from its pin (`sha256` in `configs/models/qwen3-8b.yaml`, `llama_version` in `configs/experiment.yaml`). A model file swapped under the same path is now caught.
+- `kill_containers` bounds both docker calls by `KILL_TIMEOUT_S`, and a hung engine exits with a message.
+- The plan text now says that `CONDITIONS` and `eval_keys` live in `shared/records.py`, and that `write_analysis` takes `sample` and `limit`.
+
+Known edge cases that stay as they are:
+- an outer-timeout `SandboxError` is retried like any other (bounded cost);
+- the run number is inferred from the `run-<n>` directory name;
+- in a main run, the pipeline's analyze step needs Docker because of the per-step provenance check. `study analyze` run directly does not.
