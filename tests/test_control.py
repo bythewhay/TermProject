@@ -385,6 +385,19 @@ def test_kill_containers_reports_an_unreachable_engine(tmp_path):
         kill_containers(str(fake), "debug-x")
 
 
+@pytest.mark.parametrize("hangs", ["ps", "kill"])
+def test_kill_containers_gives_up_on_a_hung_engine(tmp_path, monkeypatch, hangs):
+    from transpile_study.control.components import process
+    monkeypatch.setattr(process, "KILL_TIMEOUT_S", 0.5)
+    fake = tmp_path / "engine"
+    fake.write_text(f'#!/bin/sh\nif [ "$1" = {hangs} ]; then exec sleep 30; fi\nprintf "c1\\n"\n')
+    fake.chmod(0o755)
+    started = time.monotonic()
+    with pytest.raises(SystemExit, match=f"{hangs} did not"):
+        kill_containers(str(fake), "debug-x")
+    assert time.monotonic() - started < 10
+
+
 # ---- start ----------------------------------------------------------------------------------
 
 def test_start_refuses_while_running(tmp_runs, monkeypatch, start_process):

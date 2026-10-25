@@ -8,6 +8,8 @@ import warnings
 from itertools import pairwise
 from pathlib import Path
 
+from transpile_study.shared.sandbox.runner import KILL_TIMEOUT_S
+
 CONTAINER_LABEL = "transpile-study.run"   # Sandbox labels each container with its run id
 
 
@@ -60,12 +62,21 @@ def signal_stop(pid: int, now: bool) -> bool:
 
 
 def kill_containers(engine: str, run_id: str) -> int:
-    """`<engine> kill` every container labeled with this run id; returns how many there were."""
-    r = subprocess.run([engine, "ps", "-q", "--filter", f"label={CONTAINER_LABEL}={run_id}"],
-                       capture_output=True, text=True, check=False)
+    """`<engine> kill` every container labeled with this run id; returns how many there were.
+    Each engine call is bounded by KILL_TIMEOUT_S, so a hung engine cannot hang `study stop --now`."""
+    try:
+        r = subprocess.run([engine, "ps", "-q", "--filter", f"label={CONTAINER_LABEL}={run_id}"],
+                           capture_output=True, text=True, check=False, timeout=KILL_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        raise SystemExit(f"{engine} ps did not answer within {KILL_TIMEOUT_S:g} s, "
+                         "so the run's containers may still be running") from None
     if r.returncode != 0:
         raise SystemExit(f"{engine} ps failed, so the run's containers may still be running: {r.stderr.strip()}")
     ids = r.stdout.split()
     if ids:
-        subprocess.run([engine, "kill", *ids], capture_output=True, check=False)   # one may have just exited
+        try:   # check=False: one may have just exited
+            subprocess.run([engine, "kill", *ids], capture_output=True, check=False, timeout=KILL_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            raise SystemExit(f"{engine} kill did not finish within {KILL_TIMEOUT_S:g} s; "
+                             f"these containers may still be running: {' '.join(ids)}") from None
     return len(ids)
