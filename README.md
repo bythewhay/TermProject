@@ -6,16 +6,19 @@ Term project for CSCI680: AI for Software Engineering. See [design_doc.md](desig
 
 | Path | Contents |
 | :--- | :--- |
-| `configs/` | Experiment config (conditions, decoding, sandbox limits) and per-model configs |
+| `configs/` | Experiment config (configurations, sampling, runs, sandbox limits, llama.cpp pin) and the model config (`models/qwen3-8b.yaml`, with its pinned file hash) |
 | `prompts/` | Prompt templates (versioned; part of the method) |
 | `docker/sandbox/` | Image that runs all untrusted code and the deterministic tools |
-| `harness/` | C++ interface adapters and test templates, fixed before the main run |
+| `harness/` | C++ conversion rules for the py2many adapter (`adapters/convert.hpp`), fixed before the main run |
 | `src/transpile_study/` | Pipeline code; `study <stage>` CLI. Each stage folder holds its command entry modules plus a `components/` folder for code only that stage uses; code used by two or more stages lives in `shared/`. Layout below |
-| `data/tasks/` | Curated task set and exclusion list (committed) |
+| `data/tasks/` | Curated task set, few-shot examples, exclusions, corrections, reference check and harness check (committed) |
 | `runs/<run_id>/` | All outputs from one run; final runs committed, `pilot-*` / `debug-*` ignored |
 | `results/` | Summary tables, figures, statistical output |
-| `taxonomy/` | Failure codebook and manual coding sheets |
-| `report/` | Final write-up |
+| `taxonomy/` | Hand labels for checking the Python-draft detector (`detector/`); `codebook.md` is obsolete (design doc §14) |
+| `report/` | Final write-up and running notes (`notes.md`) |
+| `proposal/` | Course proposal |
+| `docs/superpowers/plans/` | Implementation plans and their open follow-ups |
+| `tests/` | Test suite; tests marked `sandbox` need Docker and the sandbox image |
 
 Code layout (`src/transpile_study/`):
 
@@ -88,8 +91,8 @@ What runs where:
 | Command | When | What it does |
 | :--- | :--- | :--- |
 | `study fetch` | once | Downloads pinned sources into `data/raw/` |
-| `study dataset` | once, and again at freeze to verify | Applies and records corrections, selects tasks, prepares few-shot examples (`data/tasks/`) |
-| `study check-harness` | once | Stub-compiles every task's harness; validates HumanEval tasks with HumanEval-X |
+| `study dataset` | once, and again at freeze to verify | Applies and records corrections, selects tasks, checks each reference against its tests (recorded, not excluded), prepares few-shot examples (`data/tasks/`) |
+| `study check-harness` | once | Stub-compiles every task's harness, looks for contradictory asserts, validates HumanEval tasks with HumanEval-X |
 | `study run --run-id X --run N` | per run (~15 h) | Executes the run's generation units in shuffled order, one step at a time (below) |
 | `study evaluate --path P` | per run (~2 h) | Compiles and tests all five conditions, runs the Python tests on S1 output (below) |
 | `study start / stop / resume / status --run-id X` | wraps the above | run → evaluate for each run, then analyze, in the background (below) |
@@ -113,7 +116,7 @@ A truncated or unextractable S1 skips its RightTyper, py2many and B steps. The l
 .venv/bin/study run --run-id pilot-01 --sample runs/pilot-01/sample.json   # complete pilot-01 (flat layout, run 1)
 ```
 
-- **Output:** `runs/<run-id>/run-<n>/{calls,annotations,transpiles}.jsonl` and `server.log`; `runs/<run-id>/manifest.json` holds the model's sha256 (hashed once) and one entry per run (git commit, config, llama.cpp version, sandbox image and tool versions, GPU snapshots), with one line per session (start or resume: its git commit, sandbox image id, llama.cpp version and model sha256). Without `--run`, the run writes pilot-01's flat layout, `runs/<run-id>/`.
+- **Output:** `runs/<run-id>/run-<n>/{calls,annotations,transpiles}.jsonl` and `server.log`; `runs/<run-id>/manifest.json` holds the model's sha256 and one entry per run (git commit, config, llama.cpp version, sandbox image and tool versions, GPU snapshots), with one line per session (start or resume: its git commit, sandbox image id, llama.cpp version and model sha256). Every session hashes the model and refuses to start when the file or `llama version` differs from its pin (`sha256` in `configs/models/qwen3-8b.yaml`, `llama_version` in `configs/experiment.yaml`). Without `--run`, the run writes pilot-01's flat layout, `runs/<run-id>/`.
 - **Stopping:** Ctrl-C (or SIGTERM) finishes the step in flight, records it, and exits (the llama server and `docker` clients run in their own sessions, so the terminal's SIGINT reaches only `study`); a second Ctrl-C stops at once, and that step is redone on resume. Each step appends one record as it finishes, so a rerun continues every unit at its first missing step.
 - **Sandbox errors:** a RightTyper or py2many step whose container fails to start (a transient Docker error) is tried three times, a few seconds apart; if it still fails, the run stops with the error and that step is redone on resume.
 - **Clean tree:** a run refuses to start from uncommitted changes in what can change results (`src/`, `configs/`, `prompts/`, `docker/`, `harness/`, `data/tasks/` and `pyproject.toml`), unless its id starts with `pilot-` or `debug-`, or `--allow-dirty` is passed. The write-up (`README.md`, `report/`, `proposal/`) can be edited at any time.
@@ -169,6 +172,6 @@ One record per (task, condition, configuration, run) goes to `runs/<run-id>/run-
 - **`stop` versus `stop --now`:** `stop` sends SIGTERM. The step in flight finishes and is recorded, so nothing is lost, but the process may take up to about 3 minutes (one LLM call) to exit. `stop --now` kills the process group at once; the llama server dies with it, and every container labeled with the run id is killed. The step in flight is lost and redone on resume (one LLM call or one sandbox step). On a run that `died`, `stop --now` kills its leftover containers.
 - **Start once, then resume:** a main run id is started once. `start` refuses an id that already has `control.json` or run records, so one run never mixes two commits; continue it with `resume`, or use a new run id (`pilot-` and `debug-` ids may start again). `start` and `resume` also refuse while another process (e.g. `study run`) holds the run's lock.
 - **Incomplete evaluation:** when an `evaluate-<n>` step leaves evaluations unrecorded (sandbox errors that outlived their retries), the run stops as `failed` ("N evaluations failed; resume to retry") before `analyze`, so the analysis never runs on missing records; `resume` retries them.
-- **Resume:** every stage skips work its records already hold, so `resume` walks the steps again from the start. It refuses while the run is still running, and for a main run (an id not starting with `pilot-` or `debug-`) when `configs/experiment.yaml` differs from the one recorded at `start`, a commit since then touches the frozen paths (the refusal names the files), or the sandbox image or llama.cpp version differs from the run's first session (below). Commits that touch only the write-up are fine.
+- **Resume:** every stage skips work its records already hold, so `resume` walks the steps again from the start. It refuses while the run is still running, and for a main run (an id not starting with `pilot-` or `debug-`) when `configs/experiment.yaml` differs from the one recorded at `start`, a commit since then touches the frozen paths (the refusal names the files), or the sandbox image, llama.cpp version or model hash differs from the run's first session (below). Commits that touch only the write-up are fine.
 - **Status:** a `running` run whose process has gone (a crash, a reboot) shows as `died`, also when the kernel has since given its pid to an unrelated process (the pid must still be `study start --run-id <id>`); `resume` continues it. Each run shows units done/total (tasks × configurations × 3 + tasks), evals done/total (tasks × configurations × 5 + tasks), duplicate records (expected 0), and its last activity. The ETA uses the rate over the last 50 completed units (or evaluations).
-- **Freeze:** `start` refuses a main run from uncommitted changes in `src/`, `configs/`, `prompts/`, `docker/`, `harness/`, `data/tasks/` and `pyproject.toml`, and before every step the pipeline checks again: if the config, or anything in those paths, changed since `start` (committed or not), or the sandbox image id or `llama version` differs from the run's first recorded session, the run stops as `failed` before that step, naming what changed, and `resume` refuses it too. When Docker cannot describe the image, the check fails with that error rather than being skipped. Leave them alone until the main run finishes. The write-up can be edited and committed while a main run goes on.
+- **Freeze:** `start` refuses a main run from uncommitted changes in `src/`, `configs/`, `prompts/`, `docker/`, `harness/`, `data/tasks/` and `pyproject.toml`, and before every step the pipeline checks again: if the config, or anything in those paths, changed since `start` (committed or not), or the sandbox image id, `llama version` or model hash differs from the run's first recorded session, the run stops as `failed` before that step, naming what changed, and `resume` refuses it too. When Docker cannot describe the image, the check fails with that error rather than being skipped. Leave them alone until the main run finishes. The write-up can be edited and committed while a main run goes on.

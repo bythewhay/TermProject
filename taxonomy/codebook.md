@@ -1,5 +1,7 @@
 # Failure Taxonomy Codebook
 
+> **Obsolete.** The cost-focused design replaced manual failure coding with automatic classification by failure step and the Python-draft detector (design doc §14). Nothing in the pipeline reads this file. It is kept only as a record of the earlier design. Hand labels for the detector go in `taxonomy/detector/`.
+
 Definitions used for manual coding (see design_doc.md, Section 6). Each failure gets exactly one primary code.
 
 | Code | Category | Definition | Example |

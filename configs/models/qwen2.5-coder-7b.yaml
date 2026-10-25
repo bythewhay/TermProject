@@ -1,9 +1,0 @@
-name: qwen2.5-coder-7b
-hf_repo: Qwen/Qwen2.5-Coder-7B-Instruct-GGUF
-file: qwen2.5-coder-7b-instruct-q8_0.gguf   # TODO: confirm filename and pin revision
-revision: TODO
-quantization: Q8_0
-engine: llama.cpp
-engine_version: TODO
-context_length: 4096
-gpu_layers: all
