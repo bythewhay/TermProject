@@ -13,6 +13,9 @@ The `docker` group exists but this user isn't in it, so every `sandbox`-marked t
    - the ASan, UBSan and timeout cases under g++ 13 (they were verified with the host's g++ 15 only);
    - RightTyper, py2many and the adapter tests.
 4. `.venv/bin/study dataset`, which should keep 474 tasks (154 HumanEval, 320 MBPP). Then `.venv/bin/study check-harness`, which should report 15 stub failures. Commit `data/tasks/`.
+   - Done 2026-10-24. Criterion (b) excludes 32 tasks, so **442** remain (153 HumanEval, 289 MBPP). Before that, a missing `typing` import had excluded 9 more, now fixed by a recorded correction.
+   - `check-harness` reports 15 stub failures, plus `HumanEval_92_any_int`, whose asserts contradict each other: a 16th defect task.
+   - See `report/notes.md` for both. Design doc §4.1 and §8 still say 474.
 5. Finish pilot-01 with no GPU (plan Task 17): `.venv/bin/study run --run-id pilot-01 --sample runs/pilot-01/sample.json`, then `.venv/bin/study evaluate --path runs/pilot-01`, which must report 0 failed. Then `.venv/bin/study analyze --path runs/pilot-01 --sample runs/pilot-01/sample.json --out results/pilot-01`. Read the support, annotation (`missing > 0`) and adapter-diagnostic tables.
 6. GPU smoke test: `.venv/bin/study start --run-id debug-01 --runs 1 --sample runs/pilot-01/sample.json --limit 3`. Exercise `stop`, then `resume`, then `stop --now`. Afterwards check `nvidia-smi` for an orphaned llama-server and `docker ps --filter label=transpile-study.run=debug-01` for leftover containers.
 7. pilot-02 (plan Task 18).
