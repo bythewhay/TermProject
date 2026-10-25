@@ -314,9 +314,9 @@ In thinking mode, every C++-producing reasoning trace (C0, B, B-oracle) is check
 Decisions and details not yet settled. Resolve each and update this list before the main run.
 
 ### Measurement & analysis
-* **Primary token count:** all tokens in one total, or generated tokens (reasoning + output) as the headline with input reported alongside. A single total makes few-shot (extra input tokens) look more expensive than its time cost suggests.
+* **Primary token count:** resolved. The headline counts all tokens in one total (input, reasoning, and output), and generated tokens (reasoning + output) are reported alongside. A single total makes few-shot, with its extra input tokens, look more expensive than its time cost suggests. This is stated where few-shot costs are reported.
 * **Which stages count toward time:** recommended to charge generation, annotation, transpilation, and compilation, and to report test time separately, since testing is evaluation rather than part of producing a solution. Stage-1 Python tests are never charged.
-* **Number of runs:** three, or five if the pilot's throughput allows (about 100 GPU-hours). The pilot's run-to-run variation decides.
+* **Number of runs:** resolved: three. pilot-02 showed little run-to-run variation where prompts are unchanged (`report/notes.md`).
 * **Generation cap:** 16,384 is tentative. Optional, at no extra compute: report pass@1 and cost at simulated lower caps (2k, 4k, 8k), which can be computed exactly from traces under the higher cap.
 * **Sampling settings:** per-mode recommended settings (current) vs. the thinking settings for both modes (removes the sampling confound but runs non-thinking off its recommendation).
 * **Adapter diagnostic (proposed):** compile py2many's output alone before compiling it with the adapter and harness, so adapter-caused failures can be counted separately.
@@ -344,10 +344,18 @@ Decisions and details not yet settled. Resolve each and update this list before 
 * Pilot sample size and how the sample is drawn; acceptance thresholds for each check; timeouts and resource limits in `configs/experiment.yaml`.
 
 ### Pinning, environment & repo
-* **Versions to pin:** the Qwen3-8B GGUF file and quantization, llama.cpp build, sandbox base-image digest, apt packages, py2many, RightTyper, `tree-sitter`/`tree-sitter-cpp`, and the `cppitertools` commit.
+* **Versions to pin:** resolved. The following are pinned in `docker/sandbox/` and `configs/`:
+  * the Qwen3-8B GGUF file (repo, revision, and sha256) and the llama.cpp build, both checked at every run session;
+  * the sandbox base-image digest and apt packages;
+  * every Python package, including py2many, RightTyper, and `tree-sitter`/`tree-sitter-cpp`;
+  * the `cppitertools` commit.
 * **Hardware:** resolved. RTX 3080, 10 GB, also driving a display; Q4_K_M with a 20,480-token context fits fully on the GPU.
 * **llama.cpp server settings:** context length, one slot, prompt cache off.
-* **Repo alignment:** `configs/experiment.yaml` still lists the old models (Qwen2.5-Coder 7B/14B), greedy decoding (temperature 0), and a 1,024-token cap, and has no configurations or run count. The sandbox image still installs `lizard` and `clang-tidy`, which the design no longer uses. `python3.12-dev` may also be unnecessary now that Shed Skin is gone.
+* **Repo alignment:** resolved.
+  * `configs/experiment.yaml` has the Qwen3-8B configurations, sampling, cap, and run count.
+  * The Qwen2.5 model configs are removed.
+  * The sandbox image no longer installs `lizard`, `clang-tidy`, or `python3.12-dev`.
+  * `taxonomy/codebook.md` is marked obsolete.
 
 ### Schedule & deliverables
 * **Course deliverables:** confirm the report format, page limit, presentation, and code artifact for CSCI680.

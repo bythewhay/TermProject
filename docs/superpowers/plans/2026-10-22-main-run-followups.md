@@ -45,6 +45,13 @@ Done 2026-10-25:
 - `kill_containers` bounds both docker calls by `KILL_TIMEOUT_S`, and a hung engine exits with a message.
 - The plan text now says that `CONDITIONS` and `eval_keys` live in `shared/records.py`, and that `write_analysis` takes `sample` and `limit`.
 
+Task 19 Step 3 done 2026-10-25:
+- the Qwen2.5 model configs are removed;
+- `taxonomy/codebook.md` is marked obsolete;
+- the README layout table and freeze text are current.
+
+Step 4 is partly done: design doc §13 records "all tokens" as the headline token count, 3 runs, the pins, and the repo alignment. Sampling settings, the few-shot tasks, and Decisions 1–20 are still open.
+
 Known edge cases that stay as they are:
 - an outer-timeout `SandboxError` is retried like any other (bounded cost);
 - the run number is inferred from the `run-<n>` directory name;
