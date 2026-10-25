@@ -1,4 +1,6 @@
+import csv
 import json
+from collections import Counter
 from dataclasses import replace
 from types import SimpleNamespace
 from pathlib import Path
@@ -36,14 +38,19 @@ def test_saved_tasks_round_trip(tmp_path):
 @pytest.mark.sandbox
 @pytest.mark.skipif(not (RAW / "multipl-e").exists(), reason="run `study fetch` first")
 def test_build_dataset_on_fetched_data(sandbox, tmp_path):   # slow: ~480 sandbox runs
-    keys = ("tasks_file", "few_shot_file", "exclusions_file", "corrections_file", "summary_file")
-    names = ("tasks.jsonl", "fewshot.jsonl", "exclusions.csv", "corrections.csv", "summary.json")
+    keys = ("tasks_file", "few_shot_file", "exclusions_file", "corrections_file", "summary_file", "reference_check_file")
+    names = ("tasks.jsonl", "fewshot.jsonl", "exclusions.csv", "corrections.csv", "summary.json", "reference_check.csv")
     build_dataset("configs/experiment.yaml", {k: str(tmp_path / n) for k, n in zip(keys, names)})
     summary = json.loads((tmp_path / "summary.json").read_text())
-    assert {k: summary["excluded"].get(k, 0) for k in ("c", "d", "few_shot")} == {"c": 41, "d": 40, "few_shot": 3}
-    assert sum(summary["kept"].values()) + summary["excluded"].get("b", 0) == 474
-    assert summary["prompts_corrected"] <= 98   # 97 kept tasks + mbpp_62 among the few-shot examples, minus any (b) exclusions
-    assert summary["corrections"]["global_reference"] == sum(summary["kept"].values()) + 3   # every harness, verified on all 558
+    assert summary["excluded"] == {"c": 41, "d": 40, "few_shot": 3}   # criterion (b) is recorded, not applied
+    assert summary["kept"] == {"humaneval": 154, "mbpp": 320}
+    assert summary["reference_fails"] == 32
+    with open(tmp_path / "reference_check.csv", newline="") as f:
+        outcomes = Counter(r["reference_outcome"] for r in csv.DictReader(f))
+    assert outcomes == {"pass": 442, "fail": 32}
+    assert summary["prompts_corrected"] == 99   # 98 kept tasks + mbpp_62 among the few-shot examples
+    assert summary["corrections"]["global_reference"] == 474 + 3   # every harness, verified on all 558
+    assert summary["corrections"]["typing_import"] == 18   # 9 tasks, prompt and reference
     assert all("auto candidate = ::" in t.cpp_tests for t in load_selected_tasks(tmp_path / "tasks.jsonl"))
 
 

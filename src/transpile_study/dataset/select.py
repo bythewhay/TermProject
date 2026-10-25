@@ -28,6 +28,14 @@ def _write_exclusions(exclusions: list[Exclusion], path: Path) -> None:
         writer.writerows(asdict(e) for e in exclusions)
 
 
+def _write_reference_check(tasks: list[Task], failed: dict[str, str], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["task_id", "reference_outcome", "reason"])
+        writer.writerows([t.task_id, "fail" if t.task_id in failed else "pass", failed.get(t.task_id, "")] for t in tasks)
+
+
 def reference_failures(candidates: list[Task], check, workers: int, stop: StopFlag | None = None) -> dict[str, str]:
     """Criterion (b): task_id -> reason for each candidate whose reference fails its tests.
 
@@ -74,9 +82,9 @@ def build_dataset(config_path: str, overrides: dict[str, str] | None = None, sto
     def check(task):
         return run_python_tests(sandbox, cfg, task.reference_python, task.python_tests)
 
+    # criterion (b) is recorded, not applied: these tasks stay, and their attempts count as failures (report/notes.md)
     failed = reference_failures(candidates, check, cfg["sandbox"]["dataset_workers"], stop)
-    exclusions += [Exclusion(i, "b", reason) for i, reason in sorted(failed.items())]
-    kept = [t for t in candidates if t.task_id not in failed]
+    kept = candidates
 
     examples = build_few_shot(sandbox, cfg, Path(ds["few_shot_source"]), by_id)
 
@@ -86,9 +94,11 @@ def build_dataset(config_path: str, overrides: dict[str, str] | None = None, sto
     save_few_shot(examples, Path(ds["few_shot_file"]))
     _write_exclusions(exclusions, Path(ds["exclusions_file"]))
     write_corrections(written_corrections, Path(ds["corrections_file"]))
+    _write_reference_check(kept, failed, Path(ds["reference_check_file"]))
     summary = {
         "kept": dict(Counter(t.source for t in kept)),
         "excluded": dict(Counter(e.criterion for e in exclusions)),
+        "reference_fails": len(failed),
         "corrections": dict(Counter(c.kind for c in written_corrections)),
         "prompts_corrected": len({c.task_id for c in written_corrections if c.field == "cpp_prompt"}),
     }

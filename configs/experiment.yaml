@@ -32,6 +32,7 @@ dataset:
   corrections_file: data/tasks/corrections.csv
   summary_file: data/tasks/summary.json
   harness_validation_file: data/tasks/harness_validation.csv
+  reference_check_file: data/tasks/reference_check.csv
 
 sandbox:
   engine: docker

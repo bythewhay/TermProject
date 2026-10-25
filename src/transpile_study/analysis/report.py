@@ -19,7 +19,7 @@ from .components.python_drafts import draft_tables, has_detections
 def summary_tables(attempts: Sequence[Attempt], cfg: dict) -> dict[str, list[list]]:
     """The descriptive tables, from attempts alone (each a list of rows, header first)."""
     configs = list(cfg["configurations"])
-    defects = t.harness_defects(cfg["dataset"].get("harness_validation_file"))
+    defects = t.task_issues(cfg["dataset"].get("harness_validation_file"), cfg["dataset"].get("reference_check_file"))
     return {
         "performance": t.performance_table(attempts, configs),
         "never_solved": t.never_solved_table(attempts, defects),
@@ -66,7 +66,8 @@ SECTIONS = [
      "Each condition's tokens split into its LLM calls, as totals and per-task medians."),
     ("time_by_stage", "Time by stage", "Test seconds are measured but not charged; every other stage is charged."),
     ("never_solved", "Tasks never solved (any condition, configuration or run)",
-     "For hand inspection (§4.1). Harness defects are marked from harness_validation.csv when it exists."),
+     "For hand inspection (§4.1). Known issues come from harness_validation.csv and reference_check.csv when "
+     "they exist."),
     ("stage1", "Stage-1 pass rate", "Python tests on the stage-1 output; a truncated or unextracted stage 1 counts as a failure."),
     ("support", "Support rate", "Share of py2many runs that produced C++, for the reference and for stage-1 inputs."),
     ("annotation", "Annotation status",

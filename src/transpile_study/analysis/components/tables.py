@@ -102,16 +102,25 @@ def performance_table(attempts: Sequence[Attempt], configs: Sequence[str]) -> Ta
     return table
 
 
-def harness_defects(path: str | Path | None) -> dict[str, str] | None:
-    """task_id -> which harness check failed ('' when none), from harness_validation.csv; None when absent."""
-    if not path or not Path(path).exists():
-        return None
-    with open(path, newline="", encoding="utf-8") as f:
-        return {r["task_id"]: ", ".join(name for name, bad in (
-            ("stub does not compile", r["stub_outcome"] != "pass"),
-            ("asserts contradict each other", bool(r["contradictory_asserts"])),
-            ("HumanEval-X solution rejected", r["humaneval_x_outcome"] not in ("", "pass"))) if bad)
-            for r in csv.DictReader(f)}
+def task_issues(harness_validation: str | Path | None, reference_check: str | Path | None) -> dict[str, str] | None:
+    """task_id -> its known issues ('' when none), from harness_validation.csv and reference_check.csv;
+    None when neither exists."""
+    issues: dict[str, list[str]] = defaultdict(list)
+    found = False
+    if harness_validation and Path(harness_validation).exists():
+        found = True
+        with open(harness_validation, newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                issues[r["task_id"]] += [name for name, bad in (
+                    ("stub does not compile", r["stub_outcome"] != "pass"),
+                    ("asserts contradict each other", bool(r["contradictory_asserts"])),
+                    ("HumanEval-X solution rejected", r["humaneval_x_outcome"] not in ("", "pass"))) if bad]
+    if reference_check and Path(reference_check).exists():
+        found = True
+        with open(reference_check, newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                issues[r["task_id"]] += ["reference fails its Python tests"] if r["reference_outcome"] != "pass" else []
+    return {task_id: ", ".join(names) for task_id, names in issues.items()} if found else None
 
 
 def never_solved_table(attempts: Sequence[Attempt], defects: dict[str, str] | None) -> Table:
@@ -119,7 +128,7 @@ def never_solved_table(attempts: Sequence[Attempt], defects: dict[str, str] | No
     by_task: dict[str, list[Attempt]] = defaultdict(list)
     for a in attempts:
         by_task[a.task_id].append(a)
-    table = [["task", "source", "attempts", "failure steps", "harness defect"]]
+    table = [["task", "source", "attempts", "failure steps", "known issues"]]
     for task_id, rows in sorted(by_task.items()):
         if not any(a.passed for a in rows):
             steps = sorted({a.failure_step or "" for a in rows})

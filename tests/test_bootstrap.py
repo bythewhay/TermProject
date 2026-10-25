@@ -244,3 +244,22 @@ def test_study_analyze_passes_sample_and_limit_on(monkeypatch, tmp_path):
                                       "--limit", "3"])
     cli.main()
     assert seen == [("configs/experiment.yaml", [Path("runs/p/run-1")], Path("r"), "s.json", 3)]
+
+
+def test_task_issues_combine_the_harness_check_and_the_reference_check(tmp_path):
+    from transpile_study.analysis.components.tables import task_issues
+    harness, reference = tmp_path / "harness_validation.csv", tmp_path / "reference_check.csv"
+    with open(harness, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["task_id", "stub_outcome", "stub_error", "contradictory_asserts", "humaneval_x_outcome", "humaneval_x_detail"])
+        w.writerows([["ok", "pass", "", "", "pass", ""], ["union", "compile_error", "error: Union_a", "", "", ""],
+                     ["both", "pass", "", "3, 4", "", ""]])
+    with open(reference, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["task_id", "reference_outcome", "reason"])
+        w.writerows([["ok", "pass", ""], ["union", "pass", ""], ["both", "fail", "reference fails its Python tests (exit_1)"]])
+    assert task_issues(harness, reference) == {
+        "ok": "", "union": "stub does not compile",
+        "both": "asserts contradict each other, reference fails its Python tests"}
+    assert task_issues(None, reference)["both"] == "reference fails its Python tests"
+    assert task_issues(tmp_path / "missing.csv", None) is None
