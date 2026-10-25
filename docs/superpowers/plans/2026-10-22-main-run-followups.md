@@ -13,15 +13,15 @@ The `docker` group exists but this user isn't in it, so every `sandbox`-marked t
    - the ASan, UBSan and timeout cases under g++ 13 (they were verified with the host's g++ 15 only);
    - RightTyper, py2many and the adapter tests.
 4. `.venv/bin/study dataset`, which should keep 474 tasks (154 HumanEval, 320 MBPP). Then `.venv/bin/study check-harness`, which should report 15 stub failures. Commit `data/tasks/`.
-   - Done 2026-10-24. Criterion (b) excludes 32 tasks, so **442** remain (153 HumanEval, 289 MBPP). Before that, a missing `typing` import had excluded 9 more, now fixed by a recorded correction.
+   - Done 2026-10-25. All **474** tasks are kept. 32 references fail MultiPL-E's tests. Criterion (b) now records this in `data/tasks/reference_check.csv` instead of excluding them, so their attempts count as failures. A missing `typing` import that broke 9 more is fixed by a recorded correction.
    - `check-harness` reports 15 stub failures, plus `HumanEval_92_any_int`, whose asserts contradict each other: a 16th defect task.
-   - See `report/notes.md` for both. Design doc §4.1 and §8 still say 474.
+   - See `report/notes.md` for both. Design doc §4.1 still describes criterion (b) as an exclusion.
 5. Finish pilot-01 with no GPU (plan Task 17): `.venv/bin/study run --run-id pilot-01 --sample runs/pilot-01/sample.json`, then `.venv/bin/study evaluate --path runs/pilot-01`, which must report 0 failed. Then `.venv/bin/study analyze --path runs/pilot-01 --sample runs/pilot-01/sample.json --out results/pilot-01`. Read the support, annotation (`missing > 0`) and adapter-diagnostic tables.
-   - Done 2026-10-24. 912/912 evaluations, 0 failed. Annotation is clean, and every A compile error also fails standalone, so those failures are py2many's.
+   - Done 2026-10-25, on all 60 sample tasks. 960/960 evaluations, 0 failed. Annotation is clean, and every A compile error also fails standalone, so those failures are py2many's.
 6. GPU smoke test: `.venv/bin/study start --run-id debug-01 --runs 1 --sample runs/pilot-01/sample.json --limit 3`. Exercise `stop`, then `resume`, then `stop --now`. Afterwards check `nvidia-smi` for an orphaned llama-server and `docker ps --filter label=transpile-study.run=debug-01` for leftover containers.
    - Done 2026-10-25. `stop` finished the step in flight; `resume` continued at the first missing step; `stop --now` killed the llama server. No orphaned process or container remained, and the record files have no torn lines. The resumed run then finished run, evaluate and analyze.
 7. pilot-02 (plan Task 18).
-   - Done 2026-10-25: finished in 1 h 55 min. See `report/notes.md`, "pilot-02: run-to-run variation". Still open: Task 18 Step 3, choosing 3 or 5 runs.
+   - Done 2026-10-25: 2 h 3 min on all 60 sample tasks. See `report/notes.md`, "pilot-02: run-to-run variation". Still open: Task 18 Step 3, choosing 3 or 5 runs.
 
 ## Findings to know before reading pilot results
 
