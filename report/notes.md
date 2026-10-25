@@ -100,3 +100,5 @@ A single run's C0 pass@1 can therefore move by 6–10 points on a sample of this
 * few-shot B-oracle rose from 0.200 to 0.683.
 
 Wall seconds per attempt exist only for pilot-02, because pilot-01's calls predate the `started_at` field.
+
+**Decision.** The main run uses 3 runs (design doc §7). Where prompts are unchanged, run-to-run spread is small, and the bootstrap resamples tasks, so the 474 tasks narrow the intervals more than extra runs would. Each run is about 16 hours of wall time (13.4 GPU-hours of LLM time), so 3 runs take about 49 hours.

@@ -21,7 +21,7 @@ The `docker` group exists but this user isn't in it, so every `sandbox`-marked t
 6. GPU smoke test: `.venv/bin/study start --run-id debug-01 --runs 1 --sample runs/pilot-01/sample.json --limit 3`. Exercise `stop`, then `resume`, then `stop --now`. Afterwards check `nvidia-smi` for an orphaned llama-server and `docker ps --filter label=transpile-study.run=debug-01` for leftover containers.
    - Done 2026-10-25. `stop` finished the step in flight; `resume` continued at the first missing step; `stop --now` killed the llama server. No orphaned process or container remained, and the record files have no torn lines. The resumed run then finished run, evaluate and analyze.
 7. pilot-02 (plan Task 18).
-   - Done 2026-10-25: 2 h 3 min on all 60 sample tasks. See `report/notes.md`, "pilot-02: run-to-run variation". Still open: Task 18 Step 3, choosing 3 or 5 runs.
+   - Done 2026-10-25: 2 h 3 min on all 60 sample tasks. See `report/notes.md`, "pilot-02: run-to-run variation". Task 18 Step 3: 3 runs (`runs: 3`), about 49 hours of wall time on 474 tasks.
 
 ## Findings to know before reading pilot results
 

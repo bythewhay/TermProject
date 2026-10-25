@@ -4,7 +4,7 @@ model: qwen3-8b                     # configs/models/<model>.yaml
 llama_bin: ~/.local/bin/llama
 server: {host: 127.0.0.1, port: 8091, ctx_size: 20480, n_gpu_layers: all, flash_attn: "on", cache_type: f16, startup_timeout_s: 300}
 
-runs: 3                             # §7; five if the pilot's run-to-run variation calls for it
+runs: 3                             # §7; three, chosen after pilot-02 (report/notes.md, "pilot-02: run-to-run variation")
 max_tokens: 16384                   # §4.5
 seed: 680                           # unit and evaluation order within a run
 
