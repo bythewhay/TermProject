@@ -1,0 +1,5 @@
+input,configuration,annotations,annotated,unannotated,missing > 0,unannotated by reason
+S1,baseline,3,3,0,0,
+S1,few-shot,3,3,0,0,
+S1,thinking,3,3,0,0,
+reference,-,3,3,0,0,

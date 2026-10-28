@@ -1,0 +1,5 @@
+input,configuration,transpiles,ok,support rate,rejections by reason
+S1,baseline,3,2,0.6666666666666666,failed: 1
+S1,few-shot,3,3,1.0,
+S1,thinking,3,2,0.6666666666666666,failed: 1
+reference,-,3,2,0.6666666666666666,failed: 1

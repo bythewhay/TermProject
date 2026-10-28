@@ -1,0 +1,98 @@
+comparison,subset,metric,x,y,x value,y value,difference (x - y),CI low,CI high,tasks,x solved per run,y solved per run,draws skipped
+C0: few-shot vs baseline,humaneval,pass@1,few-shot/C0,baseline/C0,0.05263157894736842,0.7368421052631579,-0.6842105263157894,-0.8947368421052632,-0.47368421052631576,19,1,14,0
+C0: few-shot vs baseline,humaneval,tokens per correct,few-shot/C0,baseline/C0,15622.0,684.2857142857143,14937.714285714286,3249.055,15840.332142857143,19,1,14,713
+C0: few-shot vs baseline,humaneval,generated tokens per correct,few-shot/C0,baseline/C0,1636.0,342.14285714285717,1293.857142857143,81.21357142857141,1478.361875,19,1,14,713
+C0: few-shot vs baseline,humaneval,seconds per correct,few-shot/C0,baseline/C0,27.431504249027746,3.95420732028382,23.477296928743925,3.219520532661897,25.206938150879257,19,1,14,713
+C0: few-shot vs baseline,mbpp,pass@1,few-shot/C0,baseline/C0,0.17073170731707318,0.7073170731707317,-0.5365853658536585,-0.6829268292682927,-0.39024390243902435,41,7,29,0
+C0: few-shot vs baseline,mbpp,tokens per correct,few-shot/C0,baseline/C0,4146.571428571428,362.3103448275862,3784.2610837438424,2064.3808215725803,9449.34388888889,41,7,29,0
+C0: few-shot vs baseline,mbpp,generated tokens per correct,few-shot/C0,baseline/C0,541.5714285714286,176.41379310344828,365.1576354679803,130.26799007444168,1214.664444444443,41,7,29,0
+C0: few-shot vs baseline,mbpp,seconds per correct,few-shot/C0,baseline/C0,8.670082197420031,2.569824160688657,6.100258036731374,2.567062009607872,18.491785011113585,41,7,29,0
+C0: few-shot vs baseline,combined,pass@1,few-shot/C0,baseline/C0,0.13333333333333333,0.7166666666666667,-0.5833333333333334,-0.7000000000000001,-0.45000000000000007,60,8,43,0
+C0: few-shot vs baseline,combined,tokens per correct,few-shot/C0,baseline/C0,5581.0,467.13953488372096,5113.860465116279,2887.8946428571426,14445.335024154589,60,8,43,0
+C0: few-shot vs baseline,combined,generated tokens per correct,few-shot/C0,baseline/C0,678.375,230.37209302325581,448.00290697674416,159.36853596984412,1613.9906818181817,60,8,43,0
+C0: few-shot vs baseline,combined,seconds per correct,few-shot/C0,baseline/C0,11.015259953870995,3.020553561487082,7.994706392383913,3.542295259931506,26.491905891247853,60,8,43,0
+C0: thinking vs baseline,humaneval,pass@1,thinking/C0,baseline/C0,0.8421052631578947,0.7368421052631579,0.10526315789473684,-0.10526315789473684,0.3157894736842105,19,16,14,0
+C0: thinking vs baseline,humaneval,tokens per correct,thinking/C0,baseline/C0,4778.4375,684.2857142857143,4094.151785714286,2341.9940789473685,6942.148333333331,19,16,14,0
+C0: thinking vs baseline,humaneval,generated tokens per correct,thinking/C0,baseline/C0,4483.8125,342.14285714285717,4141.669642857143,2392.434895833333,7041.240897435897,19,16,14,0
+C0: thinking vs baseline,humaneval,seconds per correct,thinking/C0,baseline/C0,42.80103384213031,3.95420732028382,38.84682652184649,21.45578121824085,67.91250971232549,19,16,14,0
+C0: thinking vs baseline,mbpp,pass@1,thinking/C0,baseline/C0,0.7560975609756098,0.7073170731707317,0.04878048780487809,0.0,0.12195121951219512,41,31,29,0
+C0: thinking vs baseline,mbpp,tokens per correct,thinking/C0,baseline/C0,3112.7096774193546,362.3103448275862,2750.3993325917686,1875.87603477168,3974.3518245341593,41,31,29,0
+C0: thinking vs baseline,mbpp,generated tokens per correct,thinking/C0,baseline/C0,2944.0967741935483,176.41379310344828,2767.6829810901,1889.6827414772727,4005.447918508692,41,31,29,0
+C0: thinking vs baseline,mbpp,seconds per correct,thinking/C0,baseline/C0,27.386410286077183,2.569824160688657,24.816586125388525,16.638758594202354,36.45433022671428,41,31,29,0
+C0: thinking vs baseline,combined,pass@1,thinking/C0,baseline/C0,0.7833333333333333,0.7166666666666667,0.06666666666666665,0.0,0.15000000000000002,60,47,43,0
+C0: thinking vs baseline,combined,tokens per correct,thinking/C0,baseline/C0,3679.7659574468084,467.13953488372096,3212.6264225630875,2295.249550616112,4333.62688063063,60,47,43,0
+C0: thinking vs baseline,combined,generated tokens per correct,thinking/C0,baseline/C0,3468.255319148936,230.37209302325581,3237.8832261256803,2323.4987416272656,4370.8192357730395,60,47,43,0
+C0: thinking vs baseline,combined,seconds per correct,thinking/C0,baseline/C0,32.633941709414415,3.020553561487082,29.61338814792733,20.798947875286323,40.71824451550423,60,47,43,0
+A: few-shot vs baseline,humaneval,pass@1,few-shot/A,baseline/A,0.05263157894736842,0.0,0.05263157894736842,0.0,0.15789473684210525,19,1,0,0
+A: few-shot vs baseline,humaneval,tokens per correct,few-shot/A,baseline/A,14461.0,nan,nan,nan,nan,19,1,0,2000
+A: few-shot vs baseline,humaneval,generated tokens per correct,few-shot/A,baseline/A,1288.0,nan,nan,nan,nan,19,1,0,2000
+A: few-shot vs baseline,humaneval,seconds per correct,few-shot/A,baseline/A,28.353531444206848,nan,nan,nan,nan,19,1,0,2000
+A: few-shot vs baseline,mbpp,pass@1,few-shot/A,baseline/A,0.12195121951219512,0.14634146341463414,-0.02439024390243902,-0.09756097560975611,0.048780487804878064,41,5,6,0
+A: few-shot vs baseline,mbpp,tokens per correct,few-shot/A,baseline/A,5567.6,1609.8333333333333,3957.7666666666673,1674.075,12480.89107142857,41,5,6,16
+A: few-shot vs baseline,mbpp,generated tokens per correct,few-shot/A,baseline/A,568.8,642.1666666666666,-73.36666666666667,-808.7616666666667,791.5446428571428,41,5,6,16
+A: few-shot vs baseline,mbpp,seconds per correct,few-shot/A,baseline/A,12.627795191810346,11.315736857803962,1.3120583340063838,-10.49749674584539,21.026315931178917,41,5,6,16
+A: few-shot vs baseline,combined,pass@1,few-shot/A,baseline/A,0.1,0.1,0.0,-0.06666666666666667,0.06666666666666667,60,6,6,0
+A: few-shot vs baseline,combined,tokens per correct,few-shot/A,baseline/A,7049.833333333333,2842.1666666666665,4207.666666666666,692.775,17030.675,60,6,6,5
+A: few-shot vs baseline,combined,generated tokens per correct,few-shot/A,baseline/A,688.6666666666666,1161.0,-472.33333333333337,-2378.2,448.5249999999995,60,6,6,5
+A: few-shot vs baseline,combined,seconds per correct,few-shot/A,baseline/A,15.248751233876431,18.27368149715235,-3.024930263275918,-27.066524020409254,19.220438336762363,60,6,6,5
+A: thinking vs baseline,humaneval,pass@1,thinking/A,baseline/A,0.05263157894736842,0.0,0.05263157894736842,0.0,0.15789473684210525,19,1,0,0
+A: thinking vs baseline,humaneval,tokens per correct,thinking/A,baseline/A,44413.0,nan,nan,nan,nan,19,1,0,2000
+A: thinking vs baseline,humaneval,generated tokens per correct,thinking/A,baseline/A,40208.0,nan,nan,nan,nan,19,1,0,2000
+A: thinking vs baseline,humaneval,seconds per correct,thinking/A,baseline/A,374.8515932089362,nan,nan,nan,nan,19,1,0,2000
+A: thinking vs baseline,mbpp,pass@1,thinking/A,baseline/A,0.14634146341463414,0.14634146341463414,0.0,-0.07317073170731708,0.07317073170731708,41,6,6,0
+A: thinking vs baseline,mbpp,tokens per correct,thinking/A,baseline/A,11392.5,1609.8333333333333,9782.666666666666,5236.899090909091,30404.350000000002,41,6,6,3
+A: thinking vs baseline,mbpp,generated tokens per correct,thinking/A,baseline/A,10452.166666666666,642.1666666666666,9810.0,5291.703333333334,29727.033333333326,41,6,6,3
+A: thinking vs baseline,mbpp,seconds per correct,thinking/A,baseline/A,97.16960363742,11.315736857803962,85.85386677961603,46.08658855757558,264.21776118034734,41,6,6,3
+A: thinking vs baseline,combined,pass@1,thinking/A,baseline/A,0.11666666666666667,0.1,0.016666666666666663,-0.03333333333333334,0.08333333333333331,60,7,6,0
+A: thinking vs baseline,combined,tokens per correct,thinking/A,baseline/A,16109.714285714286,2842.1666666666665,13267.54761904762,6890.622835497836,36813.53125,60,7,6,4
+A: thinking vs baseline,combined,generated tokens per correct,thinking/A,baseline/A,14703.0,1161.0,13542.0,7311.119886363636,37081.0625,60,7,6,4
+A: thinking vs baseline,combined,seconds per correct,thinking/A,baseline/A,136.83845929049374,18.27368149715235,118.56477779334139,62.57688975635445,331.49981967974946,60,7,6,4
+B: few-shot vs baseline,humaneval,pass@1,few-shot/B,baseline/B,0.10526315789473684,0.21052631578947367,-0.10526315789473684,-0.3157894736842105,0.10526315789473684,19,2,4,0
+B: few-shot vs baseline,humaneval,tokens per correct,few-shot/B,baseline/B,14857.5,3192.75,11664.75,1348.125,27689.0325,19,2,4,251
+B: few-shot vs baseline,humaneval,generated tokens per correct,few-shot/B,baseline/B,1458.0,1272.25,185.75,-3298.0,2103.6,19,2,4,251
+B: few-shot vs baseline,humaneval,seconds per correct,few-shot/B,baseline/B,24.506520746564682,16.060958386983508,8.445562359581174,-35.856509835442544,38.33827300548366,19,2,4,251
+B: few-shot vs baseline,mbpp,pass@1,few-shot/B,baseline/B,0.12195121951219512,0.4146341463414634,-0.2926829268292683,-0.43902439024390244,-0.17073170731707316,41,5,17,0
+B: few-shot vs baseline,mbpp,tokens per correct,few-shot/B,baseline/B,12290.0,1272.764705882353,11017.235294117647,5398.996666666667,59493.19166666667,41,5,17,7
+B: few-shot vs baseline,mbpp,generated tokens per correct,few-shot/B,baseline/B,1316.0,470.7647058823529,845.2352941176471,252.88517916865746,5722.049411764708,41,5,17,7
+B: few-shot vs baseline,mbpp,seconds per correct,few-shot/B,baseline/B,21.5464997996588,7.521854760659492,14.024645038999308,4.515324024159036,94.84086764156233,41,5,17,7
+B: few-shot vs baseline,combined,pass@1,few-shot/B,baseline/B,0.11666666666666667,0.35,-0.2333333333333333,-0.35,-0.11666666666666667,60,7,21,0
+B: few-shot vs baseline,combined,tokens per correct,few-shot/B,baseline/B,13023.57142857143,1638.4761904761904,11385.095238095239,6054.787862318841,29162.032367149757,60,7,21,1
+B: few-shot vs baseline,combined,generated tokens per correct,few-shot/B,baseline/B,1356.5714285714287,623.4285714285714,733.1428571428572,171.6900641025642,2827.8143892339535,60,7,21,1
+B: few-shot vs baseline,combined,seconds per correct,few-shot/B,baseline/B,22.39222007020334,9.148350689483115,13.243869380720225,4.202418996410541,45.37231595819077,60,7,21,1
+B: thinking vs baseline,humaneval,pass@1,thinking/B,baseline/B,0.5263157894736842,0.21052631578947367,0.3157894736842105,0.05263157894736842,0.5789473684210527,19,10,4,0
+B: thinking vs baseline,humaneval,tokens per correct,thinking/B,baseline/B,9120.8,3192.75,5928.049999999999,-3750.063888888889,13539.155416666661,19,10,4,26
+B: thinking vs baseline,humaneval,generated tokens per correct,thinking/B,baseline/B,8372.0,1272.25,7099.75,2727.7690934065936,14336.386666666667,19,10,4,26
+B: thinking vs baseline,humaneval,seconds per correct,thinking/B,baseline/B,77.24171622982162,16.060958386983508,61.18075784283811,10.908986764025267,130.3817091704116,19,10,4,26
+B: thinking vs baseline,mbpp,pass@1,thinking/B,baseline/B,0.6097560975609756,0.4146341463414634,0.1951219512195122,0.04878048780487809,0.3658536585365853,41,25,17,0
+B: thinking vs baseline,mbpp,tokens per correct,thinking/B,baseline/B,6914.2,1272.764705882353,5641.435294117647,4179.903246753247,7764.771309523808,41,25,17,0
+B: thinking vs baseline,mbpp,generated tokens per correct,thinking/B,baseline/B,6378.88,470.7647058823529,5908.115294117647,4429.187147177419,8110.729622800207,41,25,17,0
+B: thinking vs baseline,mbpp,seconds per correct,thinking/B,baseline/B,58.544143799959365,7.521854760659492,51.02228903929987,37.86193194963972,70.50001216890834,41,25,17,0
+B: thinking vs baseline,combined,pass@1,thinking/B,baseline/B,0.5833333333333334,0.35,0.2333333333333334,0.09999999999999998,0.3666666666666667,60,35,21,0
+B: thinking vs baseline,combined,tokens per correct,thinking/B,baseline/B,7544.657142857143,1638.4761904761904,5906.180952380953,4425.446750245231,7973.799578373014,60,35,21,0
+B: thinking vs baseline,combined,generated tokens per correct,thinking/B,baseline/B,6948.342857142857,623.4285714285714,6324.914285714285,4872.171666666667,8338.345803571427,60,35,21,0
+B: thinking vs baseline,combined,seconds per correct,thinking/B,baseline/B,63.886307351348584,9.148350689483115,54.73795666186547,41.496450889038,73.28120846122738,60,35,21,0
+B_oracle: few-shot vs baseline,humaneval,pass@1,few-shot/B_oracle,baseline/B_oracle,0.10526315789473684,0.2631578947368421,-0.15789473684210525,-0.31578947368421056,0.0,19,2,5,0
+B_oracle: few-shot vs baseline,humaneval,tokens per correct,few-shot/B_oracle,baseline/B_oracle,7655.0,1020.2,6634.8,2328.565714285714,14490.4,19,2,5,247
+B_oracle: few-shot vs baseline,humaneval,generated tokens per correct,few-shot/B_oracle,baseline/B_oracle,830.5,342.4,488.1,-20.933333333333387,1420.0666666666666,19,2,5,247
+B_oracle: few-shot vs baseline,humaneval,seconds per correct,few-shot/B_oracle,baseline/B_oracle,17.74128111402751,6.837275863984428,10.904005250043085,1.0281207914056425,29.691175344822266,19,2,5,247
+B_oracle: few-shot vs baseline,mbpp,pass@1,few-shot/B_oracle,baseline/B_oracle,0.24390243902439024,0.4146341463414634,-0.17073170731707316,-0.29268292682926833,-0.07317073170731705,41,10,17,0
+B_oracle: few-shot vs baseline,mbpp,tokens per correct,few-shot/B_oracle,baseline/B_oracle,3449.6,1697.5882352941176,1752.0117647058823,-718.3620766488411,5164.88166666666,41,10,17,0
+B_oracle: few-shot vs baseline,mbpp,generated tokens per correct,few-shot/B_oracle,baseline/B_oracle,410.1,1212.0,-801.9,-3482.54271978022,391.6951914098969,41,10,17,0
+B_oracle: few-shot vs baseline,mbpp,seconds per correct,few-shot/B_oracle,baseline/B_oracle,8.125029676606754,15.301124896189254,-7.1760952195825,-34.357452370028106,6.797922228930284,41,10,17,0
+B_oracle: few-shot vs baseline,combined,pass@1,few-shot/B_oracle,baseline/B_oracle,0.2,0.36666666666666664,-0.16666666666666663,-0.26666666666666666,-0.08333333333333331,60,12,22,0
+B_oracle: few-shot vs baseline,combined,tokens per correct,few-shot/B_oracle,baseline/B_oracle,4150.5,1543.6363636363637,2606.863636363636,631.9508947368423,6416.703863826229,60,12,22,0
+B_oracle: few-shot vs baseline,combined,generated tokens per correct,few-shot/B_oracle,baseline/B_oracle,480.1666666666667,1014.3636363636364,-534.1969696969697,-2414.0282397169394,486.0003201659443,60,12,22,0
+B_oracle: few-shot vs baseline,combined,seconds per correct,few-shot/B_oracle,baseline/B_oracle,9.727738249510212,13.37752284341543,-3.6497845939052187,-22.764178691224792,9.260732888124924,60,12,22,0
+B_oracle: thinking vs baseline,humaneval,pass@1,thinking/B_oracle,baseline/B_oracle,0.47368421052631576,0.2631578947368421,0.21052631578947367,0.05263157894736842,0.42105263157894735,19,9,5,0
+B_oracle: thinking vs baseline,humaneval,tokens per correct,thinking/B_oracle,baseline/B_oracle,6628.333333333333,1020.2,5608.133333333333,3113.9114285714286,10514.233333333334,19,9,5,7
+B_oracle: thinking vs baseline,humaneval,generated tokens per correct,thinking/B_oracle,baseline/B_oracle,6260.222222222223,342.4,5917.822222222223,3695.096666666667,10951.200000000003,19,9,5,7
+B_oracle: thinking vs baseline,humaneval,seconds per correct,thinking/B_oracle,baseline/B_oracle,58.780255064232975,6.837275863984428,51.942979200248544,30.172390459360948,97.3152607278806,19,9,5,7
+B_oracle: thinking vs baseline,mbpp,pass@1,thinking/B_oracle,baseline/B_oracle,0.6341463414634146,0.4146341463414634,0.21951219512195125,0.07317073170731708,0.3658536585365854,41,26,17,0
+B_oracle: thinking vs baseline,mbpp,tokens per correct,thinking/B_oracle,baseline/B_oracle,4600.615384615385,1697.5882352941176,2903.027149321267,170.13571428571402,5122.0728535067865,41,26,17,0
+B_oracle: thinking vs baseline,mbpp,generated tokens per correct,thinking/B_oracle,baseline/B_oracle,4289.423076923077,1212.0,3077.423076923077,419.9273719165085,5325.682635869564,41,26,17,0
+B_oracle: thinking vs baseline,mbpp,seconds per correct,thinking/B_oracle,baseline/B_oracle,41.166963349496626,15.301124896189254,25.865838453307372,-1.4611638433245744,47.77362297144773,41,26,17,0
+B_oracle: thinking vs baseline,combined,pass@1,thinking/B_oracle,baseline/B_oracle,0.5833333333333334,0.36666666666666664,0.21666666666666673,0.11666666666666664,0.3333333333333333,60,35,22,0
+B_oracle: thinking vs baseline,combined,tokens per correct,thinking/B_oracle,baseline/B_oracle,5122.028571428571,1543.6363636363637,3578.392207792207,1490.134711842023,5506.926775271512,60,35,22,0
+B_oracle: thinking vs baseline,combined,generated tokens per correct,thinking/B_oracle,baseline/B_oracle,4796.2,1014.3636363636364,3781.8363636363633,1788.990953564344,5744.381206896551,60,35,22,0
+B_oracle: thinking vs baseline,combined,seconds per correct,thinking/B_oracle,baseline/B_oracle,45.69609550471455,13.37752284341543,32.318572661299115,11.383850850316561,50.96644306772189,60,35,22,0
+A_oracle: configuration-independent,combined,pass@1,"baseline, few-shot, thinking",,0.13333333333333333,,0.0,,,60,8,,

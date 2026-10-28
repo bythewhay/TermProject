@@ -11,7 +11,7 @@
 \documentclass[11pt,letterpaper]{article}
 
 %------------------------------------------------------------------ switches
-\newif\ifguidance   \guidancefalse    % <-- set to \guidancetrue to see the rubric
+\newif\ifguidance   \guidancefalse    % <-- set to \guidancefalse when writing
 \newif\ifproduct    \productfalse     % <-- set to \producttrue for the product track
 
 %------------------------------------------------------------------- packages
@@ -173,7 +173,7 @@ Close the section with one sentence naming the gap you intend to fill.
 
 Code generation with LLMs is paid for in tokens and time, and reasoning models
 multiply both~\cite{zhou2025sactor}. Any user who wants C++ from a model, whether
-porting code or developing low-level tooling, pays that bill on every call, but
+porting code or developing low-level tooling, pays that bill on every call. In an era when LLM usage is rising, this cost will only continue to grow, but
 how the work is staged may change it. There is evidence that models are cheaper
 in Python: coding agents spend significantly more output tokens in Java, Rust,
 or OCaml than in Python on the same problems~\cite{wu2026tokenmaxxing}.
@@ -186,7 +186,7 @@ supported subset, needing type information that Python does not state, or a
 translator having to reproduce Python's unbounded integers and floor division in
 a language that has neither.
 
-To my knowledge, no study has measured where in the translation chain the input, reasoning,
+To my knowledge, no study before this has measured where in the translation chain the input, reasoning,
 and output tokens are concentrated, how long each stage takes when C++ is generated through Python
 rather than directly, or tested whether a zero-token transpiler can stand in for
 the LLM's translation step.
@@ -448,7 +448,7 @@ what does one use of your system cost to run?}
 \textbf{On what.} The 474 curated HumanEval and MBPP tasks mentioned in
 Section~\ref{sec:approach}, run under all five conditions in all three
 configurations. Both benchmarks have been public since 2021, so Qwen3 has
-probably seen them.
+potentially been trained on them.
 
 \textbf{Against what.} The cost baseline for every pipeline is direct
 generation (C0) in the tested model configuration using the same model and

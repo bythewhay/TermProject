@@ -1,0 +1,16 @@
+configuration,condition,call,calls,input total,reasoning total,output total,input median per task,reasoning median per task,output median per task
+baseline,C0,C0,3,577,0,473,176.0,0.0,179.0
+baseline,A,S1,3,559,0,388,177.0,0.0,130.0
+baseline,B,S1,3,559,0,388,177.0,0.0,130.0
+baseline,B,B,3,500,0,204,168.0,0.0,59.0
+baseline,B_oracle,BO,3,486,0,170,168.0,0.0,59.0
+few-shot,C0,C0,3,2101,0,175,684.0,0.0,59.0
+few-shot,A,S1,3,1963,0,153,645.0,0.0,54.0
+few-shot,B,S1,3,1963,0,153,645.0,0.0,54.0
+few-shot,B,B,3,2187,0,185,732.0,0.0,63.0
+few-shot,B_oracle,BO,3,2178,0,168,732.0,0.0,63.0
+thinking,C0,C0,3,565,7505,482,172.0,2016.0,186.0
+thinking,A,S1,3,547,4492,301,173.0,1040.0,92.0
+thinking,B,S1,3,547,4492,301,173.0,1040.0,92.0
+thinking,B,B,3,493,2551,192,164.0,747.0,60.0
+thinking,B_oracle,BO,3,474,5310,198,164.0,1927.0,64.0

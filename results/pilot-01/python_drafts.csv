@@ -1,0 +1,4 @@
+question,kind,config,traces,drafted,draft_rate,draft_tokens,reasoning_tokens,token_share
+RQ1,C0,thinking,60,0,0.0,0,153881,0.0
+RQ2,B,thinking,60,7,0.11666666666666667,295,133930,0.0022026431718061676
+RQ2,BO,thinking,60,13,0.21666666666666667,1060,161255,0.006573439583268736

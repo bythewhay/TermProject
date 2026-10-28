@@ -1,0 +1,109 @@
+comparison,subset,metric,x,y,x value,y value,difference (x - y),CI low,CI high,tasks,x solved per run,y solved per run,draws skipped
+baseline: A vs C0,humaneval,pass@1,baseline/A,baseline/C0,0.0,1.0,-1.0,-1.0,-1.0,3,0,3,0
+baseline: A vs C0,humaneval,tokens per correct,baseline/A,baseline/C0,nan,350.0,nan,nan,nan,3,0,3,2000
+baseline: A vs C0,humaneval,generated tokens per correct,baseline/A,baseline/C0,nan,157.66666666666666,nan,nan,nan,3,0,3,2000
+baseline: A vs C0,humaneval,seconds per correct,baseline/A,baseline/C0,nan,2.0729580909997782,nan,nan,nan,3,0,3,2000
+baseline: A vs C0,mbpp,pass@1,baseline/A,baseline/C0,nan,nan,nan,nan,nan,0,,,0
+baseline: A vs C0,mbpp,tokens per correct,baseline/A,baseline/C0,nan,nan,nan,nan,nan,0,,,0
+baseline: A vs C0,mbpp,generated tokens per correct,baseline/A,baseline/C0,nan,nan,nan,nan,nan,0,,,0
+baseline: A vs C0,mbpp,seconds per correct,baseline/A,baseline/C0,nan,nan,nan,nan,nan,0,,,0
+baseline: A vs C0,combined,pass@1,baseline/A,baseline/C0,0.0,1.0,-1.0,-1.0,-1.0,3,0,3,0
+baseline: A vs C0,combined,tokens per correct,baseline/A,baseline/C0,nan,350.0,nan,nan,nan,3,0,3,2000
+baseline: A vs C0,combined,generated tokens per correct,baseline/A,baseline/C0,nan,157.66666666666666,nan,nan,nan,3,0,3,2000
+baseline: A vs C0,combined,seconds per correct,baseline/A,baseline/C0,nan,2.0729580909997782,nan,nan,nan,3,0,3,2000
+baseline: B vs C0,humaneval,pass@1,baseline/B,baseline/C0,0.0,1.0,-1.0,-1.0,-1.0,3,0,3,0
+baseline: B vs C0,humaneval,tokens per correct,baseline/B,baseline/C0,nan,350.0,nan,nan,nan,3,0,3,2000
+baseline: B vs C0,humaneval,generated tokens per correct,baseline/B,baseline/C0,nan,157.66666666666666,nan,nan,nan,3,0,3,2000
+baseline: B vs C0,humaneval,seconds per correct,baseline/B,baseline/C0,nan,2.0729580909997782,nan,nan,nan,3,0,3,2000
+baseline: B vs C0,mbpp,pass@1,baseline/B,baseline/C0,nan,nan,nan,nan,nan,0,,,0
+baseline: B vs C0,mbpp,tokens per correct,baseline/B,baseline/C0,nan,nan,nan,nan,nan,0,,,0
+baseline: B vs C0,mbpp,generated tokens per correct,baseline/B,baseline/C0,nan,nan,nan,nan,nan,0,,,0
+baseline: B vs C0,mbpp,seconds per correct,baseline/B,baseline/C0,nan,nan,nan,nan,nan,0,,,0
+baseline: B vs C0,combined,pass@1,baseline/B,baseline/C0,0.0,1.0,-1.0,-1.0,-1.0,3,0,3,0
+baseline: B vs C0,combined,tokens per correct,baseline/B,baseline/C0,nan,350.0,nan,nan,nan,3,0,3,2000
+baseline: B vs C0,combined,generated tokens per correct,baseline/B,baseline/C0,nan,157.66666666666666,nan,nan,nan,3,0,3,2000
+baseline: B vs C0,combined,seconds per correct,baseline/B,baseline/C0,nan,2.0729580909997782,nan,nan,nan,3,0,3,2000
+baseline: A_oracle vs B_oracle,humaneval,pass@1,baseline/A_oracle,baseline/B_oracle,0.0,0.3333333333333333,-0.3333333333333333,-1.0,0.0,3,0,1,0
+baseline: A_oracle vs B_oracle,humaneval,tokens per correct,baseline/A_oracle,baseline/B_oracle,nan,656.0,nan,nan,nan,3,0,1,2000
+baseline: A_oracle vs B_oracle,humaneval,generated tokens per correct,baseline/A_oracle,baseline/B_oracle,nan,170.0,nan,nan,nan,3,0,1,2000
+baseline: A_oracle vs B_oracle,humaneval,seconds per correct,baseline/A_oracle,baseline/B_oracle,nan,4.404921530932468,nan,nan,nan,3,0,1,2000
+baseline: A_oracle vs B_oracle,mbpp,pass@1,baseline/A_oracle,baseline/B_oracle,nan,nan,nan,nan,nan,0,,,0
+baseline: A_oracle vs B_oracle,mbpp,tokens per correct,baseline/A_oracle,baseline/B_oracle,nan,nan,nan,nan,nan,0,,,0
+baseline: A_oracle vs B_oracle,mbpp,generated tokens per correct,baseline/A_oracle,baseline/B_oracle,nan,nan,nan,nan,nan,0,,,0
+baseline: A_oracle vs B_oracle,mbpp,seconds per correct,baseline/A_oracle,baseline/B_oracle,nan,nan,nan,nan,nan,0,,,0
+baseline: A_oracle vs B_oracle,combined,pass@1,baseline/A_oracle,baseline/B_oracle,0.0,0.3333333333333333,-0.3333333333333333,-1.0,0.0,3,0,1,0
+baseline: A_oracle vs B_oracle,combined,tokens per correct,baseline/A_oracle,baseline/B_oracle,nan,656.0,nan,nan,nan,3,0,1,2000
+baseline: A_oracle vs B_oracle,combined,generated tokens per correct,baseline/A_oracle,baseline/B_oracle,nan,170.0,nan,nan,nan,3,0,1,2000
+baseline: A_oracle vs B_oracle,combined,seconds per correct,baseline/A_oracle,baseline/B_oracle,nan,4.404921530932468,nan,nan,nan,3,0,1,2000
+few-shot: A vs C0,humaneval,pass@1,few-shot/A,few-shot/C0,0.3333333333333333,1.0,-0.6666666666666667,-1.0,0.0,3,1,3,0
+few-shot: A vs C0,humaneval,tokens per correct,few-shot/A,few-shot/C0,2116.0,758.6666666666666,1357.3333333333335,-42.0,1357.3333333333335,3,1,3,599
+few-shot: A vs C0,humaneval,generated tokens per correct,few-shot/A,few-shot/C0,153.0,58.333333333333336,94.66666666666666,-5.0,107.66666666666667,3,1,3,599
+few-shot: A vs C0,humaneval,seconds per correct,few-shot/A,few-shot/C0,5.01964700702681,1.3302085183251375,3.689438488701673,0.4866535879416616,3.8477054186649093,3,1,3,599
+few-shot: A vs C0,mbpp,pass@1,few-shot/A,few-shot/C0,nan,nan,nan,nan,nan,0,,,0
+few-shot: A vs C0,mbpp,tokens per correct,few-shot/A,few-shot/C0,nan,nan,nan,nan,nan,0,,,0
+few-shot: A vs C0,mbpp,generated tokens per correct,few-shot/A,few-shot/C0,nan,nan,nan,nan,nan,0,,,0
+few-shot: A vs C0,mbpp,seconds per correct,few-shot/A,few-shot/C0,nan,nan,nan,nan,nan,0,,,0
+few-shot: A vs C0,combined,pass@1,few-shot/A,few-shot/C0,0.3333333333333333,1.0,-0.6666666666666667,-1.0,0.0,3,1,3,0
+few-shot: A vs C0,combined,tokens per correct,few-shot/A,few-shot/C0,2116.0,758.6666666666666,1357.3333333333335,-42.0,1357.3333333333335,3,1,3,599
+few-shot: A vs C0,combined,generated tokens per correct,few-shot/A,few-shot/C0,153.0,58.333333333333336,94.66666666666666,-5.0,107.66666666666667,3,1,3,599
+few-shot: A vs C0,combined,seconds per correct,few-shot/A,few-shot/C0,5.01964700702681,1.3302085183251375,3.689438488701673,0.4866535879416616,3.8477054186649093,3,1,3,599
+few-shot: B vs C0,humaneval,pass@1,few-shot/B,few-shot/C0,1.0,1.0,0.0,0.0,0.0,3,3,3,0
+few-shot: B vs C0,humaneval,tokens per correct,few-shot/B,few-shot/C0,1496.0,758.6666666666666,737.3333333333334,681.0,803.0,3,3,3,0
+few-shot: B vs C0,humaneval,generated tokens per correct,few-shot/B,few-shot/C0,112.66666666666667,58.333333333333336,54.333333333333336,22.0,83.0,3,3,3,0
+few-shot: B vs C0,humaneval,seconds per correct,few-shot/B,few-shot/C0,2.3670721096790297,1.3302085183251375,1.0368635913538922,0.7613775609871558,1.321938985010702,3,3,3,0
+few-shot: B vs C0,mbpp,pass@1,few-shot/B,few-shot/C0,nan,nan,nan,nan,nan,0,,,0
+few-shot: B vs C0,mbpp,tokens per correct,few-shot/B,few-shot/C0,nan,nan,nan,nan,nan,0,,,0
+few-shot: B vs C0,mbpp,generated tokens per correct,few-shot/B,few-shot/C0,nan,nan,nan,nan,nan,0,,,0
+few-shot: B vs C0,mbpp,seconds per correct,few-shot/B,few-shot/C0,nan,nan,nan,nan,nan,0,,,0
+few-shot: B vs C0,combined,pass@1,few-shot/B,few-shot/C0,1.0,1.0,0.0,0.0,0.0,3,3,3,0
+few-shot: B vs C0,combined,tokens per correct,few-shot/B,few-shot/C0,1496.0,758.6666666666666,737.3333333333334,681.0,803.0,3,3,3,0
+few-shot: B vs C0,combined,generated tokens per correct,few-shot/B,few-shot/C0,112.66666666666667,58.333333333333336,54.333333333333336,22.0,83.0,3,3,3,0
+few-shot: B vs C0,combined,seconds per correct,few-shot/B,few-shot/C0,2.3670721096790297,1.3302085183251375,1.0368635913538922,0.7613775609871558,1.321938985010702,3,3,3,0
+few-shot: A_oracle vs B_oracle,humaneval,pass@1,few-shot/A_oracle,few-shot/B_oracle,0.0,0.3333333333333333,-0.3333333333333333,-1.0,0.0,3,0,1,0
+few-shot: A_oracle vs B_oracle,humaneval,tokens per correct,few-shot/A_oracle,few-shot/B_oracle,nan,2346.0,nan,nan,nan,3,0,1,2000
+few-shot: A_oracle vs B_oracle,humaneval,generated tokens per correct,few-shot/A_oracle,few-shot/B_oracle,nan,168.0,nan,nan,nan,3,0,1,2000
+few-shot: A_oracle vs B_oracle,humaneval,seconds per correct,few-shot/A_oracle,few-shot/B_oracle,nan,5.084136232946556,nan,nan,nan,3,0,1,2000
+few-shot: A_oracle vs B_oracle,mbpp,pass@1,few-shot/A_oracle,few-shot/B_oracle,nan,nan,nan,nan,nan,0,,,0
+few-shot: A_oracle vs B_oracle,mbpp,tokens per correct,few-shot/A_oracle,few-shot/B_oracle,nan,nan,nan,nan,nan,0,,,0
+few-shot: A_oracle vs B_oracle,mbpp,generated tokens per correct,few-shot/A_oracle,few-shot/B_oracle,nan,nan,nan,nan,nan,0,,,0
+few-shot: A_oracle vs B_oracle,mbpp,seconds per correct,few-shot/A_oracle,few-shot/B_oracle,nan,nan,nan,nan,nan,0,,,0
+few-shot: A_oracle vs B_oracle,combined,pass@1,few-shot/A_oracle,few-shot/B_oracle,0.0,0.3333333333333333,-0.3333333333333333,-1.0,0.0,3,0,1,0
+few-shot: A_oracle vs B_oracle,combined,tokens per correct,few-shot/A_oracle,few-shot/B_oracle,nan,2346.0,nan,nan,nan,3,0,1,2000
+few-shot: A_oracle vs B_oracle,combined,generated tokens per correct,few-shot/A_oracle,few-shot/B_oracle,nan,168.0,nan,nan,nan,3,0,1,2000
+few-shot: A_oracle vs B_oracle,combined,seconds per correct,few-shot/A_oracle,few-shot/B_oracle,nan,5.084136232946556,nan,nan,nan,3,0,1,2000
+thinking: A vs C0,humaneval,pass@1,thinking/A,thinking/C0,0.3333333333333333,1.0,-0.6666666666666667,-1.0,0.0,3,1,3,0
+thinking: A vs C0,humaneval,tokens per correct,thinking/A,thinking/C0,5340.0,2850.6666666666665,2489.3333333333335,-3434.0,3893.3333333333335,3,1,3,599
+thinking: A vs C0,humaneval,generated tokens per correct,thinking/A,thinking/C0,4793.0,2662.3333333333335,2130.6666666666665,-3437.0,3547.6666666666665,3,1,3,599
+thinking: A vs C0,humaneval,seconds per correct,thinking/A,thinking/C0,45.813981518074804,24.83956500063734,20.974416517437465,-31.37639473897194,33.42876854700192,3,1,3,599
+thinking: A vs C0,mbpp,pass@1,thinking/A,thinking/C0,nan,nan,nan,nan,nan,0,,,0
+thinking: A vs C0,mbpp,tokens per correct,thinking/A,thinking/C0,nan,nan,nan,nan,nan,0,,,0
+thinking: A vs C0,mbpp,generated tokens per correct,thinking/A,thinking/C0,nan,nan,nan,nan,nan,0,,,0
+thinking: A vs C0,mbpp,seconds per correct,thinking/A,thinking/C0,nan,nan,nan,nan,nan,0,,,0
+thinking: A vs C0,combined,pass@1,thinking/A,thinking/C0,0.3333333333333333,1.0,-0.6666666666666667,-1.0,0.0,3,1,3,0
+thinking: A vs C0,combined,tokens per correct,thinking/A,thinking/C0,5340.0,2850.6666666666665,2489.3333333333335,-3434.0,3893.3333333333335,3,1,3,599
+thinking: A vs C0,combined,generated tokens per correct,thinking/A,thinking/C0,4793.0,2662.3333333333335,2130.6666666666665,-3437.0,3547.6666666666665,3,1,3,599
+thinking: A vs C0,combined,seconds per correct,thinking/A,thinking/C0,45.813981518074804,24.83956500063734,20.974416517437465,-31.37639473897194,33.42876854700192,3,1,3,599
+thinking: B vs C0,humaneval,pass@1,thinking/B,thinking/C0,0.3333333333333333,1.0,-0.6666666666666667,-1.0,0.0,3,1,3,0
+thinking: B vs C0,humaneval,tokens per correct,thinking/B,thinking/C0,8576.0,2850.6666666666665,5725.333333333334,-2535.0,7974.333333333334,3,1,3,599
+thinking: B vs C0,humaneval,generated tokens per correct,thinking/B,thinking/C0,7536.0,2662.3333333333335,4873.666666666666,-2666.0,7098.666666666666,3,1,3,599
+thinking: B vs C0,humaneval,seconds per correct,thinking/B,thinking/C0,70.37739731695265,24.83956500063734,45.53783231631532,-24.675795211982066,65.77160264792299,3,1,3,599
+thinking: B vs C0,mbpp,pass@1,thinking/B,thinking/C0,nan,nan,nan,nan,nan,0,,,0
+thinking: B vs C0,mbpp,tokens per correct,thinking/B,thinking/C0,nan,nan,nan,nan,nan,0,,,0
+thinking: B vs C0,mbpp,generated tokens per correct,thinking/B,thinking/C0,nan,nan,nan,nan,nan,0,,,0
+thinking: B vs C0,mbpp,seconds per correct,thinking/B,thinking/C0,nan,nan,nan,nan,nan,0,,,0
+thinking: B vs C0,combined,pass@1,thinking/B,thinking/C0,0.3333333333333333,1.0,-0.6666666666666667,-1.0,0.0,3,1,3,0
+thinking: B vs C0,combined,tokens per correct,thinking/B,thinking/C0,8576.0,2850.6666666666665,5725.333333333334,-2535.0,7974.333333333334,3,1,3,599
+thinking: B vs C0,combined,generated tokens per correct,thinking/B,thinking/C0,7536.0,2662.3333333333335,4873.666666666666,-2666.0,7098.666666666666,3,1,3,599
+thinking: B vs C0,combined,seconds per correct,thinking/B,thinking/C0,70.37739731695265,24.83956500063734,45.53783231631532,-24.675795211982066,65.77160264792299,3,1,3,599
+thinking: A_oracle vs B_oracle,humaneval,pass@1,thinking/A_oracle,thinking/B_oracle,0.0,0.6666666666666666,-0.6666666666666666,-1.0,0.0,3,0,2,0
+thinking: A_oracle vs B_oracle,humaneval,tokens per correct,thinking/A_oracle,thinking/B_oracle,nan,2991.0,nan,nan,nan,3,0,2,2000
+thinking: A_oracle vs B_oracle,humaneval,generated tokens per correct,thinking/A_oracle,thinking/B_oracle,nan,2754.0,nan,nan,nan,3,0,2,2000
+thinking: A_oracle vs B_oracle,humaneval,seconds per correct,thinking/A_oracle,thinking/B_oracle,nan,26.193483229505667,nan,nan,nan,3,0,2,2000
+thinking: A_oracle vs B_oracle,mbpp,pass@1,thinking/A_oracle,thinking/B_oracle,nan,nan,nan,nan,nan,0,,,0
+thinking: A_oracle vs B_oracle,mbpp,tokens per correct,thinking/A_oracle,thinking/B_oracle,nan,nan,nan,nan,nan,0,,,0
+thinking: A_oracle vs B_oracle,mbpp,generated tokens per correct,thinking/A_oracle,thinking/B_oracle,nan,nan,nan,nan,nan,0,,,0
+thinking: A_oracle vs B_oracle,mbpp,seconds per correct,thinking/A_oracle,thinking/B_oracle,nan,nan,nan,nan,nan,0,,,0
+thinking: A_oracle vs B_oracle,combined,pass@1,thinking/A_oracle,thinking/B_oracle,0.0,0.6666666666666666,-0.6666666666666666,-1.0,0.0,3,0,2,0
+thinking: A_oracle vs B_oracle,combined,tokens per correct,thinking/A_oracle,thinking/B_oracle,nan,2991.0,nan,nan,nan,3,0,2,2000
+thinking: A_oracle vs B_oracle,combined,generated tokens per correct,thinking/A_oracle,thinking/B_oracle,nan,2754.0,nan,nan,nan,3,0,2,2000
+thinking: A_oracle vs B_oracle,combined,seconds per correct,thinking/A_oracle,thinking/B_oracle,nan,26.193483229505667,nan,nan,nan,3,0,2,2000

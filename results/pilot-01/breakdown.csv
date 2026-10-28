@@ -1,0 +1,19 @@
+configuration,condition,stage-1 Python ok,C++ ok,attempts,tokens
+baseline,A,True,True,6,1147
+baseline,A,True,False,39,11376
+baseline,A,False,False,15,4530
+baseline,B,True,True,21,11051
+baseline,B,True,False,24,13845
+baseline,B,False,False,15,9512
+few-shot,A,True,True,6,3917
+few-shot,A,True,False,38,26831
+few-shot,A,False,False,16,11551
+few-shot,B,True,True,7,9906
+few-shot,B,True,False,37,56009
+few-shot,B,False,False,16,25250
+thinking,A,True,True,7,10782
+thinking,A,True,False,42,69609
+thinking,A,False,False,11,32377
+thinking,B,True,True,35,144538
+thinking,B,True,False,14,58996
+thinking,B,False,False,11,60529

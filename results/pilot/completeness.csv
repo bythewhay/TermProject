@@ -1,0 +1,3 @@
+path,run,tasks,units planned,units not done,evaluations pending
+runs/pilot-01,1,60,600,0,0
+runs/pilot-02/run-2,2,60,600,0,0

@@ -1,0 +1,4 @@
+task,source,attempts,failure steps,known issues
+HumanEval_92_any_int,humaneval,30,"compile_error, failed_test","asserts contradict each other, HumanEval-X solution rejected"
+mbpp_640_remove_parenthesis,mbpp,30,"compile_error, failed_test",no
+mbpp_783_rgb_to_hsv,mbpp,30,"compile_error, failed_test",reference fails its Python tests

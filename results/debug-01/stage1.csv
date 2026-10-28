@@ -1,0 +1,4 @@
+configuration,stage-1 attempts,Python ran,Python passed,pass rate,"pass rate, per run","pass rate, range"
+baseline,3,3,2,0.6666666666666666,0.6666666666666666,0.6666666666666666;0.6666666666666666
+few-shot,3,3,3,1.0,1.0,1.0;1.0
+thinking,3,3,3,1.0,1.0,1.0;1.0

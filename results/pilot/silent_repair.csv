@@ -1,0 +1,4 @@
+configuration,B attempts after a failed stage-1 Python,silent repair rate
+baseline,31,0.03225806451612903
+few-shot,32,0.0625
+thinking,22,0.0

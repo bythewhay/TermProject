@@ -1,0 +1,64 @@
+comparison,subset,metric,x,y,x value,y value,difference (x - y),CI low,CI high,tasks,x solved per run,y solved per run,draws skipped
+baseline: C0 call vs S1 call,humaneval,pass@1,baseline/C0,baseline/S1,1.0,0.6666666666666666,0.33333333333333337,0.0,1.0,3,3,2,0
+baseline: C0 call vs S1 call,humaneval,tokens per correct,baseline/C0,baseline/S1,350.0,473.5,-123.5,-593.6666666666667,65.0,3,3,2,72
+baseline: C0 call vs S1 call,humaneval,generated tokens per correct,baseline/C0,baseline/S1,157.66666666666666,194.0,-36.33333333333334,-225.66666666666666,43.0,3,3,2,72
+baseline: C0 call vs S1 call,humaneval,seconds per correct,baseline/C0,baseline/S1,1.4200483333333336,1.7678409999999998,-0.3477926666666662,-2.0790626666666663,0.35900600000000016,3,3,2,72
+baseline: C0 call vs S1 call,humaneval,tokens per call,baseline/C0,baseline/S1,350.0,315.6666666666667,34.333333333333314,-10.0,65.0,3,3,2,0
+baseline: C0 call vs S1 call,humaneval,generated tokens per call,baseline/C0,baseline/S1,157.66666666666666,129.33333333333334,28.333333333333314,-7.0,49.0,3,3,2,0
+baseline: C0 call vs S1 call,humaneval,seconds per call,baseline/C0,baseline/S1,1.4200483333333336,1.1785606666666666,0.241487666666667,-0.05937800000000015,0.4248350000000003,3,3,2,0
+baseline: C0 call vs S1 call,mbpp,pass@1,baseline/C0,baseline/S1,nan,nan,nan,nan,nan,0,,,0
+baseline: C0 call vs S1 call,mbpp,tokens per correct,baseline/C0,baseline/S1,nan,nan,nan,nan,nan,0,,,0
+baseline: C0 call vs S1 call,mbpp,generated tokens per correct,baseline/C0,baseline/S1,nan,nan,nan,nan,nan,0,,,0
+baseline: C0 call vs S1 call,mbpp,seconds per correct,baseline/C0,baseline/S1,nan,nan,nan,nan,nan,0,,,0
+baseline: C0 call vs S1 call,mbpp,tokens per call,baseline/C0,baseline/S1,nan,nan,nan,nan,nan,0,,,0
+baseline: C0 call vs S1 call,mbpp,generated tokens per call,baseline/C0,baseline/S1,nan,nan,nan,nan,nan,0,,,0
+baseline: C0 call vs S1 call,mbpp,seconds per call,baseline/C0,baseline/S1,nan,nan,nan,nan,nan,0,,,0
+baseline: C0 call vs S1 call,combined,pass@1,baseline/C0,baseline/S1,1.0,0.6666666666666666,0.33333333333333337,0.0,1.0,3,3,2,0
+baseline: C0 call vs S1 call,combined,tokens per correct,baseline/C0,baseline/S1,350.0,473.5,-123.5,-593.6666666666667,65.0,3,3,2,72
+baseline: C0 call vs S1 call,combined,generated tokens per correct,baseline/C0,baseline/S1,157.66666666666666,194.0,-36.33333333333334,-225.66666666666666,43.0,3,3,2,72
+baseline: C0 call vs S1 call,combined,seconds per correct,baseline/C0,baseline/S1,1.4200483333333336,1.7678409999999998,-0.3477926666666662,-2.0790626666666663,0.35900600000000016,3,3,2,72
+baseline: C0 call vs S1 call,combined,tokens per call,baseline/C0,baseline/S1,350.0,315.6666666666667,34.333333333333314,-10.0,65.0,3,3,2,0
+baseline: C0 call vs S1 call,combined,generated tokens per call,baseline/C0,baseline/S1,157.66666666666666,129.33333333333334,28.333333333333314,-7.0,49.0,3,3,2,0
+baseline: C0 call vs S1 call,combined,seconds per call,baseline/C0,baseline/S1,1.4200483333333336,1.1785606666666666,0.241487666666667,-0.05937800000000015,0.4248350000000003,3,3,2,0
+few-shot: C0 call vs S1 call,humaneval,pass@1,few-shot/C0,few-shot/S1,1.0,1.0,0.0,0.0,0.0,3,3,3,0
+few-shot: C0 call vs S1 call,humaneval,tokens per correct,few-shot/C0,few-shot/S1,758.6666666666666,705.3333333333334,53.33333333333326,42.0,67.0,3,3,3,0
+few-shot: C0 call vs S1 call,humaneval,generated tokens per correct,few-shot/C0,few-shot/S1,58.333333333333336,51.0,7.333333333333336,5.0,12.0,3,3,3,0
+few-shot: C0 call vs S1 call,humaneval,seconds per correct,few-shot/C0,few-shot/S1,0.677596,0.604764,0.07283200000000001,0.04704900000000001,0.11617800000000034,3,3,3,0
+few-shot: C0 call vs S1 call,humaneval,tokens per call,few-shot/C0,few-shot/S1,758.6666666666666,705.3333333333334,53.33333333333326,42.0,67.0,3,3,3,0
+few-shot: C0 call vs S1 call,humaneval,generated tokens per call,few-shot/C0,few-shot/S1,58.333333333333336,51.0,7.333333333333336,5.0,12.0,3,3,3,0
+few-shot: C0 call vs S1 call,humaneval,seconds per call,few-shot/C0,few-shot/S1,0.677596,0.604764,0.07283200000000001,0.04704900000000001,0.11617800000000034,3,3,3,0
+few-shot: C0 call vs S1 call,mbpp,pass@1,few-shot/C0,few-shot/S1,nan,nan,nan,nan,nan,0,,,0
+few-shot: C0 call vs S1 call,mbpp,tokens per correct,few-shot/C0,few-shot/S1,nan,nan,nan,nan,nan,0,,,0
+few-shot: C0 call vs S1 call,mbpp,generated tokens per correct,few-shot/C0,few-shot/S1,nan,nan,nan,nan,nan,0,,,0
+few-shot: C0 call vs S1 call,mbpp,seconds per correct,few-shot/C0,few-shot/S1,nan,nan,nan,nan,nan,0,,,0
+few-shot: C0 call vs S1 call,mbpp,tokens per call,few-shot/C0,few-shot/S1,nan,nan,nan,nan,nan,0,,,0
+few-shot: C0 call vs S1 call,mbpp,generated tokens per call,few-shot/C0,few-shot/S1,nan,nan,nan,nan,nan,0,,,0
+few-shot: C0 call vs S1 call,mbpp,seconds per call,few-shot/C0,few-shot/S1,nan,nan,nan,nan,nan,0,,,0
+few-shot: C0 call vs S1 call,combined,pass@1,few-shot/C0,few-shot/S1,1.0,1.0,0.0,0.0,0.0,3,3,3,0
+few-shot: C0 call vs S1 call,combined,tokens per correct,few-shot/C0,few-shot/S1,758.6666666666666,705.3333333333334,53.33333333333326,42.0,67.0,3,3,3,0
+few-shot: C0 call vs S1 call,combined,generated tokens per correct,few-shot/C0,few-shot/S1,58.333333333333336,51.0,7.333333333333336,5.0,12.0,3,3,3,0
+few-shot: C0 call vs S1 call,combined,seconds per correct,few-shot/C0,few-shot/S1,0.677596,0.604764,0.07283200000000001,0.04704900000000001,0.11617800000000034,3,3,3,0
+few-shot: C0 call vs S1 call,combined,tokens per call,few-shot/C0,few-shot/S1,758.6666666666666,705.3333333333334,53.33333333333326,42.0,67.0,3,3,3,0
+few-shot: C0 call vs S1 call,combined,generated tokens per call,few-shot/C0,few-shot/S1,58.333333333333336,51.0,7.333333333333336,5.0,12.0,3,3,3,0
+few-shot: C0 call vs S1 call,combined,seconds per call,few-shot/C0,few-shot/S1,0.677596,0.604764,0.07283200000000001,0.04704900000000001,0.11617800000000034,3,3,3,0
+thinking: C0 call vs S1 call,humaneval,pass@1,thinking/C0,thinking/S1,1.0,1.0,0.0,0.0,0.0,3,3,3,0
+thinking: C0 call vs S1 call,humaneval,tokens per correct,thinking/C0,thinking/S1,2850.6666666666665,1780.0,1070.6666666666665,-571.0,3434.0,3,3,3,0
+thinking: C0 call vs S1 call,humaneval,generated tokens per correct,thinking/C0,thinking/S1,2662.3333333333335,1597.6666666666667,1064.6666666666667,-570.0,3437.0,3,3,3,0
+thinking: C0 call vs S1 call,humaneval,seconds per correct,thinking/C0,thinking/S1,24.186755333333338,14.374865666666667,9.811889666666671,-5.325963000000002,31.85972600000001,3,3,3,0
+thinking: C0 call vs S1 call,humaneval,tokens per call,thinking/C0,thinking/S1,2850.6666666666665,1780.0,1070.6666666666665,-571.0,3434.0,3,3,3,0
+thinking: C0 call vs S1 call,humaneval,generated tokens per call,thinking/C0,thinking/S1,2662.3333333333335,1597.6666666666667,1064.6666666666667,-570.0,3437.0,3,3,3,0
+thinking: C0 call vs S1 call,humaneval,seconds per call,thinking/C0,thinking/S1,24.186755333333338,14.374865666666667,9.811889666666671,-5.325963000000002,31.85972600000001,3,3,3,0
+thinking: C0 call vs S1 call,mbpp,pass@1,thinking/C0,thinking/S1,nan,nan,nan,nan,nan,0,,,0
+thinking: C0 call vs S1 call,mbpp,tokens per correct,thinking/C0,thinking/S1,nan,nan,nan,nan,nan,0,,,0
+thinking: C0 call vs S1 call,mbpp,generated tokens per correct,thinking/C0,thinking/S1,nan,nan,nan,nan,nan,0,,,0
+thinking: C0 call vs S1 call,mbpp,seconds per correct,thinking/C0,thinking/S1,nan,nan,nan,nan,nan,0,,,0
+thinking: C0 call vs S1 call,mbpp,tokens per call,thinking/C0,thinking/S1,nan,nan,nan,nan,nan,0,,,0
+thinking: C0 call vs S1 call,mbpp,generated tokens per call,thinking/C0,thinking/S1,nan,nan,nan,nan,nan,0,,,0
+thinking: C0 call vs S1 call,mbpp,seconds per call,thinking/C0,thinking/S1,nan,nan,nan,nan,nan,0,,,0
+thinking: C0 call vs S1 call,combined,pass@1,thinking/C0,thinking/S1,1.0,1.0,0.0,0.0,0.0,3,3,3,0
+thinking: C0 call vs S1 call,combined,tokens per correct,thinking/C0,thinking/S1,2850.6666666666665,1780.0,1070.6666666666665,-571.0,3434.0,3,3,3,0
+thinking: C0 call vs S1 call,combined,generated tokens per correct,thinking/C0,thinking/S1,2662.3333333333335,1597.6666666666667,1064.6666666666667,-570.0,3437.0,3,3,3,0
+thinking: C0 call vs S1 call,combined,seconds per correct,thinking/C0,thinking/S1,24.186755333333338,14.374865666666667,9.811889666666671,-5.325963000000002,31.85972600000001,3,3,3,0
+thinking: C0 call vs S1 call,combined,tokens per call,thinking/C0,thinking/S1,2850.6666666666665,1780.0,1070.6666666666665,-571.0,3434.0,3,3,3,0
+thinking: C0 call vs S1 call,combined,generated tokens per call,thinking/C0,thinking/S1,2662.3333333333335,1597.6666666666667,1064.6666666666667,-570.0,3437.0,3,3,3,0
+thinking: C0 call vs S1 call,combined,seconds per call,thinking/C0,thinking/S1,24.186755333333338,14.374865666666667,9.811889666666671,-5.325963000000002,31.85972600000001,3,3,3,0
