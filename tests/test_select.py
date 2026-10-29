@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from pathlib import Path
 
 import pytest
+import yaml
 
 from transpile_study.dataset.components.selection import screen
 from transpile_study.dataset.select import _write_reference_check, build_dataset, check_corrected, reference_failures
@@ -92,3 +93,49 @@ def test_check_corrected_exits_naming_a_failing_corrected_reference():
     with pytest.raises(SystemExit, match="bad"):
         check_corrected(tasks, check, 2)
     assert sorted(checked) == ["no", "ok"]   # the task without a corrected reference is not checked
+
+
+class Reached(Exception):
+    """build_dataset got past its checks of the corrections and the few-shot source, to the first sandbox work."""
+
+
+def stop_at_the_reference_check(monkeypatch):
+    def reached(*args, **kwargs):
+        raise Reached
+    monkeypatch.setattr("transpile_study.dataset.select.reference_failures", reached)
+
+
+def corrections_with(tmp_path, entry: dict) -> str:
+    entries = yaml.safe_load(Path("corrections/references_corrected.yaml").read_text())["tasks"] + [entry]
+    path = tmp_path / "references_corrected.yaml"
+    path.write_text(yaml.safe_dump({"tasks": entries}))
+    return str(path)
+
+
+@pytest.mark.skipif(not (RAW / "multipl-e").exists(), reason="run `study fetch` first")
+def test_build_dataset_refuses_edited_few_shot_cpp_before_any_sandbox_work(tmp_path, monkeypatch):
+    stop_at_the_reference_check(monkeypatch)
+    source = yaml.safe_load(Path("prompts/fewshot/examples.yaml").read_text())
+    source["tasks"][1]["cpp"] += "// edited by hand\n"
+    (tmp_path / "examples.yaml").write_text(yaml.safe_dump(source))
+    with pytest.raises(SystemExit, match="HumanEval_28_concatenate: C\\+\\+ differs from HumanEval-X"):
+        build_dataset("configs/experiment.yaml", {"few_shot_source": str(tmp_path / "examples.yaml")})
+
+
+@pytest.mark.skipif(not (RAW / "multipl-e").exists(), reason="run `study fetch` first")
+def test_build_dataset_accepts_a_reference_correction_for_a_few_shot_task(tmp_path, monkeypatch):
+    # the few-shot Python examples start from the corrected reference wherever one exists (spec §3)
+    stop_at_the_reference_check(monkeypatch)
+    path = corrections_with(tmp_path, {"task_id": "HumanEval_28_concatenate", "replace": "''.join(strings)",
+                                       "with": '"".join(strings)', "note": "test entry"})
+    with pytest.raises(Reached):
+        build_dataset("configs/experiment.yaml", {"reference_corrections": path})
+
+
+@pytest.mark.skipif(not (RAW / "multipl-e").exists(), reason="run `study fetch` first")
+def test_build_dataset_refuses_a_reference_correction_for_an_excluded_task(tmp_path, monkeypatch):
+    stop_at_the_reference_check(monkeypatch)
+    path = corrections_with(tmp_path, {"task_id": "HumanEval_12_longest", "replace": "return None",
+                                       "with": "return (None)", "note": "test entry"})   # criterion (c)
+    with pytest.raises(SystemExit, match=r"\['HumanEval_12_longest'\]"):
+        build_dataset("configs/experiment.yaml", {"reference_corrections": path})

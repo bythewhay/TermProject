@@ -36,7 +36,7 @@ def test_load_reference_edits_reads_replace_and_with(tmp_path):
 @pytest.mark.parametrize("note", ["", "    note: ''\n"])
 def test_load_reference_edits_rejects_an_entry_without_a_note(tmp_path, note):
     path = write(tmp_path, "tasks:\n  - task_id: t\n    replace: old\n    with: new\n" + note)
-    with pytest.raises(SystemExit, match="t"):
+    with pytest.raises(SystemExit, match="entry t lacks note"):
         load_reference_edits(path)
 
 

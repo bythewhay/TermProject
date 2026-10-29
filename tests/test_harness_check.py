@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
+import yaml
 
 from transpile_study.dataset.components.corrections import correct_task
 from transpile_study.dataset.components.selection import screen
@@ -9,7 +10,7 @@ from transpile_study.dataset.components.corrected_sets import load_humaneval_x_c
 from transpile_study.dataset.components.humaneval_x import (
     humaneval_x_name, humaneval_x_row, humaneval_x_solution, humaneval_x_tu, load_humaneval_x,
 )
-from transpile_study.dataset.harness_check import contradictory_asserts, stub_compiles, stub_source
+from transpile_study.dataset.harness_check import check_harness, contradictory_asserts, stub_compiles, stub_source
 from transpile_study.shared.cpp import evaluate_cpp
 from transpile_study.shared.tasks import Task, cpp_function_name, load_tasks
 
@@ -128,3 +129,18 @@ def test_humaneval_x_solution_passes_the_harness(sandbox, cfg, task_id):
 def test_stub_failures_are_the_documented_harness_defects(sandbox, cfg):
     failing = {t.task_id for t in corrected_kept() if not stub_compiles(sandbox, cfg, t)[0]}
     assert failing == HARNESS_DEFECTS
+
+
+@needs_data
+def test_check_harness_refuses_a_corrected_solution_for_a_task_it_does_not_check(tmp_path, monkeypatch):
+    def reached(*args, **kwargs):
+        raise AssertionError("check-harness started checking tasks")
+    monkeypatch.setattr("transpile_study.dataset.harness_check.run_parallel", reached)
+    entries = yaml.safe_load(HX_CORRECTED.read_text())["tasks"]
+    entries.append({"task_id": "HumanEval_14_all_prefixes", "note": "test entry", "cpp": entries[0]["cpp"]})  # few-shot
+    (tmp_path / "hx.yaml").write_text(yaml.safe_dump({"tasks": entries}))
+    cfg = yaml.safe_load(Path("configs/experiment.yaml").read_text())
+    cfg["dataset"]["humaneval_x_corrections"] = str(tmp_path / "hx.yaml")
+    (tmp_path / "experiment.yaml").write_text(yaml.safe_dump(cfg))
+    with pytest.raises(SystemExit, match=r"\['HumanEval_14_all_prefixes'\]"):
+        check_harness(str(tmp_path / "experiment.yaml"))

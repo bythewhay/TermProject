@@ -95,7 +95,7 @@ What runs where:
 | `study fetch` | once | Downloads pinned sources into `data/raw/` |
 | `study dataset` | once, and again at freeze to verify | Applies and records corrections, selects tasks, checks each published and corrected reference against its tests (recorded, not excluded), prepares the HumanEval-X few-shot examples (`data/tasks/`) |
 | `study check-harness` | once | Stub-compiles every task's harness, looks for contradictory asserts, validates HumanEval tasks with HumanEval-X's published and corrected solutions |
-| `study run --run-id X --run N` | per run (~15 h) | Executes the run's generation units in shuffled order, one step at a time (below) |
+| `study run --run-id X --run N` | per run (~16 h) | Executes the run's generation units in shuffled order, one step at a time (below) |
 | `study evaluate --path P` | per run (~2 h) | Compiles and tests all five conditions, runs the Python tests on S1 output (below) |
 | `study start / stop / resume / status --run-id X` | wraps the above | run → evaluate for each run, then analyze, in the background (below) |
 | `study analyze`, `study classify-failures` | after the runs | Tables and bootstrap CIs; failure causes on the harness-defect tasks (below) |

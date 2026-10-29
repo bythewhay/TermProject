@@ -12,17 +12,23 @@ from transpile_study.shared.sandbox.runner import Sandbox
 from transpile_study.shared.tasks import FewShotExample, Task
 
 
-def build_few_shot(sandbox: Sandbox, cfg: dict, spec_path: Path, tasks: dict[str, Task],
-                   hx_rows: list[dict]) -> list[FewShotExample]:
-    """`tasks` holds the corrected tasks. Exits naming the example if its C++ is not HumanEval-X's solution
-    verbatim (checked before any sandbox work), or if its reference or its C++ fails."""
-    specs = yaml.safe_load(Path(spec_path).read_text(encoding="utf-8"))["tasks"]
-    for spec in specs:
+def check_few_shot_cpp(spec_path: Path, tasks: dict[str, Task], hx_rows: list[dict]) -> None:
+    """Exits naming the example if it is not a HumanEval task or its C++ is not HumanEval-X's solution verbatim.
+    Needs no sandbox, so `study dataset` runs it before its sandbox checks."""
+    for spec in yaml.safe_load(Path(spec_path).read_text(encoding="utf-8"))["tasks"]:
         task = tasks[spec["task_id"]]
         if task.source != "humaneval":
             raise SystemExit(f"few-shot example {task.task_id}: not a HumanEval task, so HumanEval-X has no solution")
         if spec["cpp"].strip() != humaneval_x_solution(humaneval_x_row(task, hx_rows)).strip():
             raise SystemExit(f"few-shot example {task.task_id}: C++ differs from HumanEval-X's solution")
+
+
+def build_few_shot(sandbox: Sandbox, cfg: dict, spec_path: Path, tasks: dict[str, Task],
+                   hx_rows: list[dict]) -> list[FewShotExample]:
+    """`tasks` holds the corrected tasks. Exits naming the example if check_few_shot_cpp refuses it (before any
+    sandbox work), or if its reference or its C++ fails."""
+    check_few_shot_cpp(spec_path, tasks, hx_rows)
+    specs = yaml.safe_load(Path(spec_path).read_text(encoding="utf-8"))["tasks"]
     examples = []
     for spec in specs:
         task = tasks[spec["task_id"]]

@@ -10,7 +10,7 @@ import yaml
 
 from transpile_study.dataset.components.corrected_sets import entries_outside, load_reference_edits
 from transpile_study.dataset.components.corrections import correct_task, write_corrections
-from transpile_study.dataset.components.few_shot import build_few_shot
+from transpile_study.dataset.components.few_shot import build_few_shot, check_few_shot_cpp
 from transpile_study.dataset.components.humaneval_x import load_humaneval_x
 from transpile_study.dataset.components.selection import Exclusion, screen
 from transpile_study.shared.config import load_config
@@ -93,9 +93,11 @@ def build_dataset(config_path: str, overrides: dict[str, str] | None = None, sto
         raise SystemExit(f"few-shot tasks missing or screened out: {missing}")
     exclusions += [Exclusion(i, "few_shot", "held out as a few-shot example") for i in few_shot_ids]
     candidates = [t for t in screened if t.task_id not in few_shot_ids]
-    outside = entries_outside(edits, candidates)
+    outside = entries_outside(edits, screened)   # the few-shot examples start from a corrected reference too (spec §3)
     if outside:
-        raise SystemExit(f"reference corrections for tasks the study does not keep: {outside}")
+        raise SystemExit(f"reference corrections for tasks the study does not use: {outside}")
+    hx_rows = load_humaneval_x(ds["raw_dir"])
+    check_few_shot_cpp(Path(ds["few_shot_source"]), by_id, hx_rows)   # before the sandbox checks below
 
     def check(task):
         return run_python_tests(sandbox, cfg, task.reference_python, task.python_tests)
@@ -106,7 +108,7 @@ def build_dataset(config_path: str, overrides: dict[str, str] | None = None, sto
                     cfg["sandbox"]["dataset_workers"], stop)
     kept = candidates
 
-    examples = build_few_shot(sandbox, cfg, Path(ds["few_shot_source"]), by_id, load_humaneval_x(ds["raw_dir"]))
+    examples = build_few_shot(sandbox, cfg, Path(ds["few_shot_source"]), by_id, hx_rows)
 
     written = {t.task_id for t in kept} | set(few_shot_ids)
     written_corrections = [c for c in corrections if c.task_id in written]
