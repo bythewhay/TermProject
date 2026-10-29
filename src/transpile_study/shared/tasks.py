@@ -1,14 +1,16 @@
 """Load MultiPL-E C++ tasks with their typed Python prompts and reference Python (design doc §4.1).
 
-Reads the files written by `study fetch`. This applies selection criteria (a) and (c) only;
-criterion (b), that each reference solution passes its own tests, needs the sandbox.
+Reads the files written by `study fetch`. MBPP references come from MBPP sanitized, the release MultiPL-E's
+tests were built from. Reference edits (corrections/references_corrected.yaml) give a task a corrected
+reference beside the published one. Whether a reference passes its own tests (criterion (b)) needs the
+sandbox and is recorded by `study dataset`, not applied.
 """
 
 import ast
 import json
 import re
 import warnings
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -31,6 +33,12 @@ class Task:
     reference_python: str | None  # typed reference solution, before normalization
     python_tests: str  # check(candidate) + test_check()
     cpp_name: str  # the C++ function name; differs from entry_point only for HumanEval_23_strlen
+    reference_python_corrected: str | None = None  # corrections/references_corrected.yaml; None where none
+
+    @property
+    def run_reference(self) -> str | None:
+        """The reference the runs start from: the corrected one where it exists, else the published one."""
+        return self.reference_python_corrected if self.reference_python_corrected is not None else self.reference_python
 
 
 def parse_task_name(name: str) -> tuple[str, int, str]:
@@ -98,19 +106,34 @@ def _read_jsonl(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def load_tasks(raw_dir: str | Path = "data/raw") -> list[Task]:
+def _apply_edit(task_id: str, source: str, edit: tuple[str, str]) -> str:
+    old, new = edit
+    if source.count(old) != 1:
+        raise ValueError(f"{task_id}: reference edit text occurs {source.count(old)} times, not once: {old!r}")
+    return source.replace(old, new)
+
+
+def load_tasks(raw_dir: str | Path = "data/raw",
+               reference_edits: Mapping[str, tuple[str, str]] | None = None) -> list[Task]:
+    """All MultiPL-E C++ tasks. reference_edits: task_id -> (text replaced, replacement), applied to MBPP
+    sanitized's raw code or to HumanEval's canonical solution before the reference is built."""
     raw = Path(raw_dir)
-    mbpp_code = {r["task_id"]: r["code"] for r in _read_jsonl(raw / "mbpp" / "full.jsonl")}
+    edits = dict(reference_edits or {})
+    mbpp_code = {r["task_id"]: r["code"] for r in _read_jsonl(raw / "mbpp" / "sanitized.jsonl")}
     tasks = []
     for config, typed_dir in (("humaneval-cpp", "originals-with-cleaned-doctests"), ("mbpp-cpp", "mbpp-typed")):
         for row in _read_jsonl(raw / "multipl-e" / f"{config}.jsonl"):
             source, number, entry_point = parse_task_name(row["name"])
             typed_text = (raw / "multipl-e-src" / typed_dir / f"{row['name']}.py").read_text(encoding="utf-8")
             python_prompt, solution = split_typed_original(typed_text)
-            if source == "humaneval":
-                reference = f"{python_prompt}\n{solution}\n"
-            else:
-                reference = merge_annotations(python_prompt, mbpp_code.get(number, ""), entry_point)
+
+            def reference(code: str) -> str | None:
+                if source == "humaneval":
+                    return f"{python_prompt}\n{code}\n"
+                return merge_annotations(python_prompt, code, entry_point)
+
+            code = solution if source == "humaneval" else mbpp_code.get(number, "")
+            edit = edits.pop(row["name"], None)
             tasks.append(
                 Task(
                     task_id=row["name"],
@@ -120,11 +143,14 @@ def load_tasks(raw_dir: str | Path = "data/raw") -> list[Task]:
                     cpp_signature=cpp_signature(row["prompt"]),
                     cpp_tests=row["tests"],
                     python_prompt=python_prompt,
-                    reference_python=reference,
+                    reference_python=reference(code),
                     python_tests=typed_tests(typed_text),
                     cpp_name=cpp_function_name(cpp_signature(row["prompt"])),
+                    reference_python_corrected=reference(_apply_edit(row["name"], code, edit)) if edit else None,
                 )
             )
+    if edits:
+        raise ValueError(f"reference edits for unknown tasks: {sorted(edits)}")
     return tasks
 
 

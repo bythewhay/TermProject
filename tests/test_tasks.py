@@ -110,6 +110,48 @@ def test_load_tasks_on_fetched_data():
     assert "def smallest_num(xs: List[int]) -> int:" in mb.reference_python
     assert "return min(xs)" in mb.reference_python
 
+    # MBPP references come from MBPP sanitized, whose signatures MultiPL-E's follow (spec §3)
+    assert sum(t.source == "mbpp" and t.reference_python is None for t in tasks) == 2
+    assert "def kth_element(arr: List[int], k: int) -> int:" in by_id["mbpp_101_kth_element"].reference_python
+    assert all(t.reference_python_corrected is None for t in tasks)
+
+
+@pytest.mark.skipif(not (RAW / "multipl-e").exists(), reason="run `study fetch` first")
+def test_load_tasks_applies_an_mbpp_edit_to_the_raw_sanitized_code():
+    tasks = load_tasks(RAW, {"mbpp_257_swap_numbers": ("return (a,b)", "return [a,b]")})
+    swap = next(t for t in tasks if t.task_id == "mbpp_257_swap_numbers")
+    assert "return (a, b)" in swap.reference_python
+    assert "return [a, b]" in swap.reference_python_corrected
+    assert "def swap_numbers(a: int, b: int) -> List[int]:" in swap.reference_python_corrected
+    assert all(t.reference_python_corrected is None for t in tasks if t is not swap)
+
+
+@pytest.mark.skipif(not (RAW / "multipl-e").exists(), reason="run `study fetch` first")
+def test_load_tasks_applies_a_humaneval_edit_to_the_canonical_solution():
+    tasks = load_tasks(RAW, {"HumanEval_151_double_the_difference": ('"." not in str(i)', "i == int(i)")})
+    t = next(t for t in tasks if t.task_id == "HumanEval_151_double_the_difference")
+    assert "i == int(i)" in t.reference_python_corrected and "i == int(i)" not in t.reference_python
+    assert '"." not in str(i)' in t.reference_python
+
+
+@pytest.mark.skipif(not (RAW / "multipl-e").exists(), reason="run `study fetch` first")
+@pytest.mark.parametrize("edit", [("no such text", "x"), ("a", "b")])   # matches nowhere; matches several times
+def test_load_tasks_rejects_an_edit_that_does_not_match_exactly_once(edit):
+    with pytest.raises(ValueError, match="mbpp_257_swap_numbers"):
+        load_tasks(RAW, {"mbpp_257_swap_numbers": edit})
+
+
+@pytest.mark.skipif(not (RAW / "multipl-e").exists(), reason="run `study fetch` first")
+def test_load_tasks_rejects_an_edit_for_an_unknown_task():
+    with pytest.raises(ValueError, match="mbpp_9999_nope"):
+        load_tasks(RAW, {"mbpp_9999_nope": ("a", "b")})
+
+
+def test_run_reference_prefers_the_corrected_reference():
+    published = Task("t", "mbpp", "f", "", "", "", "", "p", "", "f")
+    assert published.run_reference == "p"
+    assert Task("t", "mbpp", "f", "", "", "", "", "p", "", "f", reference_python_corrected="c").run_reference == "c"
+
 
 def test_typed_tests_returns_the_unit_test_section():
     text = "def f(x):\n    ### Canonical solution below ###\n    return x\n\n### Unit tests below ###\ndef check(candidate):\n    assert candidate(1) == 1\n\ndef test_check():\n    check(f)\n"
