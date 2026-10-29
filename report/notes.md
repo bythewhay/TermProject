@@ -18,7 +18,7 @@ The other three std-like names need no change: `HumanEval_23_strlen` (see below)
 
 **Finding.** The design doc's adapter renames py2many's function with a preprocessor define. For an entry point such as `count`, the define also renames calls like `std::count(...)` inside the generated body, so correct py2many output fails to compile (verified with g++).
 
-**Change.** The adapter wraps py2many's output in `namespace tool { … }`, with its `#include` lines kept above. A wrapper with the harness's exact signature calls `tool::NAME`. Generated code is still never edited. This also allows the generated function's name to differ from the harness's (next note), and it covers HumanEval-X's five misspelled function names (`filp_case`, `iscuber`, `solutions`, `get_matrix_triples`, `int_to_mini_romank`) during harness validation. Design doc §4.7 needs updating to match.
+**Change.** The adapter wraps py2many's output in `namespace tool { … }`, with its `#include` lines kept above. A wrapper with the harness's exact signature calls `tool::NAME`. Generated code is still never edited. This also allows the generated function's name to differ from the harness's (next note), and it covers HumanEval-X's five misspelled function names (`filp_case`, `iscuber`, `solutions`, `get_matrix_triples`, `int_to_mini_romank`) during harness validation. Design doc §4.7 matches.
 
 ## Python and C++ function names differ for one task
 
@@ -62,7 +62,7 @@ The reason for the change: §4.8 requires the C0 and stage-1 prompts to differ o
 
 The C++ harnesses follow the adapted signatures, so these tasks are well-formed for C0, A, and B. A-oracle and B-oracle start from the failing reference.
 
-**Decision.** Criterion (b) is recorded, not applied. The 32 tasks stay in the experiment and their attempts count as failures, so all **474 tasks** are used (154 HumanEval, 320 MBPP). `study dataset` writes every task's reference result to `data/tasks/reference_check.csv`, and the report's never-solved table marks these tasks. Design doc §4.1 needs updating to match: criterion (b) no longer excludes, while its task counts and the §8 projection stand.
+**Decision.** Criterion (b) is recorded, not applied. The 32 tasks stay in the experiment and their attempts count as failures, so all **474 tasks** are used (154 HumanEval, 320 MBPP). `study dataset` writes every task's reference result to `data/tasks/reference_check.csv`, and the report's never-solved table marks these tasks. Design doc §4.1 matches: criterion (b) no longer excludes, while its task counts and the §8 projection stand.
 
 **Pilot exposure.** Three of the 32 are in pilot-01's sample: `mbpp_406_find_Parity`, `mbpp_631_replace_spaces`, `mbpp_783_rgb_to_hsv`. In both pilot runs, A-oracle failed on all three. The other conditions still solve them, which is why they are not excluded:
 * C0: 5/9 and 6/9 attempts;
