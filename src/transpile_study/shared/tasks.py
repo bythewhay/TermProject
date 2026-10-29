@@ -134,6 +134,10 @@ def load_tasks(raw_dir: str | Path = "data/raw",
 
             code = solution if source == "humaneval" else mbpp_code.get(number, "")
             edit = edits.pop(row["name"], None)
+            corrected = reference(_apply_edit(row["name"], code, edit)) if edit else None
+            if edit and corrected is None:
+                raise ValueError(f"{row['name']}: the edited code no longer gives a reference with the harness's "
+                                 "signature (it does not parse, or the entry point or its arity changed)")
             tasks.append(
                 Task(
                     task_id=row["name"],
@@ -146,7 +150,7 @@ def load_tasks(raw_dir: str | Path = "data/raw",
                     reference_python=reference(code),
                     python_tests=typed_tests(typed_text),
                     cpp_name=cpp_function_name(cpp_signature(row["prompt"])),
-                    reference_python_corrected=reference(_apply_edit(row["name"], code, edit)) if edit else None,
+                    reference_python_corrected=corrected,
                 )
             )
     if edits:

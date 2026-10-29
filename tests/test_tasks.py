@@ -142,6 +142,14 @@ def test_load_tasks_rejects_an_edit_that_does_not_match_exactly_once(edit):
 
 
 @pytest.mark.skipif(not (RAW / "multipl-e").exists(), reason="run `study fetch` first")
+def test_load_tasks_rejects_an_edit_that_breaks_the_reference():
+    # the edited code no longer parses, so no corrected reference can be built: fail loudly rather than let the
+    # oracles fall back to the published reference that fails its tests
+    with pytest.raises(ValueError, match="mbpp_257_swap_numbers"):
+        load_tasks(RAW, {"mbpp_257_swap_numbers": ("return (a,b)", "return [a,b")})
+
+
+@pytest.mark.skipif(not (RAW / "multipl-e").exists(), reason="run `study fetch` first")
 def test_load_tasks_rejects_an_edit_for_an_unknown_task():
     with pytest.raises(ValueError, match="mbpp_9999_nope"):
         load_tasks(RAW, {"mbpp_9999_nope": ("a", "b")})
