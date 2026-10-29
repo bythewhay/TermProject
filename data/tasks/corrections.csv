@@ -172,9 +172,13 @@ mbpp_17_square_perimeter,cpp_tests,global_reference,3,    auto candidate = squar
 mbpp_18_remove_dirty_chars,cpp_tests,global_reference,3,    auto candidate = remove_dirty_chars;,    auto candidate = ::remove_dirty_chars;
 mbpp_19_test_duplicate,cpp_tests,global_reference,3,    auto candidate = test_duplicate;,    auto candidate = ::test_duplicate;
 mbpp_20_is_woodall,cpp_tests,global_reference,3,    auto candidate = is_woodall;,    auto candidate = ::is_woodall;
+mbpp_57_find_Max_Num,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the largest number that can be formed with the given vector of digits.,// Write a C++ function to find the largest number that can be formed with the given vector of digits.
+mbpp_57_find_Max_Num,cpp_tests,global_reference,3,    auto candidate = find_Max_Num;,    auto candidate = ::find_Max_Num;
 mbpp_58_opposite_Signs,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether the given two integers have opposite sign or not.,// Write a C++ function to check whether the given two integers have opposite sign or not.
 mbpp_58_opposite_Signs,cpp_tests,global_reference,3,    auto candidate = opposite_Signs;,    auto candidate = ::opposite_Signs;
 mbpp_59_is_octagonal,cpp_tests,global_reference,3,    auto candidate = is_octagonal;,    auto candidate = ::is_octagonal;
+mbpp_61_count_Substrings,cpp_prompt,cppthon_prose,3,// Write a cppthon function to count the number of substrings with the sum of digits equal to their length.,// Write a C++ function to count the number of substrings with the sum of digits equal to their length.
+mbpp_61_count_Substrings,cpp_tests,global_reference,3,    auto candidate = count_Substrings;,    auto candidate = ::count_Substrings;
 mbpp_62_smallest_num,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find smallest number in a vector.,// Write a C++ function to find smallest number in a vector.
 mbpp_62_smallest_num,cpp_tests,global_reference,3,    auto candidate = smallest_num;,    auto candidate = ::smallest_num;
 mbpp_63_max_difference,cpp_tests,global_reference,3,    auto candidate = max_difference;,    auto candidate = ::max_difference;
@@ -188,6 +192,7 @@ mbpp_67_bell_number,cpp_tests,global_reference,3,    auto candidate = bell_numbe
 mbpp_68_is_Monotonic,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether the given vector is monotonic or not.,// Write a C++ function to check whether the given vector is monotonic or not.
 mbpp_68_is_Monotonic,cpp_tests,global_reference,3,    auto candidate = is_Monotonic;,    auto candidate = ::is_Monotonic;
 mbpp_69_is_sublist,cpp_tests,global_reference,3,    auto candidate = is_sublist;,    auto candidate = ::is_sublist;
+mbpp_70_get_equal,cpp_tests,global_reference,3,    auto candidate = get_equal;,    auto candidate = ::get_equal;
 mbpp_71_comb_sort,cpp_tests,global_reference,3,    auto candidate = comb_sort;,    auto candidate = ::comb_sort;
 mbpp_72_dif_Square,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether the given number can be represented as the difference of two squares or not.,// Write a C++ function to check whether the given number can be represented as the difference of two squares or not.
 mbpp_72_dif_Square,cpp_tests,global_reference,3,    auto candidate = dif_Square;,    auto candidate = ::dif_Square;
@@ -218,6 +223,7 @@ mbpp_96_divisor,cpp_tests,global_reference,3,    auto candidate = divisor;,    a
 mbpp_97_frequency_lists,cpp_tests,global_reference,3,    auto candidate = frequency_lists;,    auto candidate = ::frequency_lists;
 mbpp_99_decimal_to_binary,cpp_tests,global_reference,3,    auto candidate = decimal_to_binary;,    auto candidate = ::decimal_to_binary;
 mbpp_100_next_smallest_palindrome,cpp_tests,global_reference,3,    auto candidate = next_smallest_palindrome;,    auto candidate = ::next_smallest_palindrome;
+mbpp_101_kth_element,cpp_tests,global_reference,3,    auto candidate = kth_element;,    auto candidate = ::kth_element;
 mbpp_102_snake_to_camel,cpp_tests,global_reference,3,    auto candidate = snake_to_camel;,    auto candidate = ::snake_to_camel;
 mbpp_103_eulerian_num,cpp_tests,global_reference,3,    auto candidate = eulerian_num;,    auto candidate = ::eulerian_num;
 mbpp_104_sort_sublists,cpp_tests,global_reference,3,    auto candidate = sort_sublists;,    auto candidate = ::sort_sublists;
@@ -231,8 +237,11 @@ mbpp_113_check_integer,cpp_tests,global_reference,3,    auto candidate = check_i
 mbpp_116_tuple_to_int,cpp_tests,global_reference,3,    auto candidate = tuple_to_int;,    auto candidate = ::tuple_to_int;
 mbpp_117_list_to_float,cpp_tests,global_reference,3,    auto candidate = list_to_float;,    auto candidate = ::list_to_float;
 mbpp_118_string_to_list,cpp_tests,global_reference,3,    auto candidate = string_to_list;,    auto candidate = ::string_to_list;
+mbpp_119_search,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the element that appears only once in a sorted vector.,// Write a C++ function to find the element that appears only once in a sorted vector.
+mbpp_119_search,cpp_tests,global_reference,3,    auto candidate = search;,    auto candidate = ::search;
 mbpp_120_max_product_tuple,cpp_tests,global_reference,3,    auto candidate = max_product_tuple;,    auto candidate = ::max_product_tuple;
 mbpp_123_amicable_numbers_sum,cpp_tests,global_reference,3,    auto candidate = amicable_numbers_sum;,    auto candidate = ::amicable_numbers_sum;
+mbpp_125_find_length,cpp_tests,global_reference,3,    auto candidate = find_length;,    auto candidate = ::find_length;
 mbpp_126_sum,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the sum of common divisors of two given numbers.,// Write a C++ function to find the sum of common divisors of two given numbers.
 mbpp_126_sum,cpp_tests,global_reference,3,    auto candidate = sum;,    auto candidate = ::sum;
 mbpp_127_multiply_int,cpp_tests,global_reference,3,    auto candidate = multiply_int;,    auto candidate = ::multiply_int;
@@ -248,9 +257,15 @@ mbpp_138_is_Sum_Of_Powers_Of_Two,cpp_prompt,cppthon_prose,3,// Write a cppthon f
 mbpp_138_is_Sum_Of_Powers_Of_Two,cpp_tests,global_reference,3,    auto candidate = is_Sum_Of_Powers_Of_Two;,    auto candidate = ::is_Sum_Of_Powers_Of_Two;
 mbpp_141_pancake_sort,cpp_tests,global_reference,3,    auto candidate = pancake_sort;,    auto candidate = ::pancake_sort;
 mbpp_142_count_samepair,cpp_tests,global_reference,3,    auto candidate = count_samepair;,    auto candidate = ::count_samepair;
+mbpp_145_max_Abs_Diff,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the maximum difference between any two elements in a given vector.,// Write a C++ function to find the maximum difference between any two elements in a given vector.
+mbpp_145_max_Abs_Diff,cpp_tests,global_reference,3,    auto candidate = max_Abs_Diff;,    auto candidate = ::max_Abs_Diff;
 mbpp_161_remove_elements,cpp_tests,global_reference,3,    auto candidate = remove_elements;,    auto candidate = ::remove_elements;
 mbpp_162_sum_series,cpp_tests,global_reference,3,    auto candidate = sum_series;,    auto candidate = ::sum_series;
+mbpp_164_are_equivalent,cpp_tests,global_reference,3,    auto candidate = are_equivalent;,    auto candidate = ::are_equivalent;
 mbpp_165_count_char_position,cpp_tests,global_reference,3,    auto candidate = count_char_position;,    auto candidate = ::count_char_position;
+mbpp_166_find_even_pair,cpp_tests,global_reference,3,    auto candidate = find_even_pair;,    auto candidate = ::find_even_pair;
+mbpp_167_next_power_of_2,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the smallest power of 2 greater than or equal to n.,// Write a C++ function to find the smallest power of 2 greater than or equal to n.
+mbpp_167_next_power_of_2,cpp_tests,global_reference,3,    auto candidate = next_power_of_2;,    auto candidate = ::next_power_of_2;
 mbpp_168_frequency,cpp_tests,global_reference,3,    auto candidate = frequency;,    auto candidate = ::frequency;
 mbpp_170_sum_range_list,cpp_tests,global_reference,3,    auto candidate = sum_range_list;,    auto candidate = ::sum_range_list;
 mbpp_171_perimeter_pentagon,cpp_tests,global_reference,3,    auto candidate = perimeter_pentagon;,    auto candidate = ::perimeter_pentagon;
@@ -273,6 +288,7 @@ mbpp_239_get_total_number_of_sequences,cpp_tests,global_reference,3,    auto can
 mbpp_242_count_charac,cpp_tests,global_reference,3,    auto candidate = count_charac;,    auto candidate = ::count_charac;
 mbpp_244_next_Perfect_Square,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the next perfect square greater than a given number.,// Write a C++ function to find the next perfect square greater than a given number.
 mbpp_244_next_Perfect_Square,cpp_tests,global_reference,3,    auto candidate = next_Perfect_Square;,    auto candidate = ::next_Perfect_Square;
+mbpp_245_max_sum,cpp_tests,global_reference,3,    auto candidate = max_sum;,    auto candidate = ::max_sum;
 mbpp_247_lps,cpp_tests,global_reference,3,    auto candidate = lps;,    auto candidate = ::lps;
 mbpp_249_intersection_array,cpp_tests,global_reference,3,    auto candidate = intersection_array;,    auto candidate = ::intersection_array;
 mbpp_250_count_X,cpp_prompt,cppthon_prose,3,// Write a cppthon function that takes in a tuple and an element and counts the occcurences of the element in the vector.,// Write a C++ function that takes in a tuple and an element and counts the occcurences of the element in the vector.
@@ -297,6 +313,8 @@ mbpp_267_square_Sum,cpp_prompt,cppthon_prose,3,// Write a cppthon function that 
 mbpp_267_square_Sum,cpp_tests,global_reference,3,    auto candidate = square_Sum;,    auto candidate = ::square_Sum;
 mbpp_268_find_star_num,cpp_tests,global_reference,3,    auto candidate = find_star_num;,    auto candidate = ::find_star_num;
 mbpp_269_ascii_value,cpp_tests,global_reference,3,    auto candidate = ascii_value;,    auto candidate = ::ascii_value;
+mbpp_270_sum_even_and_even_index,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the sum of even numbers at even positions of a vector.,// Write a C++ function to find the sum of even numbers at even positions of a vector.
+mbpp_270_sum_even_and_even_index,cpp_tests,global_reference,3,    auto candidate = sum_even_and_even_index;,    auto candidate = ::sum_even_and_even_index;
 mbpp_271_even_Power_Sum,cpp_prompt,cppthon_prose,3,// Write a cppthon function that takes in an integer n and finds the sum of the first n even natural numbers that are raised to the fifth power.,// Write a C++ function that takes in an integer n and finds the sum of the first n even natural numbers that are raised to the fifth power.
 mbpp_271_even_Power_Sum,cpp_tests,global_reference,3,    auto candidate = even_Power_Sum;,    auto candidate = ::even_Power_Sum;
 mbpp_272_rear_extract,cpp_tests,global_reference,3,    auto candidate = rear_extract;,    auto candidate = ::rear_extract;
@@ -327,6 +345,8 @@ mbpp_294_max_val,cpp_tests,global_reference,3,    auto candidate = max_val;,    
 mbpp_294_max_val,python_prompt,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
 mbpp_294_max_val,reference_python,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
 mbpp_295_sum_div,cpp_tests,global_reference,3,    auto candidate = sum_div;,    auto candidate = ::sum_div;
+mbpp_296_get_Inv_Count,cpp_prompt,cppthon_prose,3,// Write a cppthon function to count inversions in a vector.,// Write a C++ function to count inversions in a vector.
+mbpp_296_get_Inv_Count,cpp_tests,global_reference,3,    auto candidate = get_Inv_Count;,    auto candidate = ::get_Inv_Count;
 mbpp_297_flatten_list,cpp_tests,global_reference,3,    auto candidate = flatten_list;,    auto candidate = ::flatten_list;
 mbpp_297_flatten_list,python_prompt,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
 mbpp_297_flatten_list,reference_python,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
@@ -420,7 +440,10 @@ mbpp_462_combinations_list,python_prompt,typing_import,1,"from typing import Lis
 mbpp_462_combinations_list,reference_python,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
 mbpp_463_max_subarray_product,cpp_tests,global_reference,3,    auto candidate = max_subarray_product;,    auto candidate = ::max_subarray_product;
 mbpp_464_check_value,cpp_tests,global_reference,3,    auto candidate = check_value;,    auto candidate = ::check_value;
+mbpp_468_max_product,cpp_tests,global_reference,3,    auto candidate = max_product;,    auto candidate = ::max_product;
 mbpp_470_add_pairwise,cpp_tests,global_reference,3,    auto candidate = add_pairwise;,    auto candidate = ::add_pairwise;
+mbpp_471_find_remainder,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the product of the vector multiplication modulo n.,// Write a C++ function to find the product of the vector multiplication modulo n.
+mbpp_471_find_remainder,cpp_tests,global_reference,3,    auto candidate = find_remainder;,    auto candidate = ::find_remainder;
 mbpp_472_check_Consecutive,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether the given vector contains consecutive numbers or not.,// Write a C++ function to check whether the given vector contains consecutive numbers or not.
 mbpp_472_check_Consecutive,cpp_tests,global_reference,3,    auto candidate = check_Consecutive;,    auto candidate = ::check_Consecutive;
 mbpp_474_replace_char,cpp_tests,global_reference,3,    auto candidate = replace_char;,    auto candidate = ::replace_char;
@@ -459,6 +482,8 @@ mbpp_572_two_unique_nums,cpp_tests,global_reference,3,    auto candidate = two_u
 mbpp_573_unique_product,cpp_prompt,cppthon_prose,3,// Write a cppthon function to calculate the product of the unique numbers in a given vector.,// Write a C++ function to calculate the product of the unique numbers in a given vector.
 mbpp_573_unique_product,cpp_tests,global_reference,3,    auto candidate = unique_product;,    auto candidate = ::unique_product;
 mbpp_574_surfacearea_cylinder,cpp_tests,global_reference,3,    auto candidate = surfacearea_cylinder;,    auto candidate = ::surfacearea_cylinder;
+mbpp_576_is_Sub_Array,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether a vector is subvector of another or not.,// Write a C++ function to check whether a vector is subvector of another or not.
+mbpp_576_is_Sub_Array,cpp_tests,global_reference,3,    auto candidate = is_Sub_Array;,    auto candidate = ::is_Sub_Array;
 mbpp_577_last_Digit_Factorial,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the last digit in factorial of a given number.,// Write a C++ function to find the last digit in factorial of a given number.
 mbpp_577_last_Digit_Factorial,cpp_tests,global_reference,3,    auto candidate = last_Digit_Factorial;,    auto candidate = ::last_Digit_Factorial;
 mbpp_578_interleave_lists,cpp_tests,global_reference,3,    auto candidate = interleave_lists;,    auto candidate = ::interleave_lists;
@@ -470,6 +495,8 @@ mbpp_584_find_adverbs,cpp_tests,global_reference,3,    auto candidate = find_adv
 mbpp_585_expensive_items,cpp_tests,global_reference,3,    auto candidate = expensive_items;,    auto candidate = ::expensive_items;
 mbpp_585_expensive_items,python_prompt,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
 mbpp_585_expensive_items,reference_python,typing_import,1,"from typing import List, Dict, Tuple","from typing import List, Dict, Tuple, Union"
+mbpp_586_split_Arr,cpp_prompt,cppthon_prose,3,// Write a cppthon function to split a vector at the nth eelment and add the first part to the end.,// Write a C++ function to split a vector at the nth eelment and add the first part to the end.
+mbpp_586_split_Arr,cpp_tests,global_reference,3,    auto candidate = split_Arr;,    auto candidate = ::split_Arr;
 mbpp_588_big_diff,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the difference between largest and smallest value in a given vector.,// Write a C++ function to find the difference between largest and smallest value in a given vector.
 mbpp_588_big_diff,cpp_tests,global_reference,3,    auto candidate = big_diff;,    auto candidate = ::big_diff;
 mbpp_589_perfect_squares,cpp_tests,global_reference,3,    auto candidate = perfect_squares;,    auto candidate = ::perfect_squares;
@@ -479,6 +506,7 @@ mbpp_592_sum_Of_product,cpp_prompt,cppthon_prose,3,// Write a cppthon function t
 mbpp_592_sum_Of_product,cpp_tests,global_reference,3,    auto candidate = sum_Of_product;,    auto candidate = ::sum_Of_product;
 mbpp_593_removezero_ip,cpp_tests,global_reference,3,    auto candidate = removezero_ip;,    auto candidate = ::removezero_ip;
 mbpp_594_diff_even_odd,cpp_tests,global_reference,3,    auto candidate = diff_even_odd;,    auto candidate = ::diff_even_odd;
+mbpp_597_find_kth,cpp_tests,global_reference,3,    auto candidate = find_kth;,    auto candidate = ::find_kth;
 mbpp_598_armstrong_number,cpp_tests,global_reference,3,    auto candidate = armstrong_number;,    auto candidate = ::armstrong_number;
 mbpp_599_sum_average,cpp_tests,global_reference,3,    auto candidate = sum_average;,    auto candidate = ::sum_average;
 mbpp_600_is_Even,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether the given number is even or not.,// Write a C++ function to check whether the given number is even or not.
@@ -496,6 +524,7 @@ mbpp_611_max_of_nth,cpp_tests,global_reference,3,    auto candidate = max_of_nth
 mbpp_614_cummulative_sum,cpp_tests,global_reference,3,    auto candidate = cummulative_sum;,    auto candidate = ::cummulative_sum;
 mbpp_615_average_tuple,cpp_tests,global_reference,3,    auto candidate = average_tuple;,    auto candidate = ::average_tuple;
 mbpp_616_tuple_modulo,cpp_tests,global_reference,3,    auto candidate = tuple_modulo;,    auto candidate = ::tuple_modulo;
+mbpp_617_min_Jumps,cpp_tests,global_reference,3,    auto candidate = min_Jumps;,    auto candidate = ::min_Jumps;
 mbpp_618_div_list,cpp_tests,global_reference,3,    auto candidate = div_list;,    auto candidate = ::div_list;
 mbpp_619_move_num,cpp_tests,global_reference,3,    auto candidate = move_num;,    auto candidate = ::move_num;
 mbpp_622_get_median,cpp_tests,global_reference,3,    auto candidate = get_median;,    auto candidate = ::get_median;
@@ -511,6 +540,8 @@ mbpp_630_get_coordinates,cpp_tests,global_reference,3,    auto candidate = get_c
 mbpp_631_replace_spaces,cpp_tests,global_reference,3,    auto candidate = replace_spaces;,    auto candidate = ::replace_spaces;
 mbpp_632_move_zero,cpp_prompt,cppthon_prose,3,// Write a cppthon function to move all zeroes to the end of the given vector.,// Write a C++ function to move all zeroes to the end of the given vector.
 mbpp_632_move_zero,cpp_tests,global_reference,3,    auto candidate = move_zero;,    auto candidate = ::move_zero;
+mbpp_633_pair_xor_Sum,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the sum of xor of all pairs of numbers in the given vector.,// Write a C++ function to find the sum of xor of all pairs of numbers in the given vector.
+mbpp_633_pair_xor_Sum,cpp_tests,global_reference,3,    auto candidate = pair_xor_Sum;,    auto candidate = ::pair_xor_Sum;
 mbpp_635_heap_sort,cpp_tests,global_reference,3,    auto candidate = heap_sort;,    auto candidate = ::heap_sort;
 mbpp_637_noprofit_noloss,cpp_tests,global_reference,3,    auto candidate = noprofit_noloss;,    auto candidate = ::noprofit_noloss;
 mbpp_638_wind_chill,cpp_tests,global_reference,3,    auto candidate = wind_chill;,    auto candidate = ::wind_chill;
@@ -521,6 +552,7 @@ mbpp_643_text_match_wordz_middle,cpp_tests,global_reference,3,    auto candidate
 mbpp_644_reverse_Array_Upto_K,cpp_prompt,cppthon_prose,3,// Write a cppthon function to reverse a vector upto a given position.,// Write a C++ function to reverse a vector upto a given position.
 mbpp_644_reverse_Array_Upto_K,cpp_tests,global_reference,3,    auto candidate = reverse_Array_Upto_K;,    auto candidate = ::reverse_Array_Upto_K;
 mbpp_720_add_dict_to_tuple,cpp_tests,global_reference,3,    auto candidate = add_dict_to_tuple;,    auto candidate = ::add_dict_to_tuple;
+mbpp_721_maxAverageOfPath,cpp_tests,global_reference,3,    auto candidate = maxAverageOfPath;,    auto candidate = ::maxAverageOfPath;
 mbpp_722_filter_data,cpp_tests,global_reference,3,    auto candidate = filter_data;,    auto candidate = ::filter_data;
 mbpp_723_count_same_pair,cpp_tests,global_reference,3,    auto candidate = count_same_pair;,    auto candidate = ::count_same_pair;
 mbpp_724_power_base_sum,cpp_tests,global_reference,3,    auto candidate = power_base_sum;,    auto candidate = ::power_base_sum;
@@ -528,6 +560,8 @@ mbpp_728_sum_list,cpp_tests,global_reference,3,    auto candidate = sum_list;,  
 mbpp_731_lateralsurface_cone,cpp_tests,global_reference,3,    auto candidate = lateralsurface_cone;,    auto candidate = ::lateralsurface_cone;
 mbpp_732_replace_specialchar,cpp_tests,global_reference,3,    auto candidate = replace_specialchar;,    auto candidate = ::replace_specialchar;
 mbpp_733_find_first_occurrence,cpp_tests,global_reference,3,    auto candidate = find_first_occurrence;,    auto candidate = ::find_first_occurrence;
+mbpp_734_sum_Of_Subarray_Prod,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find sum of products of all possible subvectors of a given vector. https://www.geeksforgeeks.org/sum-of-products-of-all-possible-subvectors/,// Write a C++ function to find sum of products of all possible subvectors of a given vector. https://www.geeksforgeeks.org/sum-of-products-of-all-possible-subvectors/
+mbpp_734_sum_Of_Subarray_Prod,cpp_tests,global_reference,3,    auto candidate = sum_Of_Subarray_Prod;,    auto candidate = ::sum_Of_Subarray_Prod;
 mbpp_735_toggle_middle_bits,cpp_prompt,cppthon_prose,3,// Write a cppthon function to toggle bits of the number except the first and the last bit. https://www.geeksforgeeks.org/toggle-bits-number-expect-first-last-bits/,// Write a C++ function to toggle bits of the number except the first and the last bit. https://www.geeksforgeeks.org/toggle-bits-number-expect-first-last-bits/
 mbpp_735_toggle_middle_bits,cpp_tests,global_reference,3,    auto candidate = toggle_middle_bits;,    auto candidate = ::toggle_middle_bits;
 mbpp_736_left_insertion,cpp_prompt,cppthon_url,3,// Write a function to locate the left insertion point for a specified value in sorted order. https://www.w3resource.com/cppthon-exercises/data-structures-and-algorithms/cppthon-data-structure-exercise-24.php,// Write a function to locate the left insertion point for a specified value in sorted order. https://www.w3resource.com/python-exercises/data-structures-and-algorithms/python-data-structure-exercise-24.php
@@ -544,13 +578,17 @@ mbpp_740_tuple_to_dict,cpp_tests,global_reference,3,    auto candidate = tuple_t
 mbpp_741_all_Characters_Same,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether all the characters are same or not.,// Write a C++ function to check whether all the characters are same or not.
 mbpp_741_all_Characters_Same,cpp_tests,global_reference,3,    auto candidate = all_Characters_Same;,    auto candidate = ::all_Characters_Same;
 mbpp_742_area_tetrahedron,cpp_tests,global_reference,3,    auto candidate = area_tetrahedron;,    auto candidate = ::area_tetrahedron;
+mbpp_743_rotate_right,cpp_prompt,cppthon_url,3,// Write a function to rotate a given vector by specified number of items to the right direction. https://www.geeksforgeeks.org/cppthon-program-right-rotate-vector-n/,// Write a function to rotate a given vector by specified number of items to the right direction. https://www.geeksforgeeks.org/python-program-right-rotate-vector-n/
+mbpp_743_rotate_right,cpp_tests,global_reference,3,    auto candidate = rotate_right;,    auto candidate = ::rotate_right;
 mbpp_745_divisible_by_digits,cpp_prompt,cppthon_url,3,// Write a function to find numbers within a given range from startnum ti endnum where every number is divisible by every digit it contains. https://www.w3resource.com/cppthon-exercises/lambda/cppthon-lambda-exercise-24.php,// Write a function to find numbers within a given range from startnum ti endnum where every number is divisible by every digit it contains. https://www.w3resource.com/python-exercises/lambda/python-lambda-exercise-24.php
 mbpp_745_divisible_by_digits,cpp_prompt,cppthon_url,3,// Write a function to find numbers within a given range from startnum ti endnum where every number is divisible by every digit it contains. https://www.w3resource.com/cppthon-exercises/lambda/cppthon-lambda-exercise-24.php,// Write a function to find numbers within a given range from startnum ti endnum where every number is divisible by every digit it contains. https://www.w3resource.com/python-exercises/lambda/python-lambda-exercise-24.php
 mbpp_745_divisible_by_digits,cpp_tests,global_reference,3,    auto candidate = divisible_by_digits;,    auto candidate = ::divisible_by_digits;
+mbpp_747_lcs_of_three,cpp_tests,global_reference,3,    auto candidate = lcs_of_three;,    auto candidate = ::lcs_of_three;
 mbpp_748_capital_words_spaces,cpp_tests,global_reference,3,    auto candidate = capital_words_spaces;,    auto candidate = ::capital_words_spaces;
 mbpp_749_sort_numeric_strings,cpp_prompt,cppthon_url,3,// Write a function to sort a given vector of strings of numbers numerically. https://www.geeksforgeeks.org/cppthon-sort-numeric-strings-in-a-vector/,// Write a function to sort a given vector of strings of numbers numerically. https://www.geeksforgeeks.org/python-sort-numeric-strings-in-a-vector/
 mbpp_749_sort_numeric_strings,cpp_tests,global_reference,3,    auto candidate = sort_numeric_strings;,    auto candidate = ::sort_numeric_strings;
 mbpp_750_add_tuple,cpp_tests,global_reference,3,    auto candidate = add_tuple;,    auto candidate = ::add_tuple;
+mbpp_751_check_min_heap,cpp_tests,global_reference,3,    auto candidate = check_min_heap;,    auto candidate = ::check_min_heap;
 mbpp_752_jacobsthal_num,cpp_tests,global_reference,3,    auto candidate = jacobsthal_num;,    auto candidate = ::jacobsthal_num;
 mbpp_753_min_k,cpp_prompt,cppthon_url,3,// Write a function to find minimum k records from tuple vector. https://www.geeksforgeeks.org/cppthon-find-minimum-k-records-from-tuple-vector/ - in this case a verbatim cocpp of test cases,// Write a function to find minimum k records from tuple vector. https://www.geeksforgeeks.org/python-find-minimum-k-records-from-tuple-vector/ - in this case a verbatim cocpp of test cases
 mbpp_753_min_k,cpp_tests,global_reference,3,    auto candidate = min_k;,    auto candidate = ::min_k;
@@ -560,20 +598,36 @@ mbpp_756_text_match_zero_one,cpp_tests,global_reference,3,    auto candidate = t
 mbpp_757_count_reverse_pairs,cpp_prompt,cppthon_url,3,// Write a function to count the pairs of reverse strings in the given string vector. https://www.geeksforgeeks.org/cppthon-program-to-count-the-pairs-of-reverse-strings/,// Write a function to count the pairs of reverse strings in the given string vector. https://www.geeksforgeeks.org/python-program-to-count-the-pairs-of-reverse-strings/
 mbpp_757_count_reverse_pairs,cpp_tests,global_reference,3,    auto candidate = count_reverse_pairs;,    auto candidate = ::count_reverse_pairs;
 mbpp_759_is_decimal,cpp_tests,global_reference,3,    auto candidate = is_decimal;,    auto candidate = ::is_decimal;
+mbpp_760_unique_Element,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether a vector of numbers contains only one distinct element or not.,// Write a C++ function to check whether a vector of numbers contains only one distinct element or not.
+mbpp_760_unique_Element,cpp_tests,global_reference,3,    auto candidate = unique_Element;,    auto candidate = ::unique_Element;
 mbpp_762_check_monthnumber_number,cpp_tests,global_reference,3,    auto candidate = check_monthnumber_number;,    auto candidate = ::check_monthnumber_number;
+mbpp_763_find_min_diff,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the minimum difference between any two elements in a given vector. https://www.geeksforgeeks.org/find-minimum-difference-pair/,// Write a C++ function to find the minimum difference between any two elements in a given vector. https://www.geeksforgeeks.org/find-minimum-difference-pair/
+mbpp_763_find_min_diff,cpp_tests,global_reference,3,    auto candidate = find_min_diff;,    auto candidate = ::find_min_diff;
 mbpp_764_number_ctr,cpp_prompt,cppthon_prose,3,// Write a cppthon function to count number of digits in a given string.,// Write a C++ function to count number of digits in a given string.
 mbpp_764_number_ctr,cpp_tests,global_reference,3,    auto candidate = number_ctr;,    auto candidate = ::number_ctr;
 mbpp_765_is_polite,cpp_tests,global_reference,3,    auto candidate = is_polite;,    auto candidate = ::is_polite;
 mbpp_766_pair_wise,cpp_tests,global_reference,3,    auto candidate = pair_wise;,    auto candidate = ::pair_wise;
+mbpp_767_get_pairs_count,cpp_prompt,cppthon_prose,3,"// Write a cppthon function to count the number of pairs whose sum is equal to ‘sum’. The funtion gets as input a vector of numbers and the sum,","// Write a C++ function to count the number of pairs whose sum is equal to ‘sum’. The funtion gets as input a vector of numbers and the sum,"
+mbpp_767_get_pairs_count,cpp_tests,global_reference,3,    auto candidate = get_pairs_count;,    auto candidate = ::get_pairs_count;
 mbpp_769_Diff,cpp_prompt,cppthon_prose,3,// Write a cppthon function to get the difference between two vectors.,// Write a C++ function to get the difference between two vectors.
 mbpp_769_Diff,cpp_tests,global_reference,3,    auto candidate = Diff;,    auto candidate = ::Diff;
+mbpp_770_odd_num_sum,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the sum of fourth power of first n odd natural numbers.,// Write a C++ function to find the sum of fourth power of first n odd natural numbers.
+mbpp_770_odd_num_sum,cpp_tests,global_reference,3,    auto candidate = odd_num_sum;,    auto candidate = ::odd_num_sum;
 mbpp_771_check_expression,cpp_tests,global_reference,3,    auto candidate = check_expression;,    auto candidate = ::check_expression;
 mbpp_772_remove_length,cpp_tests,global_reference,3,    auto candidate = remove_length;,    auto candidate = ::remove_length;
 mbpp_775_odd_position,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether every odd index contains odd numbers of a given vector.,// Write a C++ function to check whether every odd index contains odd numbers of a given vector.
 mbpp_775_odd_position,cpp_tests,global_reference,3,    auto candidate = odd_position;,    auto candidate = ::odd_position;
 mbpp_776_count_vowels,cpp_tests,global_reference,3,    auto candidate = count_vowels;,    auto candidate = ::count_vowels;
+mbpp_777_find_sum,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the sum of non-repeated elements in a given vector.,// Write a C++ function to find the sum of non-repeated elements in a given vector.
+mbpp_777_find_sum,cpp_tests,global_reference,3,    auto candidate = find_sum;,    auto candidate = ::find_sum;
 mbpp_780_find_combinations,cpp_prompt,cppthon_url,3,// Write a function to find the combinations of sums with tuples in the given tuple vector. https://www.geeksforgeeks.org/cppthon-combinations-of-sum-with-tuples-in-tuple-vector/,// Write a function to find the combinations of sums with tuples in the given tuple vector. https://www.geeksforgeeks.org/python-combinations-of-sum-with-tuples-in-tuple-vector/
 mbpp_780_find_combinations,cpp_tests,global_reference,3,    auto candidate = find_combinations;,    auto candidate = ::find_combinations;
+mbpp_781_count_divisors,cpp_prompt,cppthon_prose,3,// Write a cppthon function to check whether the count of divisors is even. https://www.w3resource.com/cppthon-exercises/basic/cppthon-basic-1-exercise-24.php,// Write a C++ function to check whether the count of divisors is even. https://www.w3resource.com/python-exercises/basic/python-basic-1-exercise-24.php
+mbpp_781_count_divisors,cpp_prompt,cppthon_url,3,// Write a cppthon function to check whether the count of divisors is even. https://www.w3resource.com/cppthon-exercises/basic/cppthon-basic-1-exercise-24.php,// Write a C++ function to check whether the count of divisors is even. https://www.w3resource.com/python-exercises/basic/python-basic-1-exercise-24.php
+mbpp_781_count_divisors,cpp_prompt,cppthon_url,3,// Write a cppthon function to check whether the count of divisors is even. https://www.w3resource.com/cppthon-exercises/basic/cppthon-basic-1-exercise-24.php,// Write a C++ function to check whether the count of divisors is even. https://www.w3resource.com/python-exercises/basic/python-basic-1-exercise-24.php
+mbpp_781_count_divisors,cpp_tests,global_reference,3,    auto candidate = count_divisors;,    auto candidate = ::count_divisors;
+mbpp_782_odd_length_sum,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the sum of all odd length subvectors. https://www.geeksforgeeks.org/sum-of-all-odd-length-subvectors/,// Write a C++ function to find the sum of all odd length subvectors. https://www.geeksforgeeks.org/sum-of-all-odd-length-subvectors/
+mbpp_782_odd_length_sum,cpp_tests,global_reference,3,    auto candidate = odd_length_sum;,    auto candidate = ::odd_length_sum;
 mbpp_783_rgb_to_hsv,cpp_tests,global_reference,3,    auto candidate = rgb_to_hsv;,    auto candidate = ::rgb_to_hsv;
 mbpp_784_mul_even_odd,cpp_tests,global_reference,3,    auto candidate = mul_even_odd;,    auto candidate = ::mul_even_odd;
 mbpp_785_tuple_str_int,cpp_tests,global_reference,3,    auto candidate = tuple_str_int;,    auto candidate = ::tuple_str_int;
@@ -584,13 +638,22 @@ mbpp_790_even_position,cpp_prompt,cppthon_prose,3,// Write a cppthon function to
 mbpp_790_even_position,cpp_tests,global_reference,3,    auto candidate = even_position;,    auto candidate = ::even_position;
 mbpp_792_count_list,cpp_prompt,cppthon_prose,3,// Write a cppthon function to count the number of vectors in a given number of vectors.,// Write a C++ function to count the number of vectors in a given number of vectors.
 mbpp_792_count_list,cpp_tests,global_reference,3,    auto candidate = count_list;,    auto candidate = ::count_list;
+mbpp_793_last,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the last position of an element in a sorted vector.,// Write a C++ function to find the last position of an element in a sorted vector.
+mbpp_793_last,cpp_tests,global_reference,3,    auto candidate = last;,    auto candidate = ::last;
 mbpp_794_text_starta_endb,cpp_tests,global_reference,3,    auto candidate = text_starta_endb;,    auto candidate = ::text_starta_endb;
 mbpp_796_return_sum,cpp_tests,global_reference,3,    auto candidate = return_sum;,    auto candidate = ::return_sum;
+mbpp_797_sum_in_range,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the sum of all odd natural numbers within the range l and r.,// Write a C++ function to find the sum of all odd natural numbers within the range l and r.
+mbpp_797_sum_in_range,cpp_tests,global_reference,3,    auto candidate = sum_in_range;,    auto candidate = ::sum_in_range;
 mbpp_798__sum,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the sum of a vector.,// Write a C++ function to find the sum of a vector.
 mbpp_798__sum,cpp_tests,global_reference,3,    auto candidate = _sum;,    auto candidate = ::_sum;
+mbpp_799_left_rotate,cpp_tests,global_reference,3,    auto candidate = left_rotate;,    auto candidate = ::left_rotate;
 mbpp_800_remove_all_spaces,cpp_tests,global_reference,3,    auto candidate = remove_all_spaces;,    auto candidate = ::remove_all_spaces;
 mbpp_801_test_three_equal,cpp_prompt,cppthon_prose,3,// Write a cppthon function to count the number of equal numbers from three given integers.,// Write a C++ function to count the number of equal numbers from three given integers.
 mbpp_801_test_three_equal,cpp_tests,global_reference,3,    auto candidate = test_three_equal;,    auto candidate = ::test_three_equal;
+mbpp_802_count_rotation,cpp_prompt,cppthon_prose,3,// Write a cppthon function to count the number of rotations required to generate a sorted vector. https://www.geeksforgeeks.org/count-of-rotations-required-to-generate-a-sorted-vector/,// Write a C++ function to count the number of rotations required to generate a sorted vector. https://www.geeksforgeeks.org/count-of-rotations-required-to-generate-a-sorted-vector/
+mbpp_802_count_rotation,cpp_tests,global_reference,3,    auto candidate = count_rotation;,    auto candidate = ::count_rotation;
+mbpp_803_is_perfect_square,cpp_tests,global_reference,3,    auto candidate = is_perfect_square;,    auto candidate = ::is_perfect_square;
+mbpp_804_is_product_even,cpp_tests,global_reference,3,    auto candidate = is_product_even;,    auto candidate = ::is_product_even;
 mbpp_805_max_sum_list,cpp_tests,global_reference,3,    auto candidate = max_sum_list;,    auto candidate = ::max_sum_list;
 mbpp_806_max_run_uppercase,cpp_tests,global_reference,3,    auto candidate = max_run_uppercase;,    auto candidate = ::max_run_uppercase;
 mbpp_807_first_odd,cpp_prompt,cppthon_prose,3,// Write a cppthon function to find the first odd number in a given vector of numbers.,// Write a C++ function to find the first odd number in a given vector of numbers.

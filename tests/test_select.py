@@ -42,14 +42,18 @@ def test_build_dataset_on_fetched_data(sandbox, tmp_path):   # slow: ~480 sandbo
     names = ("tasks.jsonl", "fewshot.jsonl", "exclusions.csv", "corrections.csv", "summary.json", "reference_check.csv")
     build_dataset("configs/experiment.yaml", {k: str(tmp_path / n) for k, n in zip(keys, names)})
     summary = json.loads((tmp_path / "summary.json").read_text())
-    assert summary["excluded"] == {"c": 41, "d": 40, "few_shot": 3}   # criterion (b) is recorded, not applied
-    assert summary["kept"] == {"humaneval": 154, "mbpp": 320}
-    assert summary["reference_fails"] == 32
+    assert summary["excluded"] == {"c": 41, "d": 2, "few_shot": 3}   # criterion (b) is recorded, not applied
+    assert summary["kept"] == {"humaneval": 152, "mbpp": 360}
+    assert summary["reference_fails"] == 14
+    assert summary["reference_corrected"] == 14
     with open(tmp_path / "reference_check.csv", newline="") as f:
-        outcomes = Counter(r["reference_outcome"] for r in csv.DictReader(f))
-    assert outcomes == {"pass": 442, "fail": 32}
-    assert summary["prompts_corrected"] == 99   # 98 kept tasks + mbpp_62 among the few-shot examples
-    assert summary["corrections"]["global_reference"] == 474 + 3   # every harness, verified on all 558
+        rows = list(csv.DictReader(f))
+    outcomes = Counter(r["reference_outcome"] for r in rows)
+    corrected_outcomes = Counter(r["reference_corrected_outcome"] for r in rows)
+    assert outcomes == {"pass": 498, "fail": 14}
+    assert corrected_outcomes == {"": 498, "pass": 14}
+    assert summary["prompts_corrected"] == 122   # all MBPP; no HumanEval prompt says "cppthon"
+    assert summary["corrections"]["global_reference"] == 512 + 3   # every harness, verified on all 558
     assert summary["corrections"]["typing_import"] == 18   # 9 tasks, prompt and reference
     assert all("auto candidate = ::" in t.cpp_tests for t in load_selected_tasks(tmp_path / "tasks.jsonl"))
 
