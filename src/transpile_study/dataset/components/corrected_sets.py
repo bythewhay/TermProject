@@ -35,3 +35,8 @@ def load_reference_edits(path: Path) -> dict[str, tuple[str, str]]:
 def entries_outside(entries: Iterable[str], tasks: Iterable[Task]) -> list[str]:
     """The entry task ids that name none of `tasks`, sorted: a typo, or a task the study excludes."""
     return sorted(set(entries) - {t.task_id for t in tasks})
+
+
+def load_humaneval_x_corrected(path: Path) -> dict[str, str]:
+    """task_id -> the corrected C++ solution, for `study check-harness`."""
+    return {e["task_id"]: e["cpp"] for e in _entries(path, ("task_id", "cpp", "note"))}

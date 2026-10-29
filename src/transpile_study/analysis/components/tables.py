@@ -114,7 +114,8 @@ def task_issues(harness_validation: str | Path | None, reference_check: str | Pa
                 issues[r["task_id"]] += [name for name, bad in (
                     ("stub does not compile", r["stub_outcome"] != "pass"),
                     ("asserts contradict each other", bool(r["contradictory_asserts"])),
-                    ("HumanEval-X solution rejected", r["humaneval_x_outcome"] not in ("", "pass"))) if bad]
+                    ("HumanEval-X solution rejected", r["humaneval_x_outcome"] not in ("", "pass")
+                     and r.get("humaneval_x_corrected_outcome", "") != "pass")) if bad]
     if reference_check and Path(reference_check).exists():
         found = True
         with open(reference_check, newline="", encoding="utf-8") as f:

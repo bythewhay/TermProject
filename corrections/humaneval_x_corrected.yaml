@@ -1,0 +1,216 @@
+# Corrected HumanEval-X C++ solutions (spec docs/superpowers/specs/2026-10-28-corrected-solution-sets-design.md, §2).
+# HumanEval-X's published solutions (data/raw/humaneval-x/cpp.jsonl) are never overwritten, and
+# `study check-harness` keeps checking them (`humaneval_x_outcome`). Each entry below passes HumanEval-X's
+# own tests as published but not MultiPL-E's harness; its corrected solution is checked beside it
+# (`humaneval_x_corrected_outcome`). Each `cpp` is HumanEval-X's declaration plus canonical solution with only
+# the lines the note names changed. The four harness-defect HumanEval tasks (92, 103, 125, 137) have no entry:
+# no solution can pass them. Every entry carries a note: what changed, why, and who made the change.
+tasks:
+  - task_id: HumanEval_8_sum_product
+    note: >-
+      Returns std::tuple<int,int> instead of vector<int> and adds #include<tuple>. MultiPL-E's signature
+      returns std::tuple<long, long>, which the adapter cannot build from a vector. Claude, 2026-10-28.
+    cpp: |
+      #include<stdio.h>
+      #include<vector>
+      #include<tuple>
+      using namespace std;
+      #include<algorithm>
+      #include<math.h>
+      #include<stdlib.h>
+      tuple<int,int> sum_product(vector<int> numbers){
+          int sum=0,product=1;
+          for (int i=0;i<numbers.size();i++)
+          {
+              sum+=numbers[i];
+              product*=numbers[i];
+          }
+          return {sum,product};
+      }
+  - task_id: HumanEval_20_find_closest_elements
+    note: >-
+      Returns std::tuple<float,float> instead of vector<float>, built from the two elements, and adds
+      #include<tuple>. MultiPL-E's signature returns std::tuple<float, float>, which the adapter cannot build
+      from a vector. Claude, 2026-10-28.
+    cpp: |
+      #include<stdio.h>
+      #include<math.h>
+      #include<vector>
+      #include<tuple>
+      using namespace std;
+      #include<algorithm>
+      #include<stdlib.h>
+      tuple<float,float> find_closest_elements(vector<float> numbers){
+          vector<float> out={};
+          for (int i=0;i<numbers.size();i++)
+          for (int j=i+1;j<numbers.size();j++)
+              if (out.size()==0 or abs(numbers[i]-numbers[j])<abs(out[0]-out[1]))
+                  out={numbers[i],numbers[j]};
+          if (out[0]>out[1])
+              out={out[1],out[0]};
+          return {out[0],out[1]};
+      }
+  - task_id: HumanEval_71_triangle_area
+    note: >-
+      Rounds the area to 2 decimals (return round(area * 100) / 100;), as the prompt asks. HumanEval-X's own
+      tests allow an error of 0.01, so its unrounded area passes them, but MultiPL-E's tests compare the
+      rounded value exactly. Claude, 2026-10-28.
+    cpp: |
+      #include<stdio.h>
+      #include<math.h>
+      using namespace std;
+      #include<algorithm>
+      #include<stdlib.h>
+      float triangle_area(float a,float b,float c){
+          if (a+b<=c or a+c<=b or b+c<=a) return -1;
+          float h=(a+b+c)/2;
+          float area;
+          area=pow(h*(h-a)*(h-b)*(h-c),0.5);
+          return round(area * 100) / 100;
+      }
+  - task_id: HumanEval_87_get_row
+    note: >-
+      Returns vector<tuple<int,int>> instead of vector<vector<int>> (the signature and the `out` declaration)
+      and adds #include<tuple>. MultiPL-E's signature returns std::vector<std::tuple<long, long>>, which the
+      adapter cannot build from nested vectors. Claude, 2026-10-28.
+    cpp: |
+      #include<stdio.h>
+      #include<math.h>
+      #include<vector>
+      #include<tuple>
+      using namespace std;
+      #include<algorithm>
+      #include<stdlib.h>
+      vector<tuple<int,int>> get_row(vector<vector<int>> lst, int x){
+          vector<tuple<int,int>> out={};
+          for (int i=0;i<lst.size();i++)
+          for (int j=lst[i].size()-1;j>=0;j-=1)
+          if (lst[i][j]==x) out.push_back({i,j});
+          return out;
+      }
+  - task_id: HumanEval_107_even_odd_palindrome
+    note: >-
+      Returns std::tuple<int,int> instead of vector<int> and adds #include<tuple>. MultiPL-E's signature
+      returns std::tuple<long, long>, which the adapter cannot build from a vector. Claude, 2026-10-28.
+    cpp: |
+      #include<stdio.h>
+      #include<math.h>
+      #include<vector>
+      #include<string>
+      #include<tuple>
+      using namespace std;
+      #include<algorithm>
+      #include<stdlib.h>
+      tuple<int,int> even_odd_palindrome(int n){
+          int num1=0,num2=0;
+          for (int i=1;i<=n;i++)
+          {
+              string w=to_string(i);
+              string p(w.rbegin(),w.rend());
+              if (w==p and i%2==1) num1+=1;
+              if (w==p and i%2==0) num2+=1;
+                  
+          }
+          return {num2,num1};
+      }
+  - task_id: HumanEval_111_histogram
+    note: >-
+      Returns map<string,int> instead of map<char,int>: the signature, a separate declaration for `out`, and
+      `out[string(1,w1)]=w2;` to key the result by a one-letter string. MultiPL-E's signature returns
+      std::map<std::string,long>, which the adapter cannot build from char keys. Claude, 2026-10-28.
+    cpp: |
+      #include<stdio.h>
+      #include<math.h>
+      #include<string>
+      #include<map>
+      using namespace std;
+      #include<algorithm>
+      #include<stdlib.h>
+      map<string,int> histogram(string test){
+          map<char,int> count={};
+          map<string,int> out={};
+          map <char,int>::iterator it;
+          int max=0;
+          for (int i=0;i<test.length();i++)
+              if (test[i]!=' ')
+              {
+                  count[test[i]]+=1;
+                  if (count[test[i]]>max) max=count[test[i]];
+              }
+          for (it=count.begin();it!=count.end();it++)
+          {
+              char w1=it->first;
+              int w2=it->second;
+              if (w2==max) out[string(1,w1)]=w2;
+          }
+          return out;
+      }
+  - task_id: HumanEval_112_reverse_delete
+    note: >-
+      Returns tuple<string,bool> instead of vector<string>, with true and false in place of the strings "True"
+      and "False", and adds #include<tuple>. MultiPL-E's signature returns std::tuple<std::string, bool>, which
+      the adapter cannot build from a vector of strings. Claude, 2026-10-28.
+    cpp: |
+      #include<stdio.h>
+      #include<math.h>
+      #include<vector>
+      #include<string>
+      #include<tuple>
+      #include<algorithm>
+      using namespace std;
+      #include<stdlib.h>
+      tuple<string,bool> reverse_delete(string s,string c){
+          string n="";
+          for (int i=0;i<s.length();i++)
+          if (find(c.begin(),c.end(),s[i])==c.end())
+              n=n+s[i]; 
+          if (n.length()==0) return {n,true};
+          string w(n.rbegin(),n.rend());
+          if (w==n) return {n,true};
+          return {n,false};
+      }
+  - task_id: HumanEval_127_intersection
+    note: >-
+      Takes the two intervals as tuple<int,int> instead of vector<int> (the signature, and get<0>/get<1> in
+      place of [0]/[1]) and adds #include<tuple>. MultiPL-E's signature takes std::tuple<long, long>
+      parameters, which the adapter cannot turn into vectors. Claude, 2026-10-28.
+    cpp: |
+      #include<stdio.h>
+      #include<math.h>
+      #include<vector>
+      #include<string>
+      #include<tuple>
+      #include<algorithm>
+      using namespace std;
+      #include<stdlib.h>
+      string intersection( tuple<int,int> interval1,tuple<int,int> interval2){
+          int inter1,inter2,l,i;
+          inter1=max(get<0>(interval1),get<0>(interval2));
+          inter2=min(get<1>(interval1),get<1>(interval2));
+          l=inter2-inter1;
+          if (l<2) return "NO";
+          for (i=2;i*i<=l;i++)
+              if (l%i==0) return "NO";
+          return "YES";
+      }
+  - task_id: HumanEval_155_even_odd_count
+    note: >-
+      Returns std::tuple<int,int> instead of vector<int> and adds #include<tuple>. MultiPL-E's signature
+      returns std::tuple<long, long>, which the adapter cannot build from a vector. Claude, 2026-10-28.
+    cpp: |
+      #include<stdio.h>
+      #include<math.h>
+      #include<string>
+      #include<vector>
+      #include<tuple>
+      using namespace std;
+      #include<algorithm>
+      #include<stdlib.h>
+      tuple<int,int> even_odd_count(int num){
+          string w=to_string(abs(num));
+          int n1=0,n2=0;
+          for (int i=0;i<w.length();i++)
+          if (w[i]%2==1) n1+=1;
+          else n2+=1;
+          return {n2,n1};
+      }

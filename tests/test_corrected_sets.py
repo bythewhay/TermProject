@@ -2,7 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from transpile_study.dataset.components.corrected_sets import entries_outside, load_reference_edits
+from transpile_study.dataset.components.corrected_sets import (
+    entries_outside, load_humaneval_x_corrected, load_reference_edits,
+)
 from transpile_study.dataset.components.corrections import correct_task
 from transpile_study.shared.python_tests import run_python_tests
 from transpile_study.shared.tasks import Task, load_tasks
@@ -62,3 +64,15 @@ def test_every_corrected_reference_passes_its_tests(sandbox, cfg):
 def test_entries_outside_names_an_entry_for_an_excluded_task():
     tasks = [Task(i, "mbpp", "f", "", "", "", "", None, "", "f") for i in ("a", "b")]
     assert entries_outside(["a", "zz"], tasks) == ["zz"]
+
+
+@pytest.mark.parametrize("note", ["", "    note: ''\n"])
+def test_load_humaneval_x_corrected_rejects_an_entry_without_a_note(tmp_path, note):
+    path = write(tmp_path, "tasks:\n  - task_id: HumanEval_1_f\n    cpp: |\n      int f(){ return 1; }\n" + note)
+    with pytest.raises(SystemExit, match="HumanEval_1_f"):
+        load_humaneval_x_corrected(path)
+
+
+def test_load_humaneval_x_corrected_reads_the_solution(tmp_path):
+    path = write(tmp_path, "tasks:\n  - task_id: HumanEval_1_f\n    cpp: |\n      int f(){ return 1; }\n    note: why\n")
+    assert load_humaneval_x_corrected(path) == {"HumanEval_1_f": "int f(){ return 1; }\n"}

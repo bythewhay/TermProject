@@ -2,24 +2,27 @@
 
 Three checks per kept task: the harness compiles against a stub of its published signature, no two of its
 asserts expect different results for the same call, and, for HumanEval tasks, it accepts HumanEval-X's
-hand-written C++ solution wrapped by the py2many adapter.
+hand-written C++ solution wrapped by the py2many adapter. Where corrections/humaneval_x_corrected.yaml has a
+corrected solution, it is checked too, beside the published one (spec §2).
 """
 
 import csv
-import json
 import re
 from collections import defaultdict
 from pathlib import Path
 
-from transpile_study.shared.adapter import AdapterError, assemble_adapted
+from transpile_study.dataset.components.corrected_sets import entries_outside, load_humaneval_x_corrected
+from transpile_study.dataset.components.humaneval_x import humaneval_x_row, humaneval_x_tu, load_humaneval_x
+from transpile_study.shared.adapter import AdapterError
 from transpile_study.shared.config import load_config
 from transpile_study.shared.control import StopFlag
 from transpile_study.shared.cpp import compile_step, cpp_harness, evaluate_cpp
 from transpile_study.shared.parallel import run_parallel
 from transpile_study.shared.sandbox.runner import Sandbox
-from transpile_study.shared.tasks import Task, cpp_function_name, load_selected_tasks
+from transpile_study.shared.tasks import Task, load_selected_tasks
 
-COLUMNS = ["task_id", "stub_outcome", "stub_error", "contradictory_asserts", "humaneval_x_outcome", "humaneval_x_detail"]
+COLUMNS = ["task_id", "stub_outcome", "stub_error", "contradictory_asserts", "humaneval_x_outcome", "humaneval_x_detail",
+           "humaneval_x_corrected_outcome"]
 
 _ASSERT = re.compile(r"^\s*assert\(candidate\((.*)\) == (.*)\);\s*$")
 
@@ -60,37 +63,25 @@ def contradictory_asserts(tests: str) -> list[int]:
     return sorted(n for results in expected.values() if len(results) > 1 for lines in results.values() for n in lines)
 
 
-def humaneval_x_solution(row: dict) -> str:
-    return row["declaration"] + row["canonical_solution"]
+def _humaneval_x_outcome(sandbox: Sandbox, cfg: dict, task: Task, row: dict, solution: str | None) -> tuple[str, str]:
+    """(outcome, detail) for HumanEval-X's solution, or a corrected one, against the task's harness."""
+    try:
+        outcome = evaluate_cpp(sandbox, cfg, humaneval_x_tu(task, row, solution))
+        return outcome.outcome, outcome.detail or ""
+    except AdapterError as e:
+        return "compile_error", f"adapter:{e}"
 
 
-def humaneval_x_name(row: dict) -> str:
-    """The function name on the declaration's last line (HumanEval-X misspells five of them)."""
-    return cpp_function_name(row["declaration"].rstrip().splitlines()[-1])
-
-
-def humaneval_x_row(task: Task, rows: list[dict]) -> dict:
-    number = task.task_id.split("_")[1]
-    return next(r for r in rows if r["task_id"] == f"CPP/{number}")
-
-
-def humaneval_x_tu(task: Task, row: dict) -> str:
-    """HumanEval-X's solution wrapped to the harness's signature; raises AdapterError."""
-    return assemble_adapted(humaneval_x_solution(row), humaneval_x_name(row), task.cpp_signature,
-                            cpp_harness(task.cpp_prompt, task.cpp_tests))
-
-
-def _check(sandbox: Sandbox, cfg: dict, hx_rows: list[dict], task: Task) -> dict[str, str]:
+def _check(sandbox: Sandbox, cfg: dict, hx_rows: list[dict], corrected: dict[str, str], task: Task) -> dict[str, str]:
     ok, error = stub_compiles(sandbox, cfg, task)
     record = {"task_id": task.task_id, "stub_outcome": "pass" if ok else "compile_error", "stub_error": error,
               "contradictory_asserts": ", ".join(map(str, contradictory_asserts(task.cpp_tests))),
-              "humaneval_x_outcome": "", "humaneval_x_detail": ""}
+              "humaneval_x_outcome": "", "humaneval_x_detail": "", "humaneval_x_corrected_outcome": ""}
     if task.source == "humaneval":
-        try:
-            outcome = evaluate_cpp(sandbox, cfg, humaneval_x_tu(task, humaneval_x_row(task, hx_rows)))
-            record["humaneval_x_outcome"], record["humaneval_x_detail"] = outcome.outcome, outcome.detail or ""
-        except AdapterError as e:
-            record["humaneval_x_outcome"], record["humaneval_x_detail"] = "compile_error", f"adapter:{e}"
+        row = humaneval_x_row(task, hx_rows)
+        record["humaneval_x_outcome"], record["humaneval_x_detail"] = _humaneval_x_outcome(sandbox, cfg, task, row, None)
+        if task.task_id in corrected:
+            record["humaneval_x_corrected_outcome"] = _humaneval_x_outcome(sandbox, cfg, task, row, corrected[task.task_id])[0]
     return record
 
 
@@ -99,11 +90,14 @@ def check_harness(config_path: str, stop: StopFlag | None = None) -> None:
     ds = cfg["dataset"]
     sandbox = Sandbox(cfg["sandbox"], label="dataset")
     tasks = load_selected_tasks(ds["tasks_file"])
-    hx_rows = [json.loads(ln) for ln in (Path(ds["raw_dir"]) / "humaneval-x" / "cpp.jsonl").read_text(
-        encoding="utf-8").splitlines() if ln.strip()]
+    hx_rows = load_humaneval_x(ds["raw_dir"])
+    corrected = load_humaneval_x_corrected(Path(ds["humaneval_x_corrections"]))
+    outside = entries_outside(corrected, [t for t in tasks if t.source == "humaneval"])
+    if outside:
+        raise SystemExit(f"corrected HumanEval-X solutions for tasks that are not kept HumanEval tasks: {outside}")
 
     records: dict[str, dict[str, str]] = {}
-    run_parallel(tasks, lambda t: _check(sandbox, cfg, hx_rows, t), cfg["sandbox"]["dataset_workers"],
+    run_parallel(tasks, lambda t: _check(sandbox, cfg, hx_rows, corrected, t), cfg["sandbox"]["dataset_workers"],
                  lambda t, r: records.__setitem__(t.task_id, r), stop)
     if stop and stop.is_set():
         raise SystemExit("stopped before every task was checked; nothing written")
@@ -120,5 +114,7 @@ def check_harness(config_path: str, stop: StopFlag | None = None) -> None:
     stub_failures = sum(r["stub_outcome"] != "pass" for r in records.values())
     contradictions = sum(bool(r["contradictory_asserts"]) for r in records.values())
     hx_failures = sum(r["humaneval_x_outcome"] not in ("", "pass") for r in records.values())
+    corrected_passes = sum(r["humaneval_x_corrected_outcome"] == "pass" for r in records.values())
     print(f"checked {len(tasks)} tasks: {stub_failures} stub failures, {contradictions} with contradictory asserts, "
-          f"{hx_failures} HumanEval-X non-passes; wrote {path}")
+          f"{hx_failures} HumanEval-X non-passes, {corrected_passes} of {len(corrected)} corrected HumanEval-X "
+          f"solutions pass; wrote {path}")

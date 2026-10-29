@@ -251,9 +251,12 @@ def test_task_issues_combine_the_harness_check_and_the_reference_check(tmp_path)
     harness, reference = tmp_path / "harness_validation.csv", tmp_path / "reference_check.csv"
     with open(harness, "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["task_id", "stub_outcome", "stub_error", "contradictory_asserts", "humaneval_x_outcome", "humaneval_x_detail"])
-        w.writerows([["ok", "pass", "", "", "pass", ""], ["union", "compile_error", "error: Union_a", "", "", ""],
-                     ["both", "pass", "", "3, 4", "", ""]])
+        w.writerow(["task_id", "stub_outcome", "stub_error", "contradictory_asserts", "humaneval_x_outcome", "humaneval_x_detail",
+                    "humaneval_x_corrected_outcome"])
+        w.writerows([["ok", "pass", "", "", "pass", "", ""], ["union", "compile_error", "error: Union_a", "", "", "", ""],
+                     ["both", "pass", "", "3, 4", "", "", ""],
+                     ["hx_fixed", "pass", "", "", "compile_error", "adapter:tuple", "pass"],     # the correction passes
+                     ["hx_rejected", "pass", "", "", "failed_test", "assert", ""]])
     with open(reference, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["task_id", "reference_outcome", "reason", "reference_corrected_outcome"])
@@ -262,10 +265,16 @@ def test_task_issues_combine_the_harness_check_and_the_reference_check(tmp_path)
                      ["fixed", "fail", "reference fails its Python tests (exit_1)", "pass"]])   # the runs use the correction
     assert task_issues(harness, reference) == {
         "ok": "", "union": "stub does not compile",
-        "both": "asserts contradict each other, reference fails its Python tests", "fixed": ""}
+        "both": "asserts contradict each other, reference fails its Python tests", "fixed": "",
+        "hx_fixed": "", "hx_rejected": "HumanEval-X solution rejected"}
     assert task_issues(None, reference)["both"] == "reference fails its Python tests"
     old_format = tmp_path / "old_reference_check.csv"   # written before the corrected column existed
     with open(old_format, "w", newline="") as f:
         csv.writer(f).writerows([["task_id", "reference_outcome", "reason"], ["both", "fail", "exit_1"]])
     assert task_issues(None, old_format) == {"both": "reference fails its Python tests"}
+    old_harness = tmp_path / "old_harness_validation.csv"   # written before the corrected column existed
+    with open(old_harness, "w", newline="") as f:
+        csv.writer(f).writerows([["task_id", "stub_outcome", "stub_error", "contradictory_asserts", "humaneval_x_outcome",
+                                  "humaneval_x_detail"], ["hx", "pass", "", "", "failed_test", "assert"]])
+    assert task_issues(old_harness, None) == {"hx": "HumanEval-X solution rejected"}
     assert task_issues(tmp_path / "missing.csv", None) is None

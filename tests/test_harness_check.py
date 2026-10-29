@@ -5,11 +5,13 @@ import pytest
 
 from transpile_study.dataset.components.corrections import correct_task
 from transpile_study.dataset.components.selection import screen
-from transpile_study.dataset.harness_check import (
-    contradictory_asserts, humaneval_x_name, humaneval_x_row, humaneval_x_solution, humaneval_x_tu, stub_compiles, stub_source,
+from transpile_study.dataset.components.corrected_sets import load_humaneval_x_corrected
+from transpile_study.dataset.components.humaneval_x import (
+    humaneval_x_name, humaneval_x_row, humaneval_x_solution, humaneval_x_tu, load_humaneval_x,
 )
+from transpile_study.dataset.harness_check import contradictory_asserts, stub_compiles, stub_source
 from transpile_study.shared.cpp import evaluate_cpp
-from transpile_study.shared.tasks import Task, load_tasks
+from transpile_study.shared.tasks import Task, cpp_function_name, load_tasks
 
 RAW = Path("data/raw")
 needs_data = pytest.mark.skipif(not (RAW / "humaneval-x").exists(), reason="run `study fetch` first")
@@ -68,7 +70,42 @@ def corrected_kept():
 
 
 def hx_rows():
-    return [json.loads(ln) for ln in (RAW / "humaneval-x" / "cpp.jsonl").read_text().splitlines() if ln.strip()]
+    return load_humaneval_x(RAW)
+
+
+HX_CORRECTED = Path("corrections/humaneval_x_corrected.yaml")
+# spec §2: HumanEval-X solutions that pass HumanEval-X's own tests but not MultiPL-E's
+HX_CORRECTIONS = [
+    "HumanEval_8_sum_product", "HumanEval_20_find_closest_elements", "HumanEval_71_triangle_area",
+    "HumanEval_87_get_row", "HumanEval_107_even_odd_palindrome", "HumanEval_111_histogram",
+    "HumanEval_112_reverse_delete", "HumanEval_127_intersection", "HumanEval_155_even_odd_count",
+]
+
+
+def defined_name(cpp: str) -> str:
+    """The function a solution defines: the name on its first line that opens a function body."""
+    return cpp_function_name(next(ln for ln in cpp.splitlines() if "(" in ln and ln.rstrip().endswith("{")))
+
+
+@needs_data
+def test_the_committed_file_lists_nine_corrections():
+    corrected = load_humaneval_x_corrected(HX_CORRECTED)
+    assert sorted(corrected) == sorted(HX_CORRECTIONS)
+    rows = hx_rows()
+    for task_id, cpp in corrected.items():
+        number = task_id.split("_")[1]
+        assert defined_name(cpp) == humaneval_x_name(next(r for r in rows if r["task_id"] == f"CPP/{number}")), task_id
+
+
+@pytest.mark.sandbox
+@needs_data
+@pytest.mark.parametrize("task_id", HX_CORRECTIONS)
+def test_corrected_humaneval_x_solution_passes_where_the_published_one_fails(sandbox, cfg, task_id):
+    task = next(t for t in corrected_kept() if t.task_id == task_id)
+    row = humaneval_x_row(task, hx_rows())
+    assert evaluate_cpp(sandbox, cfg, humaneval_x_tu(task, row)).outcome != "pass"
+    corrected = load_humaneval_x_corrected(HX_CORRECTED)[task_id]
+    assert evaluate_cpp(sandbox, cfg, humaneval_x_tu(task, row, corrected)).outcome == "pass"
 
 
 @needs_data
