@@ -1,6 +1,6 @@
 # Corrected Solution Sets and Dataset-Sourced Few-Shot Examples — Design (draft)
 
-Status: written up on 2026-10-28 and waiting for Nicholas's approval. Decisions are marked with who made them: **(Nicholas)** for decisions you made, **(Claude's call)** for defaults you can overrule. Nothing here is built yet. It all lands before the freeze (plan Task 19, Step 5).
+Status: approved by Nicholas and built on 2026-10-28 by `docs/superpowers/plans/2026-10-28-corrected-solution-sets.md`. Decisions are marked with who made them: **(Nicholas)** for decisions you made, **(Claude's call)** for defaults you can overrule. Nothing here is built yet. It all lands before the freeze (plan Task 19, Step 5).
 
 ## Why
 

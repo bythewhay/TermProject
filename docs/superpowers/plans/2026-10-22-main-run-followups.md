@@ -53,7 +53,7 @@ Task 19 Step 3 done 2026-10-25:
 Step 4 done 2026-10-28:
 - design doc §13 records "all tokens" as the headline token count, 3 runs, the pins, and the repo alignment (2026-10-25);
 - sampling: Qwen3's recommended settings for each mode, as `configs/experiment.yaml` already has them;
-- few-shot: the three hand-written examples already in `prompts/fewshot/examples.yaml`, which `study dataset` verifies against their harnesses;
+- few-shot: the three hand-written examples already in `prompts/fewshot/examples.yaml`, which `study dataset` verifies against their harnesses (replaced by HumanEval-X's solutions on 2026-10-28, below);
 - Decisions 1–20 are confirmed;
 - the design doc follows the code: §4.1 (criterion (b) recorded, not applied; corrections; harness-defect tasks; HumanEval-X results), §4.3–4.5, §4.7, §4.10, §5, §8, §9, §11, and every §13 item that the plan settled.
 
@@ -62,11 +62,15 @@ Waiting on run 1 of the main run (design doc §4.10, §13): the generation cap a
 - `start` refuses a run id that already exists, so runs 2 and 3 must come from `resume` of the same run, not from a new `start --runs 2-3`.
 - Changing `max_tokens` (or anything else under the frozen paths) after run 1 makes `resume` refuse, so raising the cap means discarding run 1. Write-up edits, including the design doc, don't affect resume.
 
-Blocks Step 5 (changes `data/tasks/`, so it lands first): the corrected solution sets and the HumanEval-X few-shot examples, in `docs/superpowers/specs/2026-10-28-corrected-solution-sets-design.md`. The spec is written and waiting for approval. Its decisions: every MBPP reference comes from MBPP sanitized, the runs use corrected references, and the study grows to 512 tasks.
+Done 2026-10-28, before Step 5 (plan `2026-10-28-corrected-solution-sets.md`, spec `docs/superpowers/specs/2026-10-28-corrected-solution-sets-design.md`):
+- every MBPP reference comes from MBPP sanitized, and the task set grows to **512** (152 HumanEval, 360 MBPP);
+- 14 corrected references (`corrections/references_corrected.yaml`), which the runs use, and 9 corrected HumanEval-X solutions (`corrections/humaneval_x_corrected.yaml`), both beside the published sets;
+- the few-shot C++ examples are HumanEval-X's: `HumanEval_14_all_prefixes`, `HumanEval_28_concatenate`, `HumanEval_153_Strongest_Extension`;
+- `data/tasks/` regenerated; the design doc, notes and README follow.
 
 Still open, not blocking the freeze:
-- The proposal still lists "its reference solution passes its own tests" as a selection rule (design doc §13, "Proposal disagreement").
-- `HumanEval_71_triangle_area`, diagnosed 2026-10-28: HumanEval-X's solution doesn't round to 2 decimals as the prompt asks, and HumanEval-X's own tests allow an error of 0.01. With the rounding added, it passes MultiPL-E's harness. The harness is fine. The adjusted solution goes into the corrected set (spec §2).
+- The proposal still lists "its reference solution passes its own tests" as a selection rule, still gives the 474-task counts, and lacks a HumanEval-X citation now that HumanEval-X supplies the few-shot examples (design doc §13, "Proposal disagreement"). Nicholas's edit.
+- `HumanEval_71_triangle_area`, diagnosed 2026-10-28: HumanEval-X's solution doesn't round to 2 decimals as the prompt asks, and HumanEval-X's own tests allow an error of 0.01. With the rounding added, it passes MultiPL-E's harness. The harness is fine. The corrected solution is in `corrections/humaneval_x_corrected.yaml` and passes (done 2026-10-28).
 - Course deliverables and calendar dates (design doc §13).
 
 Known edge cases that stay as they are:

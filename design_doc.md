@@ -71,16 +71,16 @@ Every LLM step (the two generation boxes and both LLM translators) runs in each 
 
 ### 4.1 Tasks
 * **Source:** the 558 HumanEval and MBPP problems that **MultiPL-E** translates to C++ (161 HumanEval, 397 MBPP). Each has a fixed-signature prompt, a reference Python solution (HumanEval `canonical_solution`, MBPP `code`), Python tests, and an assert-based C++ test program. MultiPL-E also provides type-annotated Python prompts. Sources are pinned in `configs/datasets.yaml`.
-* **Selection:** a task is kept if (a) a C++ harness exists, (c) its types map unambiguously to C++, which excludes 41 tasks whose signatures need `std::any` or `std::optional` (`std::tuple` and `std::map` are kept), and (d) its reference solution has the signature the harness calls. Criterion (d) excludes 40 MBPP tasks where MultiPL-E renamed the function (16) or dropped parameters, mostly C-style length arguments (24), so MBPP's reference solution cannot be called by the harness; they are excluded from the whole study, not only from the oracle conditions. Each excluded task is listed once, under the first criterion it fails, with its reason (`data/tasks/exclusions.csv`).
-* **Reference check (criterion b, recorded but not applied):** every reference solution is run against MultiPL-E's typed Python tests. 32 fail (`HumanEval_151_double_the_difference` and 31 MBPP tasks): MultiPL-E adapted the tests to typed signatures, and MBPP's reference code does not follow them (e.g., it returns `'Found a match!'` where the tests expect a bool). The C++ harnesses follow the adapted signatures, so these tasks are well-formed for C0, A, and B. They stay in the study and their attempts count; A-oracle and B-oracle start from the failing reference. Results are in `data/tasks/reference_check.csv`, and the report marks these tasks.
-* **Few-shot hold-out:** three tasks that pass (a), (c), and (d) are set aside as few-shot examples (Section 4.3) and are not evaluated: `HumanEval_14_all_prefixes`, `mbpp_62_smallest_num`, `mbpp_88_freq_count`. **474 tasks** remain (154 HumanEval, 320 MBPP), and all of them are used.
+* **Selection:** a task is kept if (a) a C++ harness exists, (c) its types map unambiguously to C++, which excludes 41 tasks whose signatures need `std::any` or `std::optional` (`std::tuple` and `std::map` are kept), and (d) its reference solution has the signature the harness calls. MBPP reference solutions come from MBPP's sanitized release, the version MultiPL-E built its tests and signatures from; MBPP's original release takes extra C-style length arguments or uses other names in 40 tasks, which an earlier version of this design excluded. Criterion (d) now excludes 2 MBPP tasks (`mbpp_56_checks`, `mbpp_627_find_First_Missing`); they are excluded from the whole study, not only from the oracle conditions. Each excluded task is listed once, under the first criterion it fails, with its reason (`data/tasks/exclusions.csv`).
+* **Reference check (criterion b, recorded but not applied):** every published reference solution is run against MultiPL-E's typed Python tests. 14 fail, because MultiPL-E rewrote the tests for typed signatures that translate to C++: 10 MBPP solutions return tuples where the tests now expect lists, 3 return a regex match object where the tests now compare with `True`/`False`, and `HumanEval_151_double_the_difference` receives floats where the canonical solution expects integers. Each has a corrected reference, one noted edit in `corrections/references_corrected.yaml` (made by Claude), and A-oracle, B-oracle, and the few-shot Python examples start from it. The published references are kept beside the corrected ones (`reference_python` and `reference_python_corrected` in `data/tasks/tasks.jsonl`), and `data/tasks/reference_check.csv` records both outcomes. Under MBPP's original release, 32 references failed; 18 of them only because that release predates the task revisions MultiPL-E's tests follow (`report/notes.md`).
+* **Few-shot hold-out:** three HumanEval tasks that pass (a), (c), and (d) are set aside as few-shot examples (Section 4.3) and are not evaluated: `HumanEval_14_all_prefixes`, `HumanEval_28_concatenate`, `HumanEval_153_Strongest_Extension`. **512 tasks** remain (152 HumanEval, 360 MBPP), and all of them are used.
 * **Recorded corrections:** `study dataset` applies three scripted corrections to benchmark text, each listed per task with the line before and after in `data/tasks/corrections.csv`: the harness's `::NAME` reference (Section 4.9); "cppthon", MultiPL-E's substitution of "cpp" for "py" inside "python", which becomes "C++" in C0 prose and "python" again inside URLs; and the `typing` names (`Union` and similar) that nine typed Python prompts use without importing. Generated code is never edited.
 * **Harness validation:** `study check-harness` checks every kept task (`data/tasks/harness_validation.csv`):
   * the harness compiles against a stub of the published signature;
   * no two asserts expect different results for the same call;
-  * for HumanEval, the harness accepts HumanEval-X's hand-written C++ solution, wrapped by the same adapter as py2many's output (Section 4.7), with the tool's function name taken from HumanEval-X's own declaration.
+  * for HumanEval, the harness accepts HumanEval-X's hand-written C++ solution, wrapped by the same adapter as py2many's output (Section 4.7), with the tool's function name taken from HumanEval-X's own declaration. Where a published solution passes HumanEval-X's own tests but not MultiPL-E's, a corrected solution (`corrections/humaneval_x_corrected.yaml`, with a note on each, made by Claude) is checked beside it.
 * **Harness-defect tasks:** 16 tasks cannot be passed as published. 15 fail the stub compile: 12 use a `Union_…` type defined only in the C0 prompt, `mbpp_568_empty_list` uses `std::map<std::nullopt, std::nullopt>`, `mbpp_230_replace_blank` has a parameter named `char`, and `mbpp_563_extract_values` has a malformed string literal. `HumanEval_92_any_int` compiles, but two of its asserts make the same call with opposite expected results. All 16 stay in the study. `study classify-failures` assigns every attempt on them a cause from its compiler output, and headline metrics are reported with and without them.
-* **HumanEval-X results:** 141 of 154 HumanEval harnesses accept the adapted solution. Of the other 13, 4 are defect tasks; 8 use a different container than MultiPL-E (e.g., `vector<int>` where the harness expects `std::tuple<long, long>`), so the adapter cannot convert them; and for `HumanEval_71_triangle_area`, the solution fails one of the harness's asserts, which compare floats with `==` (not yet diagnosed). For MBPP, and for HumanEval tasks HumanEval-X cannot validate, tasks that fail in every condition are inspected by hand for harness errors.
+* **HumanEval-X results:** 139 of the 152 evaluated HumanEval harnesses accept the published solution, and 148 with the corrected ones. Of the 13 published failures, 4 are defect tasks; 8 use a different container than MultiPL-E (e.g., `vector<int>` where the harness expects `std::tuple<long, long>`), which the adapter cannot convert, and their corrected solutions change only the container; and `HumanEval_71_triangle_area`'s solution does not round to 2 decimals as the prompt asks, which HumanEval-X's own tests tolerate (they allow an error of 0.01) and MultiPL-E's do not. Its corrected solution rounds. For MBPP, and for HumanEval tasks HumanEval-X cannot validate, tasks that fail in every condition are inspected by hand for harness errors.
 
 ### 4.2 Conditions
 Five conditions form three branches:
@@ -110,8 +110,8 @@ Every LLM call runs in one of three configurations:
 * **One configuration per pipeline:** all LLM calls in a pipeline use the same configuration. In B under *thinking*, both stage 1 and the translation think; under *few-shot*, both get examples.
 * **Examples by call type:** C0 calls get C++ solutions, stage-1 calls get Python solutions, and translation calls get Python–C++ pairs.
   * **Python:** the task's reference solution, prepared like every other translator input (Section 4.4), serves as both the stage-1 answer and the translation input.
-  * **C++:** MultiPL-E provides no C++ solutions, and HumanEval-X covers only HumanEval, so all three are written by hand (`prompts/fewshot/examples.yaml`). They are kept about as terse as the model's normal output (example style shifts output length), and each carries its own `#include` lines, because generated code is assembled before the harness (Section 4.9).
-  * **Verification:** `study dataset` refuses to build unless each reference passes its Python tests and each C++ solution passes its task's corrected harness.
+  * **C++:** MultiPL-E provides no C++ solutions, so the examples come only from HumanEval-X: its declaration plus canonical solution, unedited (`prompts/fewshot/examples.yaml`). `HumanEval_14_all_prefixes` was kept, and the other two were drawn at random (seed 680) from the HumanEval tasks whose HumanEval-X solution passes MultiPL-E's harness unchanged with exactly the prompt's types, outside the pilot sample and the defect tasks. HumanEval-X uses `int` where MultiPL-E uses `long`, so no example shows a `long` signature, though most MBPP tasks use one. Its boilerplate `#include` lines (some unused) and `using namespace std;` stay, which may lengthen few-shot outputs.
+  * **Verification:** `study dataset` refuses to build unless each reference passes its Python tests, and each C++ example matches HumanEval-X's text and passes its task's corrected harness.
 * **Parallel prompts:** the C0 and stage-1 prompts are identical apart from the programming language.
 * **Thinking switch:** thinking is turned on or off with Qwen3's chat-template switch (`enable_thinking`), not the `/think` and `/no_think` soft switches, so the switch never appears in the prompt text.
 
@@ -186,7 +186,7 @@ Templates are versioned in `prompts/`. All calls use the model's chat template a
 **Scoring.** One track: outputs are compiled and tested exactly as extracted. No format repairs are applied.
 
 ### 4.10 Pilot
-Before the main run, every condition and configuration ran on a fixed random sample of 60 of the 474 tasks (seed 680): pilot-01 is run 1 on the sample and pilot-02 is run 2. The pilot settles the values marked tentative and checks the pipeline:
+Before the main run, every condition and configuration ran on a fixed random sample of 60 of the 474 tasks the study had then (seed 680): pilot-01 is run 1 on the sample and pilot-02 is run 2. The sample stays as drawn after the task set grew to 512. Five sample tasks have a different oracle input since (`mbpp_406`, `478`, `628`, `631`, `783`; Section 4.1), and the pilot's few-shot examples were replaced, so neither carries over to the main run. The pilot settles the values marked tentative and checks the pipeline:
 * Reference solutions pass their Python tests (criterion b, now recorded rather than applied; Section 4.1), and adapted HumanEval-X solutions pass the C++ harness.
 * The py2many adapter works, and RightTyper's annotations are accepted by py2many.
 * Extraction failure rate, and py2many's support rate on stage-1 Python (if very low, the stage-1 prompt is revisited).
@@ -242,7 +242,7 @@ For A and B, each task's stage-1 outcome is recorded:
 | **Python passes** | success | translation error |
 | **Python fails** | **silent repair** | generation error |
 
-This shows whether tokens were lost to a wrong first stage or a failed second one. A silent repair is an *unfaithful* translation, since the translation prompt asks for exact behavior. In thinking mode, the translator's reasoning trace shows whether it re-solved the task. Only the LLM translator can repair: py2many translates construct by construct, and oracle input is already correct. Because the tests are weak (Section 9), some "repairs" may be coincidental passes.
+This shows whether tokens were lost to a wrong first stage or a failed second one. A silent repair is an *unfaithful* translation, since the translation prompt asks for exact behavior. In thinking mode, the translator's reasoning trace shows whether it re-solved the task. Only the LLM translator can repair: py2many translates construct by construct, and oracle input passes its tests for every task (the corrected reference where one exists, Section 4.1). Because the tests are weak (Section 9), some "repairs" may be coincidental passes.
 
 ### 6.3 Spontaneous Python detour detector
 In thinking mode, every C++-producing reasoning trace (C0, B, B-oracle) is checked for Python drafts. The detector is deterministic and rule-based:
@@ -262,7 +262,7 @@ In thinking mode, every C++-producing reasoning trace (C0, B, B-oracle) is check
 ---
 
 ## 7. Runs & Statistical Analysis
-* **Runs:** three sampled runs of every LLM condition in every configuration. pilot-02 showed little run-to-run variation where prompts were unchanged, and the bootstrap resamples tasks, so the 474 tasks narrow the intervals more than extra runs would (`report/notes.md`).
+* **Runs:** three sampled runs of every LLM condition in every configuration. pilot-02 showed little run-to-run variation where prompts were unchanged, and the bootstrap resamples tasks, so the 512 tasks narrow the intervals more than extra runs would (`report/notes.md`).
 * **Transpiler-only conditions:** A-oracle is rerun in every run alongside the others, and its outputs (annotated Python, C++, test results) are compared across runs to confirm determinism. Any difference is reported, with the stage that changed.
 * **Spread:** reported as the range of each run's aggregate.
 * **Confidence intervals:** all comparisons are paired by task. Every difference in tokens, time, or pass@1 carries a 95% bootstrap confidence interval from resampling tasks together with their runs.
@@ -276,11 +276,12 @@ In thinking mode, every C++-producing reasoning trace (C0, B, B-oracle) is check
 ---
 
 ## 8. Compute Budget
-* Each configuration and run needs **1,896 LLM calls**: C0, stage 1, and the two translation steps on 474 tasks each.
+* Each configuration and run needs **2,048 LLM calls**: C0, stage 1, and the two translation steps on 512 tasks each.
 * **Measured (pilot-01, 60 tasks, one run):** decoding at 111 tokens per second (`llama bench`: 119 at an empty context, 84 at 16k); thinking calls generated a median of 1,748 tokens (mean 2,392, p90 4,280).
 * **Projection to 474 tasks** (95% bootstrap intervals over tasks): about 11.4 GPU-hours per thinking run (9.8–13.3), 1.0 per baseline run, and 0.5 per few-shot run, so about **39 GPU-hours** for three configurations × three runs (33–45).
 * **Check (pilot-02, run 2 on the same 60 tasks):** LLM time scales to 13.4 GPU-hours per run (thinking 11.9, baseline 1.0, few-shot 0.5), or about 40 GPU-hours for three runs.
-* **Wall time:** about 16 hours per run, including RightTyper, py2many, compilation, and tests, which run on the CPU and are not counted in GPU-hours. Three runs take about **49 hours**.
+* **Scaled to 512 tasks:** the task set grew from 474 after the pilot (Section 4.1), so pilot-02's rate gives about 14.5 GPU-hours per run, or about **43 GPU-hours** for three runs.
+* **Wall time:** about 18 hours per run, including RightTyper, py2many, compilation, and tests, which run on the CPU and are not counted in GPU-hours. Three runs take about **53 hours**.
 * **Money:** inference is local, so there is no per-token charge. Every result is reported with its tokens and time.
 
 ---
@@ -299,7 +300,8 @@ In thinking mode, every C++-producing reasoning trace (C0, B, B-oracle) is check
 * **Token counts are tokenizer-specific:** only ratios within the study carry over to other models.
 * **The cap shapes thinking-mode results:** truncated traces count as failures and are charged the full cap.
 * **Pilot tuning:** pilot tasks are part of the main task set. The generation cap and the acceptance thresholds for the after-run checks are confirmed after run 1 of the main run, so run 1's data informs them.
-* **Benchmark defects:** 16 tasks cannot be passed as published, and 32 reference solutions fail their own tests (Section 4.1). All of them stay in the study, which lowers every condition's pass@1 and caps both oracle conditions on the 32. Headline metrics are also given without the 16 defect tasks.
+* **Benchmark defects:** 16 tasks cannot be passed as published (Section 4.1). They stay in the study, which lowers every condition's pass@1. Headline metrics are also given without them.
+* **Corrected references:** 14 oracle inputs are hand edits by Claude (one line each, listed with notes in `corrections/references_corrected.yaml`), not published solutions.
 * **Reference solution style:** oracle results reflect human-written benchmark Python, which is sometimes unidiomatic (especially MBPP).
 
 **What is not measured:** one model, one transpiler, and one hardware configuration; single-function problems; single-shot pipelines rather than agents that iterate on test feedback; the runtime performance of the generated C++; hosted-API prices. The scope fits one researcher in a single semester.
@@ -308,7 +310,7 @@ In thinking mode, every C++-producing reasoning trace (C0, B, B-oracle) is check
 
 ## 10. Data Licensing & Release
 * **MultiPL-E:** the GitHub repository (typed Python sources) uses a BSD 3-Clause license with an added clause: its contents may not be used as training data for any machine learning model. The Hugging Face dataset (C++ prompts and tests) is listed as MIT. The stricter license is treated as governing.
-* **HumanEval:** MIT. **MBPP:** CC BY 4.0. **HumanEval-X:** Apache-2.0 (harness validation only).
+* **HumanEval:** MIT. **MBPP:** CC BY 4.0. **HumanEval-X:** Apache-2.0 (harness validation and the C++ few-shot examples).
 * **Use:** evaluation only. No model weights are trained or updated. Few-shot examples are in-context and are not training.
 * **Release:** the released dataset (prompts, raw responses, reasoning traces, logs) contains MultiPL-E-derived text, so it ships with MultiPL-E's license text, copyright notice, and disclaimer, so the no-training clause carries over, plus attribution for HumanEval, MBPP, and HumanEval-X.
 
@@ -317,7 +319,7 @@ In thinking mode, every C++-producing reasoning trace (C0, B, B-oracle) is check
 ## 11. Timeline & Milestones
 * **Week 1:** task curation, sandbox image, evaluation harness with per-call token and timing logs.
 * **Weeks 2–3:** RightTyper step, py2many integration and adapter, prompts and few-shot examples (including the C++ example solutions), detector development; pilot; configuration frozen at the end of week 3.
-* **Weeks 4–5:** main runs: three configurations × three runs (about 40 GPU-hours, about 49 hours of wall time), conditions interleaved.
+* **Weeks 4–5:** main runs: three configurations × three runs (about 43 GPU-hours, about 53 hours of wall time), conditions interleaved.
 * **Weeks 6–7:** detector validation on held-out labels, analysis, and final report.
 * **Week 8:** buffer for overruns.
 
@@ -352,12 +354,12 @@ Not part of the main run. Each can be considered after it.
 
 ### Dataset
 * **Selection criterion (c), exact rule:** resolved. Signatures that need `std::any` or `std::optional` are excluded (41 tasks); `std::tuple` and `std::map` are kept.
-* **Selection criterion (b):** resolved. It is recorded, not applied. The 32 tasks whose reference fails MultiPL-E's typed Python tests stay in the study, and their attempts count (Section 4.1).
-* **Proposal disagreement:** the proposal still lists "its reference solution passes its own tests" as a selection rule. The design follows the decision above, and the proposal's sentence needs updating to match.
+* **Selection criterion (b):** resolved. It is recorded, not applied. The 14 tasks whose published reference fails MultiPL-E's typed Python tests stay in the study, and the runs use their corrected references (Section 4.1).
+* **Proposal disagreement:** the proposal still lists "its reference solution passes its own tests" as a selection rule, and its task counts and references predate the 512-task set and the HumanEval-X few-shot examples. The design follows the decisions above, and the proposal needs updating to match (Nicholas's edit).
 * **Prompt cleanup:** MultiPL-E's C++ prompts replace "python" with "cpp", producing "cppthon" in 133 prompts. Resolved: a script replaces it with "C++" in prose and "python" in URLs, and every change is recorded per task in `data/tasks/corrections.csv`.
-* **MBPP reference solutions:** resolved. MultiPL-E's typed signature is merged onto the MBPP `code` body where the function name and parameter count match; the 40 tasks where they do not are excluded (criterion d).
-* **HumanEval-X adaptation rules:** resolved. Each solution is wrapped by the same adapter as py2many's output rather than rewritten, with the tool's function name taken from HumanEval-X's own declaration, which also covers its five misspelled names. 141 of 154 pass. Section 4.1 accounts for the other 13; `HumanEval_71_triangle_area`'s failure is not yet diagnosed.
-* **Few-shot examples:** resolved. The held-out tasks are `HumanEval_14_all_prefixes`, `mbpp_62_smallest_num`, and `mbpp_88_freq_count`. The C++ solutions are written by hand and verified against the corrected harnesses (Section 4.3). HumanEval-X has no MBPP solutions, and it stays a harness-validation source only.
+* **MBPP reference solutions:** resolved (2026-10-28). They come from MBPP's sanitized release, the version MultiPL-E built its tests from. MultiPL-E's typed signature is merged onto the `code` body where the function name and parameter count match; the 2 tasks where they do not are excluded (criterion d). Under the original release, 40 were excluded, and 38 of them join the study.
+* **HumanEval-X adaptation rules:** resolved. Each solution is wrapped by the same adapter as py2many's output rather than rewritten, with the tool's function name taken from HumanEval-X's own declaration, which also covers its five misspelled names. Section 4.1 gives the results, including the 9 corrected solutions and the `HumanEval_71_triangle_area` diagnosis.
+* **Few-shot examples:** resolved (2026-10-28). The held-out tasks are `HumanEval_14_all_prefixes`, `HumanEval_28_concatenate`, and `HumanEval_153_Strongest_Extension`, the last two drawn with seed 680. The C++ solutions are HumanEval-X's, unedited, and verified against the corrected harnesses (Section 4.3). Using HumanEval-X this way adds it to the proposal's references.
 
 ### Tools & integration
 * **RightTyper:** resolved. RightTyper 0.1.0 spells "call sampling disabled" `--no-sampling`, and it runs with `--use-top-pct 100`. It keeps existing annotations, and it writes annotations even when tests fail. In pilot-01, all 240 inputs (stage 1 in three configurations, plus the references) were annotated with no annotations missing.
@@ -366,7 +368,7 @@ Not part of the main run. Each can be considered after it.
 * **Thinking switch in llama.cpp:** resolved. `enable_thinking` passed per request through `chat_template_kwargs` matched the presence of reasoning on all 720 pilot calls, with configurations interleaved on one server.
 
 ### Pilot
-* **Sample:** resolved. 60 tasks were drawn at random (seed 680) from the 474. pilot-01 is run 1 on the sample, and pilot-02 is run 2.
+* **Sample:** resolved. 60 tasks were drawn at random (seed 680) from the 474 the study had then. pilot-01 is run 1 on the sample, and pilot-02 is run 2. `study pilot` is not re-run: on 512 tasks it would draw a different sample.
 * **Timeouts and resource limits:** resolved and frozen in `configs/experiment.yaml` (Section 4.7).
 * **Acceptance thresholds:** confirmed together with the generation cap, after run 1 has been generated and evaluated (Section 4.10).
 

@@ -35,15 +35,17 @@ The other three std-like names need no change: `HumanEval_23_strlen` (see below)
 | A parameter named `char` (a C++ keyword) in the published signature | `mbpp_230_replace_blank` |
 | A malformed string literal in the test program (`""Python", "PHP", "Java""`) | `mbpp_563_extract_values` |
 
+`study check-harness` on the 512-task set (2026-10-28) finds the same 15: none of the 38 tasks that joined with the MBPP sanitized references fails the stub compile.
+
 **Decision.** These tasks stay in the experiment, so the reported costs include what each pipeline spends on them. Some can still pass. A C0 answer that copies the union definition from its prompt compiles, and so does any answer that renames the `char` parameter. B, B-oracle, and py2many never see the union definitions, and no answer can repair `mbpp_563`'s test program. After the runs, `study classify-failures` assigns every attempt on these tasks a cause from its compiler output, and the report gives the headline metrics both with and without them. None of the 15 were in the pilot-01 sample.
 
-**A 16th defect: asserts that contradict each other.** `study check-harness` also compares every pair of asserts in a test program. `HumanEval_92_any_int`'s test program compiles but cannot be passed. The Python tests check `candidate(3, 4, 7) == True` and `candidate(3.0, 4, 7) == False`, which tell an int from a float. MultiPL-E's C++ signature takes three `float`s, so both become the same call (`float(3)` and `3.0f`) with opposite expected results. Of the 2,075 asserts in the 474 kept test programs, this is the only such pair. Whole-number float literals were compared by value, other text exactly. The task stays in the experiment and is treated like the other 15: `classify-failures` counts it among the defect tasks, and the report marks it. Unlike them, it was in the pilot-01 sample, so every pilot attempt on it failed regardless of the answer.
+**A 16th defect: asserts that contradict each other.** `study check-harness` also compares every pair of asserts in a test program. `HumanEval_92_any_int`'s test program compiles but cannot be passed. The Python tests check `candidate(3, 4, 7) == True` and `candidate(3.0, 4, 7) == False`, which tell an int from a float. MultiPL-E's C++ signature takes three `float`s, so both become the same call (`float(3)` and `3.0f`) with opposite expected results. Of the 2,075 asserts in the 474 kept test programs, this is the only such pair, and it is still the only one in the 512-task set (2026-10-28). Whole-number float literals were compared by value, other text exactly. The task stays in the experiment and is treated like the other 15: `classify-failures` counts it among the defect tasks, and the report marks it. Unlike them, it was in the pilot-01 sample, so every pilot attempt on it failed regardless of the answer.
 
 ## Prompt correction: "cppthon"
 
-MultiPL-E's C++ prompts say "cppthon" where the Python originals say "python", a side effect of MultiPL-E's language-name substitution. It occurs in 133 of the 558 prompts, in 98 of the 474 kept tasks, and in the few-shot example `mbpp_62_smallest_num`, all of them MBPP (for example, "Write a cppthon function to identify non-prime numbers."). There are 139 occurrences: 123 in prose and 16 inside URLs.
+MultiPL-E's C++ prompts say "cppthon" where the Python originals say "python", a side effect of MultiPL-E's language-name substitution. It occurs in 133 of the 558 prompts and in 122 of the 512 kept tasks (98 of the 474 before the task set grew), all of them MBPP (for example, "Write a cppthon function to identify non-prime numbers."). There are 139 occurrences: 123 in prose and 16 inside URLs.
 
-`study dataset` replaces it with "C++" in prose and with "python" inside URLs, which restores the original links. Every change is listed in `data/tasks/corrections.csv`. Only C0 prompt text changes, including the C0 few-shot example for `mbpp_62_smallest_num`; S1 prompts, translation prompts, signatures, and tests are unchanged.
+`study dataset` replaces it with "C++" in prose and with "python" inside URLs, which restores the original links. Every change is listed in `data/tasks/corrections.csv`. Only C0 prompt text changes (in pilot-01 and pilot-02 this included the C0 few-shot example for `mbpp_62_smallest_num`, which is now an evaluated task); S1 prompts, translation prompts, signatures, and tests are unchanged.
 
 The reason for the change: §4.8 requires the C0 and stage-1 prompts to differ only in the language. The misspelling also names Python in exactly the condition where spontaneous Python drafting is measured. pilot-01 used the uncorrected prompts on 11 of its 60 tasks, so the C0 comparison between pilot-01 and pilot-02 uses the other 49.
 
@@ -53,22 +55,43 @@ The reason for the change: §4.8 requires the C0 and stage-1 prompts to differ o
 
 **Change.** `study dataset` appends the missing names to the prompt's `from typing import` line, in both the stage-1 Python prompt and the reference built from it. It records each change as `typing_import` in `data/tasks/corrections.csv`. With the import added, all nine references pass their Python tests. This changes S1 prompt text for these nine tasks only. C0 prompts, signatures, and tests are unchanged. None of the nine were in the pilot-01 sample.
 
-## Reference check (criterion (b)): 32 tasks whose reference fails MultiPL-E's tests, kept
+## MBPP references: the sanitized release, not the original (2026-10-28)
 
-**Finding.** Design doc §4.1 lists criterion (b), "its reference solution passes its own tests", and counts 474 tasks after criteria (a), (c) and (d). `study dataset` runs each reference against MultiPL-E's typed Python tests in the sandbox. After the import correction above, 32 references fail: `HumanEval_151_double_the_difference` and 31 MBPP tasks. MultiPL-E adapted these tests to typed signatures, and MBPP's reference code does not follow the adapted signature. For example:
-* the reference returns a message string where the tests expect a bool, as in `text_match_*` returning `'Found a match!'`;
-* the reference returns a tuple or `str(...)` where the tests expect a list;
-* `mbpp_92_is_undulating` takes a string, but the adapted tests pass an int.
+**Finding.** The study took MBPP reference code from MBPP's original release (`full.jsonl`), but MultiPL-E built its tests and typed signatures from MBPP's later "sanitized" release, in which MBPP's authors rewrote some task statements and tests. Two effects followed:
+* **Selection.** Criterion (d) excluded 40 MBPP tasks because the original code's signature differs from the one the harness calls: in 24, the original takes a C-style length argument that MultiPL-E dropped (for example `kth_element(arr, n, k)`), and in 16 it uses another name. The sanitized release made the same changes, so with its code only 2 tasks fail (d): `mbpp_56_checks` and `mbpp_627_find_First_Missing`. The other 38 join the study. All 38 references pass their typed Python tests, and none of their harnesses fails the stub compile or has contradictory asserts.
+* **References.** 18 original references failed MultiPL-E's tests only because the task changed under them; each sanitized solution passes. 8 return a bool instead of a message (`mbpp_16`, `285`, `406`, `433`, `434`, `454`, `643`, `756`; in `756` the task itself changed from "zero or one b" to "one or more b's"), 4 return the value instead of its `str()` (`75`, `117`, `438`, `757`), 3 return a different value (`130`, `436`, `452`), and 3 differ in input handling (`92` takes a number; `172` read past the end of the string; `631` returned before swapping underscores back).
 
-The C++ harnesses follow the adapted signatures, so these tasks are well-formed for C0, A, and B. A-oracle and B-oracle start from the failing reference.
+Of the 289 MBPP references that already passed, 276 have identical code in both releases, and 13 change and still pass.
 
-**Decision.** Criterion (b) is recorded, not applied. The 32 tasks stay in the experiment and their attempts count as failures, so all **474 tasks** are used (154 HumanEval, 320 MBPP). `study dataset` writes every task's reference result to `data/tasks/reference_check.csv`, and the report's never-solved table marks these tasks. Design doc §4.1 matches: criterion (b) no longer excludes, while its task counts and the §8 projection stand.
+**Change.** `load_tasks` reads `data/raw/mbpp/sanitized.jsonl` for every MBPP task. The task set grows from 474 to **512** (152 HumanEval, 360 MBPP, after the few-shot change below). The decision is Nicholas's (spec `docs/superpowers/specs/2026-10-28-corrected-solution-sets-design.md`, §3).
 
-**Pilot exposure.** Three of the 32 are in pilot-01's sample: `mbpp_406_find_Parity`, `mbpp_631_replace_spaces`, `mbpp_783_rgb_to_hsv`. In both pilot runs, A-oracle failed on all three. The other conditions still solve them, which is why they are not excluded:
-* C0: 5/9 and 6/9 attempts;
-* A: 3/9 in each run;
-* B: 5/9 in each run;
-* B-oracle: 3/9 in each run.
+## Reference check (criterion (b)): 14 published references fail, and the runs use corrected ones
+
+**Finding.** `study dataset` runs each published reference against MultiPL-E's typed Python tests. 14 fail, because MultiPL-E rewrote the tests for typed signatures that translate to C++:
+* the signature says `List`, the tests now expect lists, and the code returns tuples (10): `mbpp_255`, `257`, `259`, `310`, `401`, `417`, `444` (a `str()` of tuples), `445`, `560`, `783`;
+* the signature says `bool`, the tests now say `== True`, and the code returns a regex match object (3): `mbpp_737`, `787`, `794`;
+* `HumanEval_151_double_the_difference` takes `List[float]`, MultiPL-E rewrote its test inputs as floats (`[5, 4]` became `[5.0, 4.0]`), and the canonical solution decides "is an integer" by looking for a `.` in `str(i)`, so it returns 0 instead of 25.
+
+Every test program can be passed: each corrected reference passes.
+
+**Change.** Each of the 14 gets one hand edit, made by Claude and listed with a note in `corrections/references_corrected.yaml`: the tuples become lists (`560` returns `sorted(...)`, because its set has no order and the tests expect ascending order), the match is wrapped in `bool(...)`, and `HumanEval_151` checks `i == int(i)`. The published references stay as `reference_python` in `data/tasks/tasks.jsonl`, and the corrected ones sit beside them as `reference_python_corrected`. A-oracle, B-oracle, and the few-shot Python examples start from the corrected reference. `data/tasks/reference_check.csv` records both outcomes: 498 pass and 14 fail as published, and all 14 corrected pass. `study dataset` stops if a corrected reference fails. The never-solved table no longer marks these tasks.
+
+**Pilot exposure.** Five pilot tasks now have a different oracle input, so their pilot A-oracle and B-oracle results don't carry over: `mbpp_406_find_Parity`, `mbpp_631_replace_spaces` and `mbpp_783_rgb_to_hsv` (A-oracle failed all three in both pilot runs), and `mbpp_478_remove_lowercase` and `mbpp_628_replace_spaces`, whose sanitized code differs.
+
+## HumanEval-X validation: published and corrected solutions (2026-10-28)
+
+**Finding.** HumanEval-X's solutions pass HumanEval-X's own tests on 154 of 155 tasks (`HumanEval_137_compare_one` needs `boost/any.hpp`). With the adapter, 139 of the 152 evaluated HumanEval harnesses accept the published solution. Of the other 13:
+* 4 are harness-defect tasks (`HumanEval_92`, `103`, `125`, `137`), which no solution can pass;
+* 8 use a container the adapter cannot convert: a `vector` where MultiPL-E uses a `std::tuple` (`HumanEval_8`, `20`, `87`, `107`, `112`, `127`, `155`), or `map<char,int>` for `map<string,long>` (`111`);
+* `HumanEval_71_triangle_area` doesn't round the area to 2 decimals as the prompt asks. HumanEval-X's own tests allow an error of 0.01, and MultiPL-E's compare the rounded value exactly. With `return round(area * 100) / 100;` it passes MultiPL-E's harness under the full sanitizer flags, so the harness is fine.
+
+**Change.** `corrections/humaneval_x_corrected.yaml` holds 9 corrected solutions, made by Claude, each with a note. Each is HumanEval-X's text with only the container lines (or `HumanEval_71`'s rounding) changed. `study check-harness` checks them beside the published ones (`humaneval_x_corrected_outcome`): all 9 pass, so 148 of 152 validate, leaving the 4 defect tasks.
+
+## Few-shot examples from HumanEval-X (2026-10-28)
+
+**Change.** The C++ few-shot examples were written by Claude in an earlier session. They now come only from HumanEval-X, as its declaration plus canonical solution, unedited. `HumanEval_14_all_prefixes` was kept, and `HumanEval_28_concatenate` and `HumanEval_153_Strongest_Extension` were drawn with `random.Random(680)` from the 34 other eligible tasks (spec §1 has the list and the rule). `mbpp_62_smallest_num` and `mbpp_88_freq_count` return to the evaluated set, and the two drawn tasks leave it. `study dataset` refuses an example whose text differs from HumanEval-X's.
+
+**Effects.** HumanEval-X uses `int` where MultiPL-E uses `long`, so no example shows a `long` signature, though most MBPP tasks use one. Its boilerplate `#include` lines (some unused) and `using namespace std;` stay, which may lengthen few-shot outputs. The few-shot prompts differ from both pilots', so no pilot few-shot number carries over.
 
 ## pilot-02: run-to-run variation
 
@@ -101,4 +124,4 @@ A single run's C0 pass@1 can therefore move by 6–10 points on a sample of this
 
 Wall seconds per attempt exist only for pilot-02, because pilot-01's calls predate the `started_at` field.
 
-**Decision.** The main run uses 3 runs (design doc §7). Where prompts are unchanged, run-to-run spread is small, and the bootstrap resamples tasks, so the 474 tasks narrow the intervals more than extra runs would. Each run is about 16 hours of wall time (13.4 GPU-hours of LLM time), so 3 runs take about 49 hours.
+**Decision.** The main run uses 3 runs (design doc §7). Where prompts are unchanged, run-to-run spread is small, and the bootstrap resamples tasks, so the 474 tasks narrow the intervals more than extra runs would. Each run is about 16 hours of wall time (13.4 GPU-hours of LLM time), so 3 runs take about 49 hours. On the 512-task set (2026-10-28), that becomes about 18 hours per run (14.5 GPU-hours), and about 53 hours for 3 runs.
