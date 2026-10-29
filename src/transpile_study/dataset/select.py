@@ -8,6 +8,7 @@ from pathlib import Path
 
 import yaml
 
+from transpile_study.dataset.components.corrected_sets import entries_outside, load_reference_edits
 from transpile_study.dataset.components.corrections import correct_task, write_corrections
 from transpile_study.dataset.components.few_shot import build_few_shot
 from transpile_study.dataset.components.selection import Exclusion, screen
@@ -29,11 +30,14 @@ def _write_exclusions(exclusions: list[Exclusion], path: Path) -> None:
 
 
 def _write_reference_check(tasks: list[Task], failed: dict[str, str], path: Path) -> None:
+    """One row per task: the published reference's outcome, and `pass` where a corrected reference exists
+    (`study dataset` stops before writing if a corrected reference fails)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
-        writer.writerow(["task_id", "reference_outcome", "reason"])
-        writer.writerows([t.task_id, "fail" if t.task_id in failed else "pass", failed.get(t.task_id, "")] for t in tasks)
+        writer.writerow(["task_id", "reference_outcome", "reason", "reference_corrected_outcome"])
+        writer.writerows([t.task_id, "fail" if t.task_id in failed else "pass", failed.get(t.task_id, ""),
+                          "pass" if t.reference_python_corrected is not None else ""] for t in tasks)
 
 
 def reference_failures(candidates: list[Task], check, workers: int, stop: StopFlag | None = None) -> dict[str, str]:
@@ -58,13 +62,23 @@ def reference_failures(candidates: list[Task], check, workers: int, stop: StopFl
     return failed
 
 
+def check_corrected(candidates: list[Task], check, workers: int, stop: StopFlag | None = None) -> None:
+    """Runs check(task), which tests the task's corrected reference, on every candidate that has one. Exits
+    naming each one that fails or was not checked, so nothing is written: the runs start from these (spec §3)."""
+    corrected = [t for t in candidates if t.reference_python_corrected is not None]
+    failed = reference_failures(corrected, check, workers, stop)
+    if failed:
+        raise SystemExit(f"corrected references fail their Python tests: {failed}")
+
+
 def build_dataset(config_path: str, overrides: dict[str, str] | None = None, stop: StopFlag | None = None) -> None:
     cfg = load_config(config_path)
     ds = {**cfg["dataset"], **(overrides or {})}
     sandbox = Sandbox(cfg["sandbox"], label="dataset")
 
     corrected, corrections = [], []
-    for task in load_tasks(ds["raw_dir"]):
+    edits = load_reference_edits(Path(ds["reference_corrections"]))
+    for task in load_tasks(ds["raw_dir"], edits):
         fixed, changes = correct_task(task)
         corrected.append(fixed)
         corrections += changes
@@ -78,12 +92,17 @@ def build_dataset(config_path: str, overrides: dict[str, str] | None = None, sto
         raise SystemExit(f"few-shot tasks missing or screened out: {missing}")
     exclusions += [Exclusion(i, "few_shot", "held out as a few-shot example") for i in few_shot_ids]
     candidates = [t for t in screened if t.task_id not in few_shot_ids]
+    outside = entries_outside(edits, candidates)
+    if outside:
+        raise SystemExit(f"reference corrections for tasks the study does not keep: {outside}")
 
     def check(task):
         return run_python_tests(sandbox, cfg, task.reference_python, task.python_tests)
 
-    # criterion (b) is recorded, not applied: these tasks stay, and their attempts count as failures (report/notes.md)
+    # published references are recorded, not applied; the runs use the corrected reference where one exists (spec §3)
     failed = reference_failures(candidates, check, cfg["sandbox"]["dataset_workers"], stop)
+    check_corrected(candidates, lambda t: run_python_tests(sandbox, cfg, t.reference_python_corrected, t.python_tests),
+                    cfg["sandbox"]["dataset_workers"], stop)
     kept = candidates
 
     examples = build_few_shot(sandbox, cfg, Path(ds["few_shot_source"]), by_id)
@@ -99,6 +118,7 @@ def build_dataset(config_path: str, overrides: dict[str, str] | None = None, sto
         "kept": dict(Counter(t.source for t in kept)),
         "excluded": dict(Counter(e.criterion for e in exclusions)),
         "reference_fails": len(failed),
+        "reference_corrected": sum(t.reference_python_corrected is not None for t in kept),
         "corrections": dict(Counter(c.kind for c in written_corrections)),
         "prompts_corrected": len({c.task_id for c in written_corrections if c.field == "cpp_prompt"}),
     }

@@ -4,9 +4,12 @@ A corrected set sits beside its published set and never overwrites it. Every ent
 why, and who made the change, so an entry without a note is refused.
 """
 
+from collections.abc import Iterable
 from pathlib import Path
 
 import yaml
+
+from transpile_study.shared.tasks import Task
 
 
 def _entries(path: Path, fields: tuple[str, ...]) -> list[dict]:
@@ -27,3 +30,8 @@ def _entries(path: Path, fields: tuple[str, ...]) -> list[dict]:
 def load_reference_edits(path: Path) -> dict[str, tuple[str, str]]:
     """task_id -> (text replaced, replacement), for load_tasks."""
     return {e["task_id"]: (e["replace"], e["with"]) for e in _entries(path, ("task_id", "replace", "with", "note"))}
+
+
+def entries_outside(entries: Iterable[str], tasks: Iterable[Task]) -> list[str]:
+    """The entry task ids that name none of `tasks`, sorted: a typo, or a task the study excludes."""
+    return sorted(set(entries) - {t.task_id for t in tasks})

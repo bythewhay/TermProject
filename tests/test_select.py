@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from transpile_study.dataset.components.selection import screen
-from transpile_study.dataset.select import build_dataset, reference_failures
+from transpile_study.dataset.select import _write_reference_check, build_dataset, check_corrected, reference_failures
 from transpile_study.shared.tasks import Task, load_selected_tasks, load_tasks, save_tasks
 
 RAW = Path("data/raw")
@@ -65,3 +65,26 @@ def test_reference_failures_exits_when_a_check_raises():
     with pytest.raises(SystemExit, match=r"\['b'\]"):
         reference_failures(tasks, check, 2)
     assert reference_failures([task("a"), task("c")], check, 2) == {"c": "reference fails its Python tests (exit_1)"}
+
+
+def test_reference_check_records_the_corrected_outcome(tmp_path):
+    tasks = [task("a"), replace(task("b"), reference_python_corrected="c"), task("c")]
+    failed = {"b": "reference fails its Python tests (exit_1)", "c": "reference fails its Python tests (exit_1)"}
+    _write_reference_check(tasks, failed, tmp_path / "reference_check.csv")
+    with open(tmp_path / "reference_check.csv", newline="") as f:
+        rows = [tuple(r.values()) for r in csv.DictReader(f)]
+    assert rows == [("a", "pass", "", ""), ("b", "fail", failed["b"], "pass"), ("c", "fail", failed["c"], "")]
+
+
+def test_check_corrected_exits_naming_a_failing_corrected_reference():
+    tasks = [replace(task("good"), reference_python_corrected="ok"), replace(task("bad"), reference_python_corrected="no"),
+             task("plain")]
+    checked = []
+
+    def check(t):
+        checked.append(t.reference_python_corrected)
+        return SimpleNamespace(passed=t.reference_python_corrected == "ok", detail="exit_1")
+
+    with pytest.raises(SystemExit, match="bad"):
+        check_corrected(tasks, check, 2)
+    assert sorted(checked) == ["no", "ok"]   # the task without a corrected reference is not checked

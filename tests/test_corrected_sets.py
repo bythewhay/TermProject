@@ -2,10 +2,10 @@ from pathlib import Path
 
 import pytest
 
-from transpile_study.dataset.components.corrected_sets import load_reference_edits
+from transpile_study.dataset.components.corrected_sets import entries_outside, load_reference_edits
 from transpile_study.dataset.components.corrections import correct_task
 from transpile_study.shared.python_tests import run_python_tests
-from transpile_study.shared.tasks import load_tasks
+from transpile_study.shared.tasks import Task, load_tasks
 
 RAW = Path("data/raw")
 REFERENCES = Path("corrections/references_corrected.yaml")
@@ -57,3 +57,8 @@ def test_every_corrected_reference_passes_its_tests(sandbox, cfg):
     for t in corrected:
         assert run_python_tests(sandbox, cfg, t.reference_python_corrected, t.python_tests).passed, t.task_id
         assert not run_python_tests(sandbox, cfg, t.reference_python, t.python_tests).passed, t.task_id   # needed
+
+
+def test_entries_outside_names_an_entry_for_an_excluded_task():
+    tasks = [Task(i, "mbpp", "f", "", "", "", "", None, "", "f") for i in ("a", "b")]
+    assert entries_outside(["a", "zz"], tasks) == ["zz"]

@@ -119,7 +119,7 @@ class RunExecutor:
         c = self.collaborators
         key = step_key(unit, step, self.run)
         if action == "annotate":
-            code = task.reference_python if name == "reference" else self._earlier(state, unit, "call:S1")["code"]
+            code = task.run_reference if name == "reference" else self._earlier(state, unit, "call:S1")["code"]
             return annotation_record(key, *self._sandboxed(step, task, lambda: c.annotate(code, task)))
         if action == "transpile":
             code = self._earlier(state, unit, f"annotate:{name}")["code"]

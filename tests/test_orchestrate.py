@@ -4,7 +4,7 @@ import json
 import re
 import subprocess
 from contextlib import contextmanager
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
@@ -303,6 +303,12 @@ def test_a_resumed_run_keeps_its_first_provenance_and_lists_each_session(fake_ex
     # every session records what can change results besides the commit: the image, the llama binary, the model
     assert [(s["image_id"], s["llama_version"], s["model_sha256"]) for s in entry["sessions"]] == [
         ("img1", "v1", "f00"), ("img2", "v2", "f00")]
+
+
+def test_the_oracles_start_from_the_corrected_reference(fake_executor):
+    corrected = "def f(x: int) -> int:\n    return x  # corrected\n"
+    fake_executor.execute_and_log(tasks=[replace(task("t1"), reference_python_corrected=corrected)], configs=["baseline"])
+    assert sorted(fake_executor.annotated) == sorted([S1_CODE, corrected])
 
 
 def test_cpu_steps_take_the_previous_steps_code(fake_executor):

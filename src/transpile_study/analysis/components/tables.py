@@ -104,7 +104,7 @@ def performance_table(attempts: Sequence[Attempt], configs: Sequence[str]) -> Ta
 
 def task_issues(harness_validation: str | Path | None, reference_check: str | Path | None) -> dict[str, str] | None:
     """task_id -> its known issues ('' when none), from harness_validation.csv and reference_check.csv;
-    None when neither exists."""
+    None when neither exists. A failure the corrected solution fixes is not an issue: the runs use the correction."""
     issues: dict[str, list[str]] = defaultdict(list)
     found = False
     if harness_validation and Path(harness_validation).exists():
@@ -119,7 +119,8 @@ def task_issues(harness_validation: str | Path | None, reference_check: str | Pa
         found = True
         with open(reference_check, newline="", encoding="utf-8") as f:
             for r in csv.DictReader(f):
-                issues[r["task_id"]] += ["reference fails its Python tests"] if r["reference_outcome"] != "pass" else []
+                fails = r["reference_outcome"] != "pass" and r.get("reference_corrected_outcome", "") != "pass"
+                issues[r["task_id"]] += ["reference fails its Python tests"] if fails else []
     return {task_id: ", ".join(names) for task_id, names in issues.items()} if found else None
 
 
