@@ -183,7 +183,7 @@ class FewShotExample:
     python_prompt: str
     cpp_signature: str
     python: str  # prepared reference (normalize, RightTyper, normalize)
-    cpp: str  # hand-written solution, verified against the task's C++ tests
+    cpp: str  # HumanEval-X's solution, verbatim, verified against the task's C++ tests
 
 
 def save_few_shot(examples: Iterable[FewShotExample], path: Path) -> None:

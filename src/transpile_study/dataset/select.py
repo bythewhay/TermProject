@@ -11,6 +11,7 @@ import yaml
 from transpile_study.dataset.components.corrected_sets import entries_outside, load_reference_edits
 from transpile_study.dataset.components.corrections import correct_task, write_corrections
 from transpile_study.dataset.components.few_shot import build_few_shot
+from transpile_study.dataset.components.humaneval_x import load_humaneval_x
 from transpile_study.dataset.components.selection import Exclusion, screen
 from transpile_study.shared.config import load_config
 from transpile_study.shared.control import StopFlag
@@ -105,7 +106,7 @@ def build_dataset(config_path: str, overrides: dict[str, str] | None = None, sto
                     cfg["sandbox"]["dataset_workers"], stop)
     kept = candidates
 
-    examples = build_few_shot(sandbox, cfg, Path(ds["few_shot_source"]), by_id)
+    examples = build_few_shot(sandbox, cfg, Path(ds["few_shot_source"]), by_id, load_humaneval_x(ds["raw_dir"]))
 
     written = {t.task_id for t in kept} | set(few_shot_ids)
     written_corrections = [c for c in corrections if c.task_id in written]

@@ -39,6 +39,11 @@ Separately, the few-shot C++ examples were written by Claude in an earlier sessi
 
 **Recording the draw (Claude's call):** the builder makes the draw once and records the two task ids here and in `prompts/fewshot/examples.yaml`. The pilot sample and `data/raw/` are both gitignored, so the draw can't be redone from committed files alone. `examples.yaml` holds HumanEval-X's text verbatim and names its source. `study dataset` checks that the text matches HumanEval-X and passes MultiPL-E's harness, the way it already verifies the current examples.
 
+**The draw, made 2026-10-28:**
+* Eligible (35): `HumanEval_` 0, 1, 4, 7, 10, 11, 14, 19, 21, 28, 29, 51, 54, 56, 74, 80, 81, 89, 93, 95, 101, 113, 118, 119, 124, 134, 140, 141, 143, 144, 148, 149, 153, 154, 158.
+* Procedure: `pool` is the 34 eligible tasks other than `HumanEval_14_all_prefixes`, as full MultiPL-E ids, sorted by HumanEval number; the draw is `random.Random(680).sample(pool, 2)`.
+* Result: `HumanEval_153_Strongest_Extension`, then `HumanEval_28_concatenate`. With `HumanEval_14_all_prefixes`, the examples appear in HumanEval-number order: 14, 28, 153.
+
 ## 2. HumanEval-X harness validation: published and corrected
 
 **Decided (Nicholas):** keep HumanEval-X's published solutions as the validation set. For tasks where a solution passes HumanEval-X's own tests but not MultiPL-E's, add an adjusted solution that passes MultiPL-E's tests, with a note saying what was adjusted.

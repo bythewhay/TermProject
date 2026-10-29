@@ -1,33 +1,78 @@
-# FINAL few-shot examples for the main run (design doc §4.3; §13 "Few-shot examples").
-# These tasks are held out of the study's task set. Python answers and translation inputs are the
-# tasks' prepared reference solutions; the C++ solutions below were written by hand, kept terse, and
-# are verified by `study dataset` against each task's (corrected) MultiPL-E C++ harness.
-# Each solution carries its own standard #include lines: generated code is assembled before the
-# harness (design doc §4.9), so the harness's includes cannot rescue it, and the examples should
-# show the model to include what it uses.
+# FINAL few-shot examples for the main run (design doc §4.3; spec 2026-10-28-corrected-solution-sets-design.md §1).
+# The C++ examples come only from HumanEval-X (data/raw/humaneval-x/cpp.jsonl): each is HumanEval-X's
+# declaration plus its canonical solution, unedited, so they keep HumanEval-X's boilerplate #include lines and
+# `using namespace std;`. `study dataset` checks that each one matches HumanEval-X's text and passes the task's
+# (corrected) MultiPL-E C++ harness, assembled before it the way generated code is.
+# Chosen 2026-10-28: HumanEval_14_all_prefixes, plus two tasks drawn with random.Random(680).sample(pool, 2),
+# where pool is the 34 other eligible tasks sorted by HumanEval number (the list and the rule are in spec §1).
+# Eligible: HumanEval-X's solution passes MultiPL-E's harness unchanged with exactly the prompt's types, the
+# task's reference passes its Python tests, and the task is neither a harness-defect task nor in the pilot sample.
+# These tasks are held out of the study's task set. Python answers and translation inputs are the tasks'
+# prepared reference solutions.
 tasks:
   - task_id: HumanEval_14_all_prefixes
+    source: HumanEval-X CPP/14, declaration + canonical_solution, unedited
     cpp: |
-      #include <string>
-      #include <vector>
-      std::vector<std::string> all_prefixes(std::string string) {
-          std::vector<std::string> result;
-          for (size_t i = 1; i <= string.size(); i++) result.push_back(string.substr(0, i));
-          return result;
+      #include<stdio.h>
+      #include<vector>
+      #include<string>
+      using namespace std;
+      #include<algorithm>
+      #include<math.h>
+      #include<stdlib.h>
+      vector<string> all_prefixes(string str){
+          vector<string> out;
+          string current="";
+          for (int i=0;i<str.length();i++)
+          {
+              current=current+str[i];
+              out.push_back(current);
+          }
+          return out;
       }
-  - task_id: mbpp_62_smallest_num
+  - task_id: HumanEval_28_concatenate
+    source: HumanEval-X CPP/28, declaration + canonical_solution, unedited
     cpp: |
-      #include <algorithm>
-      #include <vector>
-      long smallest_num(std::vector<long> xs) {
-          return *std::min_element(xs.begin(), xs.end());
+      #include<stdio.h>
+      #include<math.h>
+      #include<vector>
+      #include<string>
+      using namespace std;
+      #include<algorithm>
+      #include<stdlib.h>
+      string concatenate(vector<string> strings){
+          string out="";
+          for (int i=0;i<strings.size();i++)
+              out=out+strings[i];
+          return out;
       }
-  - task_id: mbpp_88_freq_count
+  - task_id: HumanEval_153_Strongest_Extension
+    source: HumanEval-X CPP/153, declaration + canonical_solution, unedited
     cpp: |
-      #include <map>
-      #include <vector>
-      std::map<long,long> freq_count(std::vector<long> list1) {
-          std::map<long,long> counts;
-          for (long x : list1) counts[x]++;
-          return counts;
+      #include<stdio.h>
+      #include<math.h>
+      #include<vector>
+      #include<string>
+      #include<algorithm>
+      using namespace std;
+      #include<stdlib.h>
+      string Strongest_Extension(string class_name,vector<string> extensions){
+          string strongest="";
+          int max=-1000;
+          for (int i=0;i<extensions.size();i++)
+          {
+              int strength=0;
+              for (int j=0;j<extensions[i].length();j++)
+              {
+                  char chr=extensions[i][j];
+                  if (chr>=65 and chr<=90) strength+=1;
+                  if (chr>=97 and chr<=122) strength-=1;
+              }
+              if (strength>max) 
+              {
+                  max=strength;
+                  strongest=extensions[i];
+              }
+          }
+          return class_name+'.'+strongest;
       }

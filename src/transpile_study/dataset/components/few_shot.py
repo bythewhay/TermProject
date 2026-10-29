@@ -1,9 +1,10 @@
-"""Few-shot examples: prepared references and hand-written C++, both verified (design doc §4.3)."""
+"""Few-shot examples: prepared references and HumanEval-X's C++, both verified (design doc §4.3)."""
 
 from pathlib import Path
 
 import yaml
 
+from transpile_study.dataset.components.humaneval_x import humaneval_x_row, humaneval_x_solution
 from transpile_study.shared.cpp import assemble, cpp_harness, evaluate_cpp
 from transpile_study.shared.python_tests import run_python_tests
 from transpile_study.shared.righttyper import prepare_input
@@ -11,10 +12,19 @@ from transpile_study.shared.sandbox.runner import Sandbox
 from transpile_study.shared.tasks import FewShotExample, Task
 
 
-def build_few_shot(sandbox: Sandbox, cfg: dict, spec_path: Path, tasks: dict[str, Task]) -> list[FewShotExample]:
-    """`tasks` holds the corrected tasks. Exits naming the example if its reference or its C++ fails."""
+def build_few_shot(sandbox: Sandbox, cfg: dict, spec_path: Path, tasks: dict[str, Task],
+                   hx_rows: list[dict]) -> list[FewShotExample]:
+    """`tasks` holds the corrected tasks. Exits naming the example if its C++ is not HumanEval-X's solution
+    verbatim (checked before any sandbox work), or if its reference or its C++ fails."""
+    specs = yaml.safe_load(Path(spec_path).read_text(encoding="utf-8"))["tasks"]
+    for spec in specs:
+        task = tasks[spec["task_id"]]
+        if task.source != "humaneval":
+            raise SystemExit(f"few-shot example {task.task_id}: not a HumanEval task, so HumanEval-X has no solution")
+        if spec["cpp"].strip() != humaneval_x_solution(humaneval_x_row(task, hx_rows)).strip():
+            raise SystemExit(f"few-shot example {task.task_id}: C++ differs from HumanEval-X's solution")
     examples = []
-    for spec in yaml.safe_load(Path(spec_path).read_text(encoding="utf-8"))["tasks"]:
+    for spec in specs:
         task = tasks[spec["task_id"]]
         cpp = spec["cpp"].strip() + "\n"
         reference = run_python_tests(sandbox, cfg, task.run_reference or "", task.python_tests)
