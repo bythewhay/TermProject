@@ -8,7 +8,7 @@ from __future__ import annotations
 import subprocess
 
 SCRATCH_PREFIXES = ("pilot-", "debug-")   # run ids that may start from uncommitted code
-FROZEN_PATHS = ("src", "configs", "prompts", "docker", "harness", "data/tasks", "pyproject.toml")
+FROZEN_PATHS = ("src", "configs", "prompts", "docker", "harness", "corrections", "data/tasks", "pyproject.toml")
 FROZEN_PATHSPECS = [f":(top){path}" for path in FROZEN_PATHS]   # from the repository root, whatever the cwd
 
 

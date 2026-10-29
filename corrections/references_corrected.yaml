@@ -1,0 +1,90 @@
+# Corrected Python references (spec docs/superpowers/specs/2026-10-28-corrected-solution-sets-design.md, §3).
+# The published references are never overwritten: MBPP sanitized's solutions and HumanEval's canonical
+# solutions stay in data/raw, and tasks.jsonl keeps them as `reference_python`. Each entry here is one edit
+# that `study dataset` applies to make `reference_python_corrected`, which A-oracle, B-oracle and the
+# few-shot Python examples start from. An MBPP edit applies to MBPP sanitized's raw code, before the typed
+# prompt's annotations are merged in; the HumanEval edit applies to the canonical solution.
+# Every entry carries a note: what changed, why, and who made the change.
+tasks:
+  - task_id: mbpp_255_combinations_colors
+    replace: 'return list(combinations_with_replacement(l,n))'
+    with: 'return [list(c) for c in combinations_with_replacement(l,n)]'
+    note: >-
+      Returns each combination as a list instead of a tuple. MultiPL-E's typed tests expect List[List[str]],
+      and a tuple never equals a list in Python. Claude, 2026-10-28.
+  - task_id: mbpp_257_swap_numbers
+    replace: 'return (a,b)'
+    with: 'return [a,b]'
+    note: >-
+      Returns a list instead of a tuple. MultiPL-E's typed tests expect List[int]. Claude, 2026-10-28.
+  - task_id: mbpp_259_maximize_elements
+    replace: 'return (res)'
+    with: 'return [list(t) for t in res]'
+    note: >-
+      Returns a list of lists instead of a tuple of tuples. MultiPL-E's typed tests expect List[List[int]].
+      Claude, 2026-10-28.
+  - task_id: mbpp_310_string_to_tuple
+    replace: 'return result'
+    with: 'return list(result)'
+    note: >-
+      Returns a list instead of a tuple. MultiPL-E's typed tests expect List[str]. Claude, 2026-10-28.
+  - task_id: mbpp_401_add_nested_tuples
+    replace: 'return (res)'
+    with: 'return [list(t) for t in res]'
+    note: >-
+      Returns a list of lists instead of a tuple of tuples. MultiPL-E's typed tests expect List[List[int]].
+      Claude, 2026-10-28.
+  - task_id: mbpp_417_group_tuples
+    replace: '[tuple(values) for'
+    with: '[list(values) for'
+    note: >-
+      Returns each group as a list instead of a tuple. MultiPL-E's typed tests expect List[List[str]].
+      Claude, 2026-10-28.
+  - task_id: mbpp_444_trim_tuple
+    replace: 'return (str(res))'
+    with: 'return [list(t) for t in res]'
+    note: >-
+      Returns the trimmed lists instead of the str() of a list of tuples. MultiPL-E's typed tests expect
+      List[List[int]]. Claude, 2026-10-28.
+  - task_id: mbpp_445_index_multiplication
+    replace: 'return (res)'
+    with: 'return [list(t) for t in res]'
+    note: >-
+      Returns a list of lists instead of a tuple of tuples. MultiPL-E's typed tests expect List[List[int]].
+      Claude, 2026-10-28.
+  - task_id: mbpp_560_union_elements
+    replace: 'return (res)'
+    with: 'return sorted(res)'
+    note: >-
+      Returns a sorted list instead of a tuple built from a set. MultiPL-E's typed tests expect List[int] in
+      ascending order, and a set has no order of its own. Claude, 2026-10-28.
+  - task_id: mbpp_783_rgb_to_hsv
+    replace: 'return h, s, v'
+    with: 'return [h, s, v]'
+    note: >-
+      Returns a list instead of a tuple. MultiPL-E's typed tests expect List[float]. Claude, 2026-10-28.
+  - task_id: mbpp_737_check_str
+    replace: 'return re.search(regex, string)'
+    with: 'return bool(re.search(regex, string))'
+    note: >-
+      Returns a bool instead of a regex match object. MultiPL-E's typed tests compare with True and False,
+      and a match object equals neither. Claude, 2026-10-28.
+  - task_id: mbpp_787_text_match_three
+    replace: 'return re.search(patterns,  text)'
+    with: 'return bool(re.search(patterns,  text))'
+    note: >-
+      Returns a bool instead of a regex match object. MultiPL-E's typed tests compare with True and False,
+      and a match object equals neither. Claude, 2026-10-28.
+  - task_id: mbpp_794_text_starta_endb
+    replace: 'return re.search(patterns,  text)'
+    with: 'return bool(re.search(patterns,  text))'
+    note: >-
+      Returns a bool instead of a regex match object. MultiPL-E's typed tests compare with True and False,
+      and a match object equals neither. Claude, 2026-10-28.
+  - task_id: HumanEval_151_double_the_difference
+    replace: '"." not in str(i)'
+    with: 'i == int(i)'
+    note: >-
+      Tests whether a number is whole with i == int(i) instead of looking for a "." in str(i). MultiPL-E made
+      the inputs floats ([5, 4] became [5.0, 4.0]), so every input has a "." and the canonical solution
+      returned 0 instead of 25. Claude, 2026-10-28.

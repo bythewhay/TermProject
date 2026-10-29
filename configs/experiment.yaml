@@ -34,6 +34,8 @@ dataset:
   summary_file: data/tasks/summary.json
   harness_validation_file: data/tasks/harness_validation.csv
   reference_check_file: data/tasks/reference_check.csv
+  reference_corrections: corrections/references_corrected.yaml     # spec §3; read by `study dataset`
+  humaneval_x_corrections: corrections/humaneval_x_corrected.yaml # spec §2; read by `study check-harness`
 
 sandbox:
   engine: docker

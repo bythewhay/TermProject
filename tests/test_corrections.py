@@ -49,6 +49,13 @@ def test_missing_typing_names_are_imported_in_prompt_and_reference():
     assert correct_task(fixed) == (fixed, [])
 
 
+def test_typing_imports_also_fix_the_corrected_reference():
+    corrected = "from typing import List, Dict, Tuple\n\ndef f(xs: List[Union[int, str]]) -> int:\n    return 0"
+    fixed, changes = correct_task(replace(task(), reference_python=None, reference_python_corrected=corrected))
+    assert fixed.reference_python_corrected.splitlines()[0] == "from typing import List, Dict, Tuple, Union"
+    assert [c.field for c in changes if c.kind == "typing_import"] == ["reference_python_corrected"]
+
+
 def test_typing_import_line_is_added_when_there_is_none():
     fixed, changes = correct_task(replace(task(), python_prompt="def f(x: Any) -> int:\n    pass", reference_python=None))
     assert fixed.python_prompt == "from typing import Any\ndef f(x: Any) -> int:\n    pass"
@@ -64,5 +71,5 @@ def test_corrections_on_fetched_data():
     assert (kinds["cppthon_prose"], kinds["cppthon_url"], kinds["global_reference"]) == (123, 16, 558)
     assert len({c.task_id for c in changes if c.kind.startswith("cppthon")}) == 133
     typing_fields = Counter(c.field for c in changes if c.kind == "typing_import")
-    assert (typing_fields["python_prompt"], typing_fields["reference_python"]) == (36, 35)
+    assert (typing_fields["python_prompt"], typing_fields["reference_python"]) == (36, 36)   # MBPP sanitized
     assert len({c.task_id for c in changes if c.kind == "typing_import"}) == 33

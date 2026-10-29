@@ -1,0 +1,29 @@
+"""The corrected solution sets in corrections/ (spec 2026-10-28-corrected-solution-sets-design.md).
+
+A corrected set sits beside its published set and never overwrites it. Every entry must say what changed,
+why, and who made the change, so an entry without a note is refused.
+"""
+
+from pathlib import Path
+
+import yaml
+
+
+def _entries(path: Path, fields: tuple[str, ...]) -> list[dict]:
+    """The entries under `tasks:`; SystemExit naming the entry when a field is missing or empty, or a task_id repeats."""
+    entries = yaml.safe_load(Path(path).read_text(encoding="utf-8"))["tasks"]
+    seen: set[str] = set()
+    for entry in entries:
+        name = entry.get("task_id") or "<no task_id>"
+        missing = [f for f in fields if not str(entry.get(f) or "").strip()]
+        if missing:
+            raise SystemExit(f"{path}: entry {name} lacks {', '.join(missing)}")
+        if name in seen:
+            raise SystemExit(f"{path}: {name} appears more than once")
+        seen.add(name)
+    return entries
+
+
+def load_reference_edits(path: Path) -> dict[str, tuple[str, str]]:
+    """task_id -> (text replaced, replacement), for load_tasks."""
+    return {e["task_id"]: (e["replace"], e["with"]) for e in _entries(path, ("task_id", "replace", "with", "note"))}

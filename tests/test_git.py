@@ -18,7 +18,8 @@ def edit(path: str) -> None:
 
 
 def test_frozen_paths_are_what_can_change_results():
-    assert FROZEN_PATHS == ("src", "configs", "prompts", "docker", "harness", "data/tasks", "pyproject.toml")
+    assert FROZEN_PATHS == ("src", "configs", "prompts", "docker", "harness", "corrections", "data/tasks",
+                            "pyproject.toml")
 
 
 def test_edits_outside_the_frozen_paths_do_not_block_a_main_run(commit):
@@ -30,7 +31,7 @@ def test_edits_outside_the_frozen_paths_do_not_block_a_main_run(commit):
 
 
 @pytest.mark.parametrize("path", ["src/a.py", "configs/experiment.yaml", "prompts/new.txt", "data/tasks/tasks.jsonl",
-                                  "pyproject.toml"])
+                                  "corrections/references_corrected.yaml", "pyproject.toml"])
 def test_edits_in_a_frozen_path_block_a_main_run(commit, path):
     commit(FILES)
     edit(path)

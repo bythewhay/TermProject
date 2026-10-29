@@ -19,7 +19,7 @@ _TYPING_NAMES = frozenset(typing.__all__)
 @dataclass(frozen=True)
 class Correction:
     task_id: str
-    field: str   # "cpp_prompt" | "cpp_tests" | "python_prompt" | "reference_python"
+    field: str   # "cpp_prompt" | "cpp_tests" | "python_prompt" | "reference_python" | "reference_python_corrected"
     kind: str    # "cppthon_prose" | "cppthon_url" | "global_reference" | "typing_import"
     line: int    # 1-based line within the field
     before: str  # the whole line before any correction (one record per occurrence;
@@ -91,14 +91,19 @@ def _add_typing_imports(task_id: str, field: str, text: str) -> tuple[str, list[
 
 def correct_task(task: Task) -> tuple[Task, list[Correction]]:
     """"cppthon" -> "python" inside URLs, "C++" elsewhere (cpp_prompt); `auto candidate = f;` -> `::f` (cpp_tests);
-    typing names a typed signature uses without importing them are imported (python_prompt, reference_python)."""
+    typing names a typed signature uses without importing them are imported (python_prompt, reference_python,
+    reference_python_corrected)."""
     prompt, prompt_changes = _correct_field(task.task_id, "cpp_prompt", task.cpp_prompt, _fix_prompt_line)
     tests, test_changes = _correct_field(task.task_id, "cpp_tests", task.cpp_tests, _fix_tests_line)
     py_prompt, py_prompt_changes = _add_typing_imports(task.task_id, "python_prompt", task.python_prompt)
     reference, reference_changes = (_add_typing_imports(task.task_id, "reference_python", task.reference_python)
                                     if task.reference_python is not None else (None, []))
-    fixed = replace(task, cpp_prompt=prompt, cpp_tests=tests, python_prompt=py_prompt, reference_python=reference)
-    return fixed, prompt_changes + test_changes + py_prompt_changes + reference_changes
+    corrected, corrected_changes = (
+        _add_typing_imports(task.task_id, "reference_python_corrected", task.reference_python_corrected)
+        if task.reference_python_corrected is not None else (None, []))
+    fixed = replace(task, cpp_prompt=prompt, cpp_tests=tests, python_prompt=py_prompt, reference_python=reference,
+                    reference_python_corrected=corrected)
+    return fixed, prompt_changes + test_changes + py_prompt_changes + reference_changes + corrected_changes
 
 
 def write_corrections(corrections: Iterable[Correction], path: Path) -> None:
