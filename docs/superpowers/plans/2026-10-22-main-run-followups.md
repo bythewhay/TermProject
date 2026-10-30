@@ -68,6 +68,11 @@ Done 2026-10-28, before Step 5 (plan `2026-10-28-corrected-solution-sets.md`, sp
 - the few-shot C++ examples are HumanEval-X's: `HumanEval_14_all_prefixes`, `HumanEval_28_concatenate`, `HumanEval_153_Strongest_Extension`;
 - `data/tasks/` regenerated; the design doc, notes and README follow.
 
+Step 5 done 2026-10-29, at commit 291dad6:
+- the image rebuilt with every layer cached (created 2026-10-25 10:16), so its contents are the pinned image's. Its id is now `sha256:e2946a66…`: each `docker build` writes a new build-provenance record, which changes the id even when nothing else changes. Don't rebuild between `study start` and the end of the main run; a new id stops the run and makes `resume` refuse;
+- `.venv/bin/pytest -q`: 487 passed, sandbox tests included;
+- `study dataset`: `kept 512 tasks; excluded 46`. `study check-harness`: `checked 512 tasks: 15 stub failures, 1 with contradictory asserts, 13 HumanEval-X non-passes, 9 of 9 corrected HumanEval-X solutions pass`. `git diff data/tasks` is empty.
+
 Still open, not blocking the freeze:
 - The proposal still lists "its reference solution passes its own tests" as a selection rule, still gives the 474-task counts, and lacks a HumanEval-X citation now that HumanEval-X supplies the few-shot examples (design doc §13, "Proposal disagreement"). Nicholas's edit.
 - `HumanEval_71_triangle_area`, diagnosed 2026-10-28: HumanEval-X's solution doesn't round to 2 decimals as the prompt asks, and HumanEval-X's own tests allow an error of 0.01. With the rounding added, it passes MultiPL-E's harness. The harness is fine. The corrected solution is in `corrections/humaneval_x_corrected.yaml` and passes (done 2026-10-28).
