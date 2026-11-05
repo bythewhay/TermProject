@@ -250,6 +250,11 @@ In thinking mode, every C++-producing reasoning trace (C0, B, B-oracle) is check
 2. **Classify each region:** Python if it parses with Python's `ast` but not cleanly with a C++ parser (`tree-sitter-cpp`). Markers break ties: Python-only (`def f(x):`, `elif`, `for x in …:`, `self.`, `True/False/None`, `and/or/not`, comprehensions) versus C++-only (trailing `;`, `std::`, `#include`, typed declarations). Pseudocode counts as Python only if it parses as Python.
 3. **Separate quoting from drafting (translation calls only):** each normalized Python line (whitespace trimmed, comments dropped) is compared with the Python in the prompt using `difflib`. A line identical or nearly identical (similarity ≥ 0.9) is a **quotation**; a similar but changed line is a **rewrite**; a line with no similar input line is a **new draft**. Rewrites and new drafts both count as drafting.
 4. **Count tokens:** each draft region is tokenized with Qwen3's tokenizer to give draft tokens as a share of reasoning tokens.
+5. **Report what kind of Python each trace holds** (added 2026-11-04, **Nicholas**). A trace's `has_draft` keeps its meaning, and these categories explain it:
+   * Each Python region is a **quotation** (every line copied from the prompt, not a draft), an **edited copy** (some lines copied, some changed, which covers "corrected" code), or a **new draft** (no lines copied).
+   * Python inside prose is counted separately and never makes a trace a draft: **referenced** (the fragment is in the prompt), **new** (clear Python syntax that isn't), or **ambiguous** (valid in both languages). These counts are exploratory, because short fragments can't be classified reliably.
+
+Rules tuned on the development set (2026-11-04): a Markdown list item is prose and never forms a region; a bare `...` line marks skipped code and is ignored; a region holding only comments is not a region; and in C0 traces, `>>>` example lines copied from the prompt are quotation.
 
 **Validation (single researcher):**
 * A short labeling guide (draft, quotation, rewrite, pseudocode, inline mention) is written before labeling.

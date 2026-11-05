@@ -21,13 +21,36 @@ def has_detections(paths: Sequence[Path]) -> bool:
     return any((Path(p) / "detections.jsonl").exists() for p in paths)
 
 
-def draft_tables(paths: Sequence[Path], attempts: Sequence) -> tuple[list[list], list[list]]:
-    """(rate table, within-task table), each a list of rows with the header first."""
-    detections = load_detections(paths)
+def _grouped(paths: Sequence[Path]) -> tuple[dict[tuple, list[dict]], list[tuple]]:
+    """Detections by (kind, config), and those keys in report order."""
     groups: dict[tuple, list[dict]] = defaultdict(list)
-    for d in detections:
+    for d in load_detections(paths):
         groups[(d["kind"], d["config"])].append(d)
     keys = sorted(groups, key=lambda k: (KIND_ORDER.index(k[0]) if k[0] in KIND_ORDER else len(KIND_ORDER), str(k[1])))
+    return groups, keys
+
+
+def category_table(paths: Sequence[Path]) -> list[list]:
+    """Python regions by category and inline fragments per kind and configuration, the header first. Pooled over runs."""
+    groups, keys = _grouped(paths)
+    table = [["kind", "config", "traces", "quotation_regions", "edited_copy_regions", "new_draft_regions",
+              "edited_copy_tokens", "new_draft_tokens", "inline_referenced", "inline_new", "inline_ambiguous",
+              "traces_with_inline_new"]]
+    for kind, config in keys:
+        ds = groups[(kind, config)]
+        regions = [r for d in ds for r in d.get("regions", [])]
+        count = {c: sum(r["category"] == c for r in regions) for c in ("quotation", "edited_copy", "new_draft")}
+        tokens = {c: sum(r["tokens"] for r in regions if r["category"] == c) for c in ("edited_copy", "new_draft")}
+        table.append([kind, config, len(ds), count["quotation"], count["edited_copy"], count["new_draft"],
+                      tokens["edited_copy"], tokens["new_draft"],
+                      sum(d.get("inline_referenced", 0) for d in ds), sum(d.get("inline_new", 0) for d in ds),
+                      sum(d.get("inline_ambiguous", 0) for d in ds), sum(d.get("inline_new", 0) > 0 for d in ds)])
+    return table
+
+
+def draft_tables(paths: Sequence[Path], attempts: Sequence) -> tuple[list[list], list[list]]:
+    """(rate table, within-task table), each a list of rows with the header first."""
+    groups, keys = _grouped(paths)
 
     rate = [["question", "kind", "config", "traces", "drafted", "draft_rate",
              "draft_tokens", "reasoning_tokens", "token_share"]]

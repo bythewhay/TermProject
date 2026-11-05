@@ -13,7 +13,7 @@ from transpile_study.shared.tasks import load_selected_tasks, select_tasks
 from .components import record_tables as rt
 from .components import tables as t
 from .components.attempts import Attempt, build_attempts, s1_python_passed
-from .components.python_drafts import draft_tables, has_detections
+from .components.python_drafts import category_table, draft_tables, has_detections
 
 
 def summary_tables(attempts: Sequence[Attempt], cfg: dict) -> dict[str, list[list]]:
@@ -162,6 +162,8 @@ def write_analysis(config_path: str, paths: Sequence[Path], out_dir: Path, sampl
         rate, within = draft_tables(paths, attempts)
         write_csv(out_dir / "python_drafts.csv", rate)
         write_csv(out_dir / "python_drafts_within_task.csv", within)
+        categories = category_table(paths)
+        write_csv(out_dir / "python_draft_categories.csv", categories)
         lines += ["## Python drafts", "",
                   "Thinking-mode C0 traces (RQ1) and B and B_oracle (BO) traces (RQ2) per configuration: the share with a Python "
                   "draft, and draft tokens as a share of reasoning tokens (§6.3). Pooled over runs.", "",
@@ -169,5 +171,11 @@ def write_analysis(config_path: str, paths: Sequence[Path], out_dir: Path, sampl
                   "### Drafted vs not drafted, within task", "",
                   "Tasks with both drafted and non-drafted runs of the same kind and configuration: mean reasoning tokens "
                   "and pass rate, each averaged per task first and then over tasks.", "",
-                  markdown_table(within)]
+                  markdown_table(within),
+                  "### Region categories and inline Python", "",
+                  "A quotation only copies the prompt and is not a draft. An edited copy is mostly copied with some lines "
+                  "changed, and a new draft copies nothing; both are drafts. Inline counts are exploratory and never make "
+                  "a trace a draft: a fragment in the prompt is referenced, clear Python elsewhere is new, and a fragment "
+                  "valid in both languages is ambiguous.", "",
+                  markdown_table(categories)]
     (out_dir / "summary.md").write_text("\n".join(lines), encoding="utf-8")

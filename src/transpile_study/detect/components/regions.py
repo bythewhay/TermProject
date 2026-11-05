@@ -16,6 +16,7 @@ PYTHON_KEYWORDS = (
 _KEYWORD_COLON = re.compile(r"\s*(?:" + "|".join(PYTHON_KEYWORDS) + r")\b.*:\s*$")
 _THINK_TAG = re.compile(r"</?think>")
 _FENCE = re.compile(r"^\s*(`{3,}|~{3,})\s*(\S*)")
+_LIST_ITEM = re.compile(r"\s*(?:[-*+]|\d+[.)])\s+\S")  # labeling guide: a Markdown list item is prose
 
 
 @dataclass(frozen=True)
@@ -30,7 +31,7 @@ class Region:
 
 def is_code_like(line: str) -> bool:
     stripped = line.strip()
-    if not stripped:
+    if not stripped or _LIST_ITEM.match(line):
         return False
     if len(line) - len(line.lstrip(" ")) >= MIN_INDENT:
         return True
@@ -93,3 +94,10 @@ def find_regions(reasoning: str) -> list[Region]:
             flush()
     flush()
     return sorted(regions, key=lambda r: r.start_line)
+
+
+def prose_lines(reasoning: str, regions: list[Region]) -> list[str]:
+    """The reasoning's lines outside `regions` and outside fence markers."""
+    inside = {n for r in regions for n in range(r.start_line, r.end_line + 1)}
+    lines = _THINK_TAG.sub("", reasoning).split("\n")
+    return [line for n, line in enumerate(lines, 1) if n not in inside and not _FENCE.match(line)]

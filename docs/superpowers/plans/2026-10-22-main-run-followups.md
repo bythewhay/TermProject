@@ -79,6 +79,8 @@ Re-freeze, 2026-11-04, before the main run started and before any hand labels:
 - `.venv/bin/pytest -q`: 517 passed, sandbox tests included. Afterwards, one line of the labeler page's text changed, and `tests/test_labeler.py` passed;
 - `main-run-frozen` moved to this commit. `docker/`, `prompts/`, `configs/` and `data/tasks/` did not change, and the image was not rebuilt, so its id is still `sha256:e2946a66…`.
 
+Detector categories, 2026-11-04, on branch `detector-categories`: region categories, inline counts and the tuned rules (`report/notes.md`, "Python-draft detector: development set and categories"). This changes `src/`, so it merges before `study start` with another re-freeze, or after the main run finishes. Once it's in, `git tag detector-frozen`.
+
 Still open, not blocking the freeze:
 - The proposal still lists "its reference solution passes its own tests" as a selection rule, still gives the 474-task counts, and lacks a HumanEval-X citation now that HumanEval-X supplies the few-shot examples (design doc §13, "Proposal disagreement"). Nicholas's edit.
 - `HumanEval_71_triangle_area`, diagnosed 2026-10-28: HumanEval-X's solution doesn't round to 2 decimals as the prompt asks, and HumanEval-X's own tests allow an error of 0.01. With the rounding added, it passes MultiPL-E's harness. The harness is fine. The corrected solution is in `corrections/humaneval_x_corrected.yaml` and passes (done 2026-10-28).

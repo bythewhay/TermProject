@@ -43,7 +43,11 @@ Record every kind you see in `kinds`, separated by `;`. `detector-eval` reads on
 ## Hard cases
 
 - **`>>>` example lines in C0 prompts:** many C++ prompts carry comment lines such as `// >>> f(("Hi"))` and the expected result. If the model copies them into its reasoning, with or without the `//`, record `quotation`; they don't make `has_draft` yes **(Nicholas)**. A changed example, or one that isn't in the prompt, follows the normal rule.
+- **Markdown list items:** a bulleted or numbered line is prose, even if it contains code-like syntax, so record `inline`. It doesn't form a region with neighboring list items. Code inside a fenced block is unaffected **(Nicholas, added 2026-11-04 during labeling of the development set)**.
+- **Excerpts with `...`:** a bare `...` line marks skipped code, so ignore it. If every other line is copied from the prompt, it's a `quotation`. If any other line is changed or new, the normal rule applies **(Nicholas, added 2026-11-04 after the development set was labeled)**.
 - **Pseudocode that happens to be valid Python:** it counts as Python (§6.3).
+- **Mostly Python, but part of it won't parse:** if a stretch mixes Python-like lines with lines such as `for i from 2 to n:`, the stretch is `pseudocode`, so `no` **(Nicholas, added 2026-11-04 after the development set was labeled)**.
+- **New inline Python:** when you record `inline` for a fragment with clear Python syntax that isn't in the prompt, such as `result = [c for c in s if c.isupper()]`, add `new-inline` to `notes`. Fragments valid in both languages, such as `test_tup[0]`, don't get the note. `has_draft` stays `no` **(Nicholas, added 2026-11-04 after the development set was labeled)**.
 - **Quotation with one changed line:** `yes`. One changed line is enough for that region to count.
 - **A single unfenced line of Python:** `no`, record it as `inline`, since it is not a region **(Claude's call)**.
 - **Python-style example calls,** such as two lines like `first_Digit(123)` and `first_Digit(5)`: apply the normal rule, so two consecutive lines form a region. If they are not in the prompt, answer `yes` and say so in `notes` **(Claude's call)**.

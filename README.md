@@ -153,7 +153,7 @@ One record per (task, condition, configuration, run) goes to `runs/<run-id>/run-
 .venv/bin/study detector-eval --labels taxonomy/detector/dev/labels.csv --path runs/pilot-01 --path runs/pilot-02/run-2
 ```
 
-- **`detect`** looks for Python drafts in the reasoning of a run's thinking-mode C0, B and B-oracle calls. It counts draft tokens with a CPU-only llama server (no GPU layers) on the configured port + 1, so it needs no GPU.
+- **`detect`** looks for Python drafts in the reasoning of a run's thinking-mode C0, B and B-oracle calls. It counts draft tokens with a CPU-only llama server (no GPU layers) on the configured port + 1, so it needs no GPU. Each record also lists the trace's Python regions by category (`quotation`, `edited_copy`, `new_draft`) and counts Python fragments in prose (`inline_referenced`, `inline_new`, `inline_ambiguous`). `analyze` reports these in `python_draft_categories.csv`.
 - **`detector-sample`** samples traces for hand labeling, over-sampling detector positives (`--positive-share`), without writing the detector's verdict. Fill `has_draft` in `labels.csv` with `yes` or `no`; blank rows are skipped, and any other value is an error. It refuses to overwrite a `labels.csv` that already holds hand labels.
 - **`detector-label`** serves a page on `http://127.0.0.1:8093/` for labeling one trace at a time, with the reasoning beside the full prompt the model received. It saves to `labels.csv` as you go, works from the keyboard, and never reads the detector's output. It takes little CPU, so it is fine during a main run.
 - **`detector-eval`** prints the detector's precision and recall against the filled labels.

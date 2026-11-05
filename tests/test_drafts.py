@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from transpile_study.analysis.components.python_drafts import draft_tables
+from transpile_study.analysis.components.python_drafts import category_table, draft_tables
 from transpile_study.detect import stage
 from transpile_study.detect.components.drafts import (
     QUOTE,
@@ -251,6 +251,34 @@ def test_analysis_summary_has_drafts_section_only_with_detections(tmp_run, tmp_p
     summary = (tmp_path / "with" / "summary.md").read_text()
     assert "## Python drafts" in summary and "RQ1" in summary
     assert (tmp_path / "with" / "python_drafts.csv").exists()
+    assert "### Region categories and inline Python" in summary
+    assert (tmp_path / "with" / "python_draft_categories.csv").exists()
+
+
+def test_category_table_counts_regions_tokens_and_inline(tmp_path):
+    path = tmp_path / "run-1"
+    write_calls(path, [
+        thinking_call("B", "```python\ndef add(a, b):\n    return a + b\n```\n", task="t1"),
+        thinking_call("B", "Fixed:\n```python\ndef add(a, b):\n    return a + b + 1\n```\nThen s.lower() too.", task="t2"),
+        thinking_call("B", "```python\nsum_all = 0\nfor v in xs:\n    sum_all += v\n```\nAlso x[0] here.", task="t3"),
+    ])
+    stage.detect_run("unused.yaml", path, count_tokens=fake_count)
+    header, row = category_table([path])
+    values = dict(zip(header, row))
+    assert (values["kind"], values["config"], values["traces"]) == ("B", "c1", 3)
+    assert (values["quotation_regions"], values["edited_copy_regions"], values["new_draft_regions"]) == (1, 1, 1)
+    assert values["edited_copy_tokens"] == fake_count("def add(a, b):\n    return a + b + 1")
+    assert values["new_draft_tokens"] == fake_count("sum_all = 0\nfor v in xs:\n    sum_all += v")
+    assert (values["inline_new"], values["inline_ambiguous"], values["traces_with_inline_new"]) == (1, 1, 1)
+
+
+def test_category_table_reads_detections_without_categories(tmp_path):
+    path = tmp_path / "run-1"
+    path.mkdir()
+    (path / "detections.jsonl").write_text(json.dumps(det("t1", "C0", 1, True, 40, 10, config="baseline")) + "\n")
+    header, row = category_table([path])
+    values = dict(zip(header, row))
+    assert values["traces"] == 1 and values["new_draft_regions"] == 0 and values["inline_new"] == 0
 
 
 def real_translation_call(think, py=PROMPT_PY):
@@ -319,3 +347,85 @@ def test_sampling_refuses_to_overwrite_hand_labels(tmp_path):
     with pytest.raises(SystemExit, match="labels"):
         sample_for_labeling([path], 1, 0.5, 0, out)
     assert "yes" in (out / "labels.csv").read_text()
+
+
+def c0_call(think, prompt="// Add.\nlong add(long a, long b) {", task="t1"):
+    call = thinking_call("C0", think, task=task)
+    call["messages"][-1]["content"] = f"Complete this:\n```cpp\n{prompt}\n```"
+    return call
+
+
+def categories(out):
+    return [r["category"] for r in out["regions"]]
+
+
+def test_a_region_of_prompt_lines_is_a_quotation():
+    out = detect_call(thinking_call("B", "In:\n```python\ndef add(a, b):\n    return a + b\n```\n"), fake_count)
+    (region,) = out["regions"]
+    assert region["category"] == "quotation"
+    assert (region["quoted"], region["rewritten"], region["new"]) == (2, 0, 0)
+    assert region["tokens"] == fake_count("def add(a, b):\n    return a + b")
+    assert (region["start_line"], region["end_line"]) == (3, 4)
+
+
+def test_corrected_prompt_code_is_an_edited_copy_and_a_draft():
+    out = detect_call(thinking_call("B", "Fixed:\n```python\ndef add(a, b):\n    return a + b + 1\n```\n"), fake_count)
+    assert categories(out) == ["edited_copy"] and out["has_draft"]
+    assert out["draft_regions"] == 1
+
+
+def test_python_with_no_prompt_lines_is_a_new_draft():
+    out = detect_call(thinking_call("BO", "```python\nsum_all = 0\nfor v in xs:\n    sum_all += v\n```\n"), fake_count)
+    assert categories(out) == ["new_draft"] and out["has_draft"]
+
+
+def test_c0_python_is_a_new_draft():
+    assert categories(detect_call(c0_call(DRAFT), fake_count)) == ["new_draft"]
+
+
+def test_cpp_regions_get_no_category():
+    assert detect_call(c0_call("```cpp\nint x = 1;\n```"), fake_count)["regions"] == []
+
+
+def test_has_draft_follows_the_categories():
+    out = detect_call(thinking_call("B", "```python\ndef add(a, b):\n    return a + b\n```\n"
+                                         "```python\nsum_all = 0\nfor v in xs:\n    sum_all += v\n```\n"), fake_count)
+    assert categories(out) == ["quotation", "new_draft"]
+    assert out["python_regions"] == 2 and out["draft_regions"] == 1 and out["has_draft"]
+    assert out["draft_tokens"] == out["regions"][1]["tokens"]
+
+
+def test_elided_quotation_is_a_quotation():
+    think = "So:\n```python\ndef add(a, b):\n    ...\n    return a + b\n    ...\n```\n"
+    out = detect_call(thinking_call("BO", think), fake_count)
+    assert categories(out) == ["quotation"] and not out["has_draft"]
+
+
+def test_elision_does_not_excuse_a_changed_line():
+    think = "```python\ndef add(a, b):\n    ...\n    return a + b + 1\n```\n"
+    assert categories(detect_call(thinking_call("BO", think), fake_count)) == ["edited_copy"]
+
+
+def test_a_comment_only_region_is_not_python():
+    out = detect_call(c0_call("```python\n# a note\n```\n"), fake_count)
+    assert out["python_regions"] == 0 and out["regions"] == [] and not out["has_draft"]
+
+
+EXAMPLE_PROMPT = "// Add.\n// >>> add((1), (2))\n// (3)\n// >>> add((4), (5))\n// (9)\nlong add(long a, long b) {"
+
+
+@pytest.mark.parametrize("copied", [">>> add((1), (2))\n(3)", "add((1), (2))\n(3)", "// >>> add((4), (5))\n// (9)"])
+def test_c0_examples_copied_from_the_prompt_are_quotation(copied):
+    out = detect_call(c0_call(f"```python\n{copied}\n```\n", EXAMPLE_PROMPT), fake_count)
+    assert categories(out) == ["quotation"] and not out["has_draft"]
+
+
+def test_a_c0_example_not_in_the_prompt_is_a_draft():
+    out = detect_call(c0_call("```python\nadd((70), (80))\nresult = 150\n```\n", EXAMPLE_PROMPT), fake_count)
+    assert categories(out) == ["new_draft"] and out["has_draft"]
+
+
+def test_inline_counts_are_in_every_detection_and_do_not_set_has_draft():
+    out = detect_call(c0_call("Python would use `s.isalpha()` here, then s.lower() too."), fake_count)
+    assert out["inline_new"] == 2 and not out["has_draft"]
+    assert out["inline_new_examples"] == ["s.isalpha()", "s.lower()"]

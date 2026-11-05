@@ -3,7 +3,12 @@ from transpile_study.detect.components.classify import (
     parses_as_cpp,
     parses_as_python,
 )
-from transpile_study.detect.components.regions import Region, find_regions, is_code_like
+from transpile_study.detect.components.regions import (
+    Region,
+    find_regions,
+    is_code_like,
+    prose_lines,
+)
 
 
 def kinds(reasoning):
@@ -108,3 +113,29 @@ def test_invalid_escape_parses_under_warnings_as_error():
 
 def test_deeply_nested_source_is_not_a_parse():
     assert not parses_as_python("x = " + "-" * 200000 + "1")
+
+
+def test_markdown_list_items_are_not_code_like():
+    assert not is_code_like("- test_tup[0] + test_tup[1]")
+    assert not is_code_like("  * x = 1;")
+    assert not is_code_like("    - a[0]")
+    assert not is_code_like("1. x = y + 1")
+    assert not is_code_like("12) x[0] == 1")
+
+
+def test_a_leading_minus_without_a_space_is_still_code_like():
+    assert is_code_like("-x + y[0] = 1;")
+
+
+def test_markdown_lists_form_no_region():
+    assert find_regions("Outputs:\n\n- a[0] + a[1]\n- a[1] + a[2]\n- a[2] + a[3]\n") == []
+
+
+def test_fenced_list_items_stay_a_region():
+    (r,) = find_regions("```python\n- a[0] + a[1]\n- a[1] + a[2]\n```")
+    assert classify_region(r) == "python"
+
+
+def test_prose_lines_leave_out_regions_and_fence_markers():
+    text = "<think>\nFirst `x` here\n```python\ny = 1\n```\nThen z\n    a = 1\n    b = 2\nEnd\n</think>"
+    assert prose_lines(text, find_regions(text)) == ["", "First `x` here", "Then z", "End", ""]

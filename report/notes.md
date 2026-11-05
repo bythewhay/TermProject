@@ -140,3 +140,33 @@ The fix requires a fence to start its line, and the tests now use `prompts/trans
 In total, 39 of 240 traces became 4 of 240. The main run's generation, evaluation and analysis don't use the detector, and calls record their prompts, so no other result changes. `runs/pilot-01/detections.jsonl` predated the fix and is kept as `detections-before-prompt-fix.jsonl`, because `study detect` would otherwise treat those calls as done.
 
 **Consequence for validation (§6.3).** Flagged traces are much rarer than the sampler's 50% share assumed, so the development set can't be half flagged, and precision will rest on few traces.
+
+## Python-draft detector: development set and categories (2026-11-04)
+
+Nicholas labeled all 50 development traces before seeing the detector's verdicts. Nicholas also decided that quoting Python only references the source, so it isn't a draft, and that the detector should report what kind of Python a trace holds as well as yes or no (design doc §6.3, step 5).
+
+| Detector against the labels | True yes | False yes | False no | True no | Precision | Recall |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Before tuning | 2 | 3 | 1 | 44 | 0.40 | 0.67 |
+| After tuning, `mbpp_389` treated as no | 2 | 0 | 0 | 48 | 1.00 | 1.00 |
+
+**The tuned numbers are not a result:** the rules were tuned on these same traces, and only 2 of them are true drafts. Only the held-out set can report precision and recall.
+
+* **The three false yeses:** two were Markdown bullet lists (`HumanEval_132` C0, `mbpp_470` B), and one was a quotation with `...` lines (`mbpp_628` B-oracle). The rules now handle both.
+* **`mbpp_389` C0:** it was first labeled yes with `draft;pseudocode`, undecided. It mixes Python-like lines with `for i from 2 to n:`, so it doesn't parse as Python, and Nicholas decided it counts as not a draft.
+* **Corrected code:** both true drafts are in B-oracle traces, and both are edited copies of the prompt's Python. No translation trace in this set held an entirely new Python draft.
+
+With the tuned rules, 2 of the 360 thinking traces in the pilots are flagged (both B-oracle), down from 5. The held-out sample's flagged share will be small, so its precision will rest on very few traces. Its recall is the more informative number.
+
+**Inline Python.** Nicholas went back over the 19 traces with an `inline` tick and added a `new-inline` note to 12. Whether a trace has any `inline_new` fragment, against those notes:
+
+| Inline rules | Both | Detector only | Note only | Neither | Precision | Recall |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| First version | 6 | 1 | 6 | 37 | 0.86 | 0.50 |
+| After tuning on these notes | 9 | 0 | 3 | 38 | 1.00 | 0.75 |
+
+Tuning fixed a comprehension pattern that spanned sentences of prose and added `split()`, three-argument `pow` and negative indexes. The detector found only both-language or non-code fragments on the 3 remaining traces (`mbpp_229` B-oracle, `mbpp_470` B, `mbpp_59` C0), such as `arr[1]`, `test_tup[0]` and `n(3n - 2)`.
+
+**Labels changed after seeing the detector.** Nicholas then removed the `new-inline` note from those 3 traces, deferring to the detector, since the guide says fragments like these don't get the note. The detector and the notes now agree on all 50 traces, but that agreement is not independent, so the table above keeps the numbers from before the change. `has_draft` labels were not affected by this.
+
+These numbers come from the traces the rules were tuned on, at trace level, so they aren't a result. `inline_new` is best read as a lower bound, and inline counts stay exploratory. The held-out set gives the first independent check.
