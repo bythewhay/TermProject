@@ -79,7 +79,10 @@ Re-freeze, 2026-11-04, before the main run started and before any hand labels:
 - `.venv/bin/pytest -q`: 517 passed, sandbox tests included. Afterwards, one line of the labeler page's text changed, and `tests/test_labeler.py` passed;
 - `main-run-frozen` moved to this commit. `docker/`, `prompts/`, `configs/` and `data/tasks/` did not change, and the image was not rebuilt, so its id is still `sha256:e2946a66…`.
 
-Detector categories, 2026-11-04, on branch `detector-categories`: region categories, inline counts and the tuned rules (`report/notes.md`, "Python-draft detector: development set and categories"). This changes `src/`, so it merges before `study start` with another re-freeze, or after the main run finishes. Once it's in, `git tag detector-frozen`.
+Second re-freeze, 2026-11-04, before the main run started: region categories, inline counts and the rules tuned on the development set (`report/notes.md`, "Python-draft detector: development set and categories"). The main run's generation and evaluation still don't use the detector; `analyze` only adds a table when detections exist.
+- `study dataset`: `kept 512 tasks; excluded 46`. `study check-harness`: `checked 512 tasks: 15 stub failures, 1 with contradictory asserts, 13 HumanEval-X non-passes, 9 of 9 corrected HumanEval-X solutions pass`. `git diff data/tasks` is empty;
+- `.venv/bin/pytest -q`: 592 passed, sandbox tests included;
+- `main-run-frozen` moved to this commit. `docker/`, `prompts/`, `configs/` and `data/tasks/` did not change, and the image was not rebuilt, so its id is still `sha256:e2946a66…`.
 
 Still open, not blocking the freeze:
 - The proposal still lists "its reference solution passes its own tests" as a selection rule, still gives the 474-task counts, and lacks a HumanEval-X citation now that HumanEval-X supplies the few-shot examples (design doc §13, "Proposal disagreement"). Nicholas's edit.
