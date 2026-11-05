@@ -1,0 +1,10 @@
+[
+ {
+  "role": "system",
+  "content": "You are an expert programmer. Respond with exactly one fenced code block and no other text."
+ },
+ {
+  "role": "user",
+  "content": "Translate the following Python 3 function to C++17. The C++ function must behave exactly like the Python function for every input, and must use this signature:\n\n```cpp\nbool is_nested(std::string string)\n```\n\nReturn the complete C++ function (signature and body) in one ```cpp code block. Do not include a main function, tests, or example usage.\n\n```python\ndef is_nested(string: str) -> bool:\n    stack = []\n    for char in string:\n        if char == '[':\n            stack.append(char)\n        elif stack:\n            stack.pop()\n            if stack:\n                return True\n    return False\n```"
+ }
+]

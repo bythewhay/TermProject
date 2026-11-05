@@ -1,0 +1,244 @@
+<think>
+Okay, I need to translate this Python function into C++17. Let me look at the Python code first. The function skjkasdkd takes a list of integers and returns an integer. The steps are: find all primes in the list, find the maximum prime, then sum the digits of that maximum prime.
+
+First, the C++ function signature is given as long skjkasdkd(std::vector<long> lst). So I need to make sure the C++ function matches that.
+
+In Python, there's a nested function is_prime. In C++, I can't have nested functions, so I'll need to move that into a helper function inside the skjkasdkd function. But since C++ doesn't allow nested functions, I'll have to implement is_prime as a separate function, maybe inside the skjkasdkd function using a lambda or a helper function.
+
+Wait, but in C++17, we can use inline functions or helper functions inside the scope. Maybe I can define is_prime as a helper function inside skjkasdkd. Wait, no, C++ doesn't allow functions inside other functions. So I need to define is_prime as a separate function, perhaps inside the same namespace, but since the problem says to return the complete function, maybe I have to inline it as a lambda or use a helper function inside the skjkasdkd function.
+
+Wait, the problem says to return the complete C++ function (signature and body) in one code block. So the helper function is_prime must be part of the code. But since C++ doesn't allow nested functions, I can't have is_prime inside skjkasdkd. So I need to implement is_prime as a separate function, but since the user hasn't specified any other functions, I need to include it within the code block.
+
+Wait, but the user's instruction says to return the complete C++ function, which is skjkasdkd. So the helper function is_prime must be part of the code. But how to include it? Well, perhaps I can define it as a separate function inside the same translation unit. But since the user wants only the skjkasdkd function, maybe I need to inline it as a lambda or use a helper function inside skjkasdkd.
+
+Alternatively, perhaps I can use a lambda inside skjkasdkd. Wait, but C++17 allows lambda functions. So maybe I can define the is_prime function as a lambda inside skjkasdkd. Let me think.
+
+Wait, the Python code uses a nested function. So in C++, I can't have that, but I can use a lambda. Let me try that.
+
+So in the C++ function, I can have a lambda that checks for primes. Let me think about how to structure that.
+
+So the steps for skjkasdkd:
+
+1. Iterate through the list and collect all primes.
+2. Find the maximum prime in that list.
+3. Convert that max prime to a string, split into digits, sum them.
+
+First, the helper function for checking primes. Let's think about the is_prime function in Python. It checks if n is less than 2, returns False. If n is 2, returns True. If even, returns False. Then checks for divisors from 3 up to sqrt(n), stepping by 2.
+
+So in C++, the is_prime function would be similar. Let me write that as a helper function.
+
+But since the problem requires the entire code to be in the skjkasdkd function's code block, I need to include the helper function inside the same code block. Wait, but in C++, functions can't be nested. So I have to have the helper function outside, but the user's example shows that the code should be a single function. Wait, the user's example says to return the complete C++ function (signature and body) in one code block. So the helper function must be part of that code block. Therefore, I need to include the helper function as part of the code.
+
+Wait, but how? Because in C++, functions can't be nested. So perhaps the helper function is defined inside the same translation unit, but in the code block, it's part of the code. So the code block would include both the skjkasdkd function and the helper function.
+
+Wait, but the user's instruction says to return the complete C++ function (signature and body) in one code block. So maybe the helper function is part of that code block. So the code block would include both the skjkasdkd function and the helper function.
+
+But the user's example shows that the code block should only contain the skjkasdkd function. Wait, the user says: "Return the complete C++ function (signature and body) in one ```cpp code block. Do not include a main function, tests, or example usage."
+
+So the code block must contain only the skjkasdkd function. But the helper function is_prime is needed. Therefore, perhaps the helper function is implemented as a lambda inside the skjkasdkd function.
+
+Wait, but can I use a lambda for is_prime? Let me think. The Python code uses is_prime as a nested function. In C++, I can't have that, but I can use a lambda inside skjkasdkd. Let me try.
+
+So inside skjkasdkd, I can define a lambda that takes an integer and returns a bool. Then, use that lambda to filter the primes.
+
+So the code would look like:
+
+long skjkasdkd(std::vector<long> lst) {
+    auto is_prime = [](long n) -> bool {
+        if (n < 2) return false;
+        if (n == 2) return true;
+        if (n % 2 == 0) return false;
+        for (long i = 3; i <= sqrt(n); i += 2) {
+            if (n % i == 0) return false;
+        }
+        return true;
+    };
+
+    std::vector<long> primes;
+    for (long x : lst) {
+        if (is_prime(x)) {
+            primes.push_back(x);
+        }
+    }
+
+    if (primes.empty()) {
+        // What to return? The Python code would have primes, but if the list is empty, then max(primes) would throw. But in Python, the code would have primes as empty, then max(primes) would raise ValueError. However, in the problem statement, it says the C++ function must behave exactly like the Python function for every input. So need to handle the case where there are no primes in the list. But in the Python code, if the list is empty, then primes is empty, and max(primes) would throw. So the C++ function must also throw an exception in that case. But the Python code may not handle it. Wait, the original Python code: primes = [x for x in lst if is_prime(x)], then max(primes). So if the list is empty, then max(primes) would throw a ValueError. So the C++ function must also throw an exception in that case. However, the problem says the C++ function must behave exactly like the Python function for every input. So if the input list is empty, then the Python code would raise an error. So the C++ function must do the same.
+
+But in C++, the max function for an empty vector would throw an exception. So the code must check if primes is empty and throw an exception. However, the problem says the function returns a long, so perhaps the Python code would have a return value in that case. Wait, no. The Python code would have primes as empty, then max(primes) would throw. So the C++ function must also throw an exception in that case.
+
+But in the problem statement, the user hasn't specified handling that case, so I need to assume that the input list will have at least one prime. Or perhaps the code needs to handle that. But the original Python code doesn't handle it. So the C++ code must also throw an exception if there are no primes.
+
+But the problem says the C++ function must behave exactly like the Python function. So if the Python code raises an error, the C++ code must do the same. So in the C++ code, we need to check if primes is empty, and if so, throw an exception.
+
+But the function's return type is long, so perhaps the code should throw an exception when there are no primes. However, the problem says the function returns a long. So perhaps the original Python code would have a return value even in that case? Wait, no. For example, if the input list is empty, then primes is empty, and max(primes) would raise an error. So the C++ code must also raise an error.
+
+But how to handle that in C++? The function returns a long, but if there are no primes, the code can't return a value. So the C++ function must throw an exception in that case.
+
+So, in the code, after collecting primes, check if primes is empty. If yes, throw an exception. Otherwise, proceed.
+
+But the problem says the C++ function must behave exactly like the Python function. So if the Python code raises an error, the C++ code must do the same. So the C++ code must throw an exception when there are no primes.
+
+Now, the code for the C++ function:
+
+First, the helper function is_prime as a lambda. Then, collect primes. Then check if primes is empty. If yes, throw. Else, find max_prime, then sum the digits.
+
+Now, in C++, the sqrt function is in <cmath>, and we need to include that. Also, the loop for checking primes: the original Python code uses for i in range(3, int(n ** 0.5) + 1, 2). So in C++, the loop would be from 3 to sqrt(n), stepping by 2. But in C++, the loop condition is i <= sqrt(n). Wait, the Python code uses range(3, int(n ** 0.5) + 1, 2). So the upper bound is int(n ** 0.5) + 1. So in C++, the loop would be for (long i = 3; i <= sqrt(n); i += 2). Wait, but sqrt(n) is a floating-point number. So in C++, we can use std::sqrt(n), but we need to cast it to long. Wait, but the loop condition is for i up to sqrt(n). So the loop in C++ would be:
+
+for (long i = 3; i <= std::sqrt(n); i += 2) { ... }
+
+But std::sqrt returns a double, so comparing to i (long) would be okay. However, in C++, the loop may not terminate correctly if the sqrt is not an integer. So the loop in Python is up to int(n ** 0.5) + 1. So in C++, perhaps we should calculate the square root as a long, then add 1. Wait, but the Python code uses int(n ** 0.5) + 1. So for example, if n is 25, n ** 0.5 is 5.0, int is 5, adding 1 gives 6. So the range is from 3 to 6, step 2. So the loop in Python would check i=3,5. Which is correct. So in C++, we can calculate the upper bound as sqrt(n) + 1, but since we are using integer division, perhaps we need to cast to long.
+
+Alternatively, in C++, the loop can be written as:
+
+for (long i = 3; i * i <= n; i += 2) { ... }
+
+Which is a common way to avoid floating-point operations. Because checking i*i <= n is equivalent to i <= sqrt(n). So that's better for avoiding floating-point inaccuracies.
+
+So the is_prime function in C++ would be:
+
+auto is_prime = [](long n) -> bool {
+    if (n < 2) return false;
+    if (n == 2) return true;
+    if (n % 2 == 0) return false;
+    for (long i = 3; i * i <= n; i += 2) {
+        if (n % i == 0) return false;
+    }
+    return true;
+};
+
+This is better because it avoids using sqrt and floating-point operations, which can be more precise and efficient.
+
+Now, the code for skjkasdkd:
+
+long skjkasdkd(std::vector<long> lst) {
+    auto is_prime = [](long n) -> bool {
+        if (n < 2) return false;
+        if (n == 2) return true;
+        if (n % 2 == 0) return false;
+        for (long i = 3; i * i <= n; i += 2) {
+            if (n % i == 0) return false;
+        }
+        return true;
+    };
+
+    std::vector<long> primes;
+    for (long x : lst) {
+        if (is_prime(x)) {
+            primes.push_back(x);
+        }
+    }
+
+    if (primes.empty()) {
+        throw std::domain_error("No primes found");
+    }
+
+    long max_prime = *std::max_element(primes.begin(), primes.end());
+    long sum_digits = 0;
+    std::string str_max = std::to_string(max_prime);
+    for (char d : str_max) {
+        sum_digits += (d - '0');
+    }
+    return sum_digits;
+}
+
+Wait, but the problem says that the function returns a long. However, in the Python code, the sum is an integer. So the C++ code returns a long, which is correct.
+
+But the code needs to include the necessary headers. For example, <vector>, <algorithm>, <string>, <cmath>, <stdexcept>, etc. But the user hasn't mentioned including headers, but in the code block, the code must be compilable. So the code must include the necessary headers.
+
+But the problem says to return the complete C++ function (signature and body) in one code block. However, the code block must include the necessary includes. But the user hasn't specified that, but the code must be valid. So the code should include the necessary headers.
+
+But the user's instruction says to return only the function, not the main function or tests. So the code block must include the necessary includes. However, the user's example shows that the code block should have only the function. But the code can't be compiled without includes. So perhaps the code block should include the necessary includes.
+
+Wait, but the problem says to return the complete C++ function. So the code must be compilable. So the code block should include the necessary includes.
+
+But the user's example code for the Python function does not have any imports, but the C++ code must have includes. So the code block should include the necessary headers.
+
+So, for example, the code will need to include:
+
+#include <vector>
+#include <algorithm>
+#include <string>
+#include <stdexcept>
+
+But the user hasn't mentioned that, but the code must be valid. So the code block must include those headers.
+
+But the problem says to return the complete C++ function (signature and body) in one code block. So the code block must include the function and the necessary includes.
+
+But the user's instruction says to return the function, but the code must be compilable. Therefore, the code block must include the necessary includes.
+
+So the final code would be:
+
+#include <vector>
+#include <algorithm>
+#include <string>
+#include <stdexcept>
+
+long skjkasdkd(std::vector<long> lst) {
+    auto is_prime = [](long n) -> bool {
+        if (n < 2) return false;
+        if (n == 2) return true;
+        if (n % 2 == 0) return false;
+        for (long i = 3; i * i <= n; i += 2) {
+            if (n % i == 0) return false;
+        }
+        return true;
+    };
+
+    std::vector<long> primes;
+    for (long x : lst) {
+        if (is_prime(x)) {
+            primes.push_back(x);
+        }
+    }
+
+    if (primes.empty()) {
+        throw std::domain_error("No primes found");
+    }
+
+    long max_prime = *std::max_element(primes.begin(), primes.end());
+    long sum_digits = 0;
+    std::string str_max = std::to_string(max_prime);
+    for (char d : str_max) {
+        sum_digits += (d - '0');
+    }
+    return sum_digits;
+}
+
+But the user's problem says to return the complete C++ function (signature and body) in one code block. So the code block must include the includes and the function. However, the user's instruction says to return the function, but the code must be compilable.
+
+So the code block should include the necessary headers. But the user's original problem says that the C++ function must behave exactly like the Python function. So in the case where there are no primes, the Python code raises an error. The C++ code must do the same, which is throwing an exception. So the code includes the throw statement.
+
+But the problem says the function returns a long. So the code must handle that. However, the code in the C++ function throws an exception when there are no primes. So that's correct.
+
+Now, checking the code:
+
+- The is_prime lambda is correct.
+- The primes are collected.
+- If primes is empty, throw an exception.
+- Find max_prime using max_element.
+- Convert to string, sum digits.
+
+Yes, that should work.
+
+So the final code block includes the necessary headers and the function.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+from typing import List
+
+def skjkasdkd(lst: List[int]) -> int:
+
+    def is_prime(n: int) -> bool:
+        if n < 2:
+            return False
+        if n == 2:
+            return True
+        if n % 2 == 0:
+            return False
+        for i in range(3, int(n ** 0.5) + 1, 2):
+            if n % i == 0:
+                return False
+        return True
+    primes = [x for x in lst if is_prime(x)]
+    max_prime = max(primes)
+    return sum((int(d) for d in str(max_prime)))

@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trace Labeler</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f6f5f1; --panel: #ffffff; --ink: #22242a; --muted: #686c76; --line: #dcdbd4;
+  --accent: #2f5fb3; --yes: #1e7a4c; --no: #a63d32; --warn: #8a5a00; --code: #fbfaf7;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17181b; --panel: #212328; --ink: #e8e8e6; --muted: #a0a3ab; --line: #383b42;
+    --accent: #84aaf0; --yes: #5cc48f; --no: #ec8579; --warn: #e0b45c; --code: #1b1c20;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; height: 100dvh;
+}
+select { max-width: 100%; min-width: 0; }
+header, footer { background: var(--panel); padding: 10px 16px; }
+header { border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+footer { border-top: 1px solid var(--line); display: grid; gap: 8px; }
+h1 { font-size: 14px; margin: 0; font-weight: 600; }
+.progress { flex: 1 1 140px; min-width: 120px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.progress div { height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; flex-basis: 100%; }
+.kind { font-weight: 700; color: var(--accent); }
+.dim { color: var(--muted); }
+main { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; gap: 1px; background: var(--line); }
+main.split { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+section { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; background: var(--code); }
+section h2 { margin: 0; padding: 6px 16px; font-size: 12px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--panel); }
+pre { margin: 0; padding: 12px 16px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+#prompt { overflow: auto; min-height: 0; }
+#prompt h3 { margin: 0; padding: 10px 16px 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+#prompt pre { overflow: visible; padding-top: 4px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+button, select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; min-height: 32px; }
+button { cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.answer { font-weight: 600; min-width: 84px; }
+button.answer.on[data-v="yes"] { background: var(--yes); border-color: var(--yes); color: var(--panel); }
+button.answer.on[data-v="no"] { background: var(--no); border-color: var(--no); color: var(--panel); }
+kbd { font: 11px ui-monospace, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0 3px; margin-left: 3px; }
+button.answer.on kbd { color: inherit; border-color: currentColor; }
+label.k { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+textarea { width: 100%; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; resize: vertical; min-height: 34px; }
+.spacer { flex: 1; }
+#state { min-width: 70px; text-align: right; color: var(--muted); }
+#state.error { color: var(--no); font-weight: 600; }
+#state.dirty { color: var(--warn); }
+dialog { width: min(760px, calc(100vw - 32px)); max-height: 80vh; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 0; }
+dialog pre { max-height: 66vh; font-family: inherit; }
+dialog .row { padding: 8px 16px; border-bottom: 1px solid var(--line); }
+@media (max-width: 760px) {
+  body { height: auto; min-height: 100dvh; }
+  main.split { grid-template-columns: minmax(0, 1fr); }
+  section > pre, #prompt { max-height: 50vh; }
+  footer { position: sticky; bottom: 0; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Trace labeler <span class="dim" id="set"></span></h1>
+  <div class="progress" role="progressbar" aria-label="Labeled traces" id="bar"><div id="fill"></div></div>
+  <span id="count" class="dim"></span>
+  <select id="show" aria-label="Which traces to step through">
+    <option value="all">All traces</option>
+    <option value="todo">Unlabeled</option>
+    <option value="unsure">Unsure</option>
+  </select>
+  <select id="jump" aria-label="Jump to trace"></select>
+  <button id="guide-open" type="button">Guide <kbd>g</kbd></button>
+  <div class="meta">
+    <span class="kind" id="m-kind"></span>
+    <span id="m-task"></span>
+    <span class="dim" id="m-run"></span>
+    <span class="dim" id="m-rule"></span>
+  </div>
+</header>
+
+<main id="panes">
+  <section>
+    <h2>Reasoning</h2>
+    <pre id="reasoning" tabindex="0"></pre>
+  </section>
+  <section id="prompt-pane" hidden>
+    <h2>Prompt sent to the model (not part of the reasoning)</h2>
+    <div id="prompt" tabindex="0"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="row">
+    <strong>Python draft?</strong>
+    <button class="answer" data-v="yes" type="button">Yes<kbd>y</kbd></button>
+    <button class="answer" data-v="no" type="button">No<kbd>n</kbd></button>
+    <button id="clear" type="button">Clear<kbd>c</kbd></button>
+    <span class="spacer"></span>
+    <span id="state" role="status"></span>
+    <button id="prev" type="button">Back<kbd>←</kbd></button>
+    <button id="next" type="button">Next<kbd>→</kbd></button>
+    <button id="todo" type="button">Next unlabeled<kbd>Enter</kbd></button>
+  </div>
+  <div class="row" id="kinds"></div>
+  <div class="row">
+    <textarea id="notes" rows="1" placeholder="Notes" aria-label="Notes" autocomplete="off"></textarea>
+    <button id="unsure" type="button">Mark unsure<kbd>u</kbd></button>
+  </div>
+</footer>
+
+<dialog id="guide">
+  <div class="row"><strong>Labeling guide</strong><span class="spacer"></span><button id="guide-close" type="button">Close</button></div>
+  <pre id="guide-text"></pre>
+</dialog>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const UNSURE = "unsure:";
+let rows = [], kinds = [], index = 0, loadToken = 0, noteTimer = null, notesEdited = false;
+let saving = Promise.resolve(), saveFailed = false;
+
+const done = (r) => r.has_draft !== "";
+const isUnsure = (r) => r.notes.trim().toLowerCase().startsWith(UNSURE);
+const current = () => rows[index];
+
+function parseId(id) {
+  const [path, task, kind, config, run] = id.split("@").map(decodeURIComponent);
+  return { path, task, kind, config, run };
+}
+
+async function api(url, options) {
+  const res = await fetch(url, options);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+function setState(text, cls = "") {
+  $("state").textContent = text;
+  $("state").className = cls;
+}
+
+function renderProgress() {
+  const n = rows.filter(done).length;
+  $("count").textContent = `${n} of ${rows.length} labeled`;
+  $("fill").style.width = rows.length ? `${100 * n / rows.length}%` : "0";
+  $("bar").setAttribute("aria-valuenow", String(n));
+  $("bar").setAttribute("aria-valuemax", String(rows.length));
+  for (const [i, r] of rows.entries()) $("jump").options[i].textContent = optionText(r, i);
+}
+
+function optionText(r, i) {
+  const p = parseId(r.trace_id);
+  const mark = !done(r) ? "·" : r.has_draft === "yes" ? "Y" : "N";
+  return `${mark} ${i + 1}. ${p.kind} ${p.task} (run ${p.run})`;
+}
+
+function renderLabel() {
+  const r = current();
+  for (const b of document.querySelectorAll(".answer")) {
+    const on = b.dataset.v === r.has_draft;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  const selected = r.kinds ? r.kinds.split(";") : [];
+  for (const box of document.querySelectorAll("#kinds input")) box.checked = selected.includes(box.value);
+  if (document.activeElement !== $("notes")) $("notes").value = r.notes;
+}
+
+function messageBlocks(message) {
+  const role = document.createElement("h3"), text = document.createElement("pre");
+  role.textContent = message.role;
+  text.textContent = message.content;
+  return [role, text];
+}
+
+async function show(i) {
+  await flushNotes();
+  $("notes").blur();   // keys pressed next must not land in the next trace's notes
+  index = i;
+  const r = current(), p = parseId(r.trace_id), token = ++loadToken;
+  $("jump").value = String(i);
+  $("m-kind").textContent = p.kind === "BO" ? "B-oracle" : p.kind;
+  $("m-task").textContent = p.task;
+  $("m-run").textContent = `${p.path}, run ${p.run}`;
+  $("m-rule").textContent = p.kind === "C0"
+    ? "Any Python region is a draft, except >>> example lines copied from the prompt."
+    : "Quotation alone is not a draft; any rewritten or new line is.";
+  $("notes").value = r.notes;
+  renderLabel();
+  $("reasoning").textContent = "Loading…";
+  try {
+    const t = await api(`/api/trace?id=${encodeURIComponent(r.trace_id)}`);
+    if (token !== loadToken) return;
+    $("reasoning").textContent = t.reasoning;
+    $("reasoning").scrollTop = 0;
+    const hasPrompt = t.prompt.length > 0;
+    $("prompt-pane").hidden = !hasPrompt;
+    $("panes").classList.toggle("split", hasPrompt);
+    $("prompt").replaceChildren(...t.prompt.flatMap(messageBlocks));
+    $("prompt").scrollTop = 0;
+  } catch (e) {
+    if (token === loadToken) $("reasoning").textContent = `Could not load this trace: ${e.message}`;
+  }
+}
+
+function save(r) {
+  setState("Saving…", "dirty");
+  const body = JSON.stringify({ trace_id: r.trace_id, has_draft: r.has_draft, notes: r.notes,
+                                kinds: r.kinds ? r.kinds.split(";") : [] });
+  saving = saving.then(() => api("/api/label", { method: "POST", body,
+                                                 headers: { "Content-Type": "application/json" } }))
+    .then(() => { saveFailed = false; setState("Saved"); })
+    .catch((e) => { saveFailed = true; setState(`NOT SAVED: ${e.message}`, "error"); });
+  return saving;
+}
+
+function setAnswer(value) {
+  const r = current();
+  r.has_draft = r.has_draft === value ? "" : value;
+  renderLabel();
+  renderProgress();
+  save(r);
+}
+
+function toggleKind(kind) {
+  const r = current();
+  const selected = new Set(r.kinds ? r.kinds.split(";") : []);
+  selected.has(kind) ? selected.delete(kind) : selected.add(kind);
+  r.kinds = kinds.filter((k) => selected.has(k)).join(";");
+  renderLabel();
+  save(r);
+}
+
+// Only an edit may save notes: the box is empty while the page loads, and must never overwrite a saved note.
+function flushNotes() {
+  clearTimeout(noteTimer);
+  noteTimer = null;
+  if (!notesEdited) return saving;
+  notesEdited = false;
+  const r = current();
+  r.notes = $("notes").value;
+  return save(r);
+}
+
+function step(direction) {
+  const filter = $("show").value;
+  const match = (r) => filter === "all" || (filter === "todo" ? !done(r) : isUnsure(r));
+  for (let n = 1; n <= rows.length; n++) {
+    const i = (index + direction * n + rows.length * n) % rows.length;
+    if (match(rows[i])) return show(i);
+  }
+  setState(filter === "todo" ? "All labeled" : "None to show");
+}
+
+function nextUnlabeled() {
+  for (let n = 1; n <= rows.length; n++) {
+    const i = (index + n) % rows.length;
+    if (!done(rows[i])) return show(i);
+  }
+  setState("All labeled");
+}
+
+function markUnsure() {
+  const box = $("notes");
+  if (!box.value.trim().toLowerCase().startsWith(UNSURE)) {
+    box.value = `${UNSURE} ${box.value}`.trimEnd() + " ";
+    notesEdited = true;
+    flushNotes();
+  }
+  box.focus();
+}
+
+async function openGuide() {
+  const { text } = await api("/api/guide");
+  $("guide-text").textContent = text || "No labeling_guide.md found beside this set.";
+  $("guide").showModal();
+}
+
+function onKey(e) {
+  if (e.target === $("notes")) {
+    if (e.key === "Escape") $("notes").blur();
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey || $("guide").open || e.target.tagName === "SELECT") return;
+  const keyed = { y: () => setAnswer("yes"), n: () => setAnswer("no"), c: () => setAnswer(current().has_draft),
+                  u: markUnsure, g: openGuide, ArrowLeft: () => step(-1), ArrowRight: () => step(1) };
+  if (e.key === "Enter" && e.target.tagName !== "BUTTON") keyed.Enter = nextUnlabeled;
+  const number = Number(e.key);
+  const action = keyed[e.key] || (number >= 1 && number <= kinds.length ? () => toggleKind(kinds[number - 1]) : null);
+  if (action) { e.preventDefault(); action(); }
+}
+
+async function init() {
+  const data = await api("/api/labels");
+  rows = data.rows; kinds = data.kinds;
+  $("set").textContent = data.name;
+  for (const [i, kind] of kinds.entries()) {
+    const label = document.createElement("label"), box = document.createElement("input"), key = document.createElement("kbd");
+    label.className = "k"; box.type = "checkbox"; box.value = kind; key.textContent = i + 1;
+    box.addEventListener("change", () => toggleKind(kind));
+    label.append(box, kind, key);
+    $("kinds").append(label);
+  }
+  for (const [i, r] of rows.entries()) $("jump").add(new Option(optionText(r, i), String(i)));
+  renderProgress();
+  const first = rows.findIndex((r) => !done(r));
+  if (rows.length) await show(first < 0 ? 0 : first);
+}
+
+for (const b of document.querySelectorAll(".answer")) b.addEventListener("click", () => setAnswer(b.dataset.v));
+$("clear").addEventListener("click", () => setAnswer(current().has_draft));
+$("prev").addEventListener("click", () => step(-1));
+$("next").addEventListener("click", () => step(1));
+$("todo").addEventListener("click", nextUnlabeled);
+$("unsure").addEventListener("click", markUnsure);
+$("jump").addEventListener("change", (e) => show(Number(e.target.value)));
+$("guide-open").addEventListener("click", openGuide);
+$("guide-close").addEventListener("click", () => $("guide").close());
+$("notes").addEventListener("input", () => {
+  clearTimeout(noteTimer);
+  notesEdited = true;
+  setState("Unsaved", "dirty");
+  noteTimer = setTimeout(flushNotes, 500);
+});
+$("notes").addEventListener("blur", flushNotes);
+document.addEventListener("keydown", onKey);
+window.addEventListener("beforeunload", (e) => {
+  if (notesEdited || saveFailed) e.preventDefault();
+});
+init().catch((e) => setState(`Could not load: ${e.message}`, "error"));
+</script>
+</body>
+</html>

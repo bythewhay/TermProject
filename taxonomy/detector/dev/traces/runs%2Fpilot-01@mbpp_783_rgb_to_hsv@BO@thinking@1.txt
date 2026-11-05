@@ -1,0 +1,446 @@
+<think>
+Okay, I need to translate the given Python function rgb_to_hsv into C++17. Let's start by understanding the Python code thoroughly.
+
+The Python function takes three integers r, g, b, which are the RGB values. It converts them to floats by dividing by 255.0. Then calculates max and min of the three values. The delta (df) is the difference between max and min. 
+
+For the hue calculation (h), there are several cases depending on which of r, g, b is the max. If all are equal (mx == mn), h is 0. Otherwise, based on which is max, it computes h using the formula involving the other two values. The hue is then adjusted with modulo 360 to ensure it's within 0-360.
+
+For saturation (s), if mx is 0, s is 0. Otherwise, it's (df/mx)*100. Value (v) is mx * 100.
+
+Now, translating this to C++. The C++ function signature is given as std::vector<float> rgb_to_hsv(long r, long g, long b). So the function will return a vector of three floats: h, s, v.
+
+First, I need to convert the RGB values to floats by dividing by 255.0. In C++, I can do that with static_cast<float>(r)/255.0f, but since the parameters are long, maybe they are integers. Wait, the Python function uses int, but the C++ function uses long. But in C++, long is a type, but when converting to float, it's straightforward.
+
+So, in C++, the function will take r, g, b as longs. Then, convert them to floats by dividing by 255.0f. Then compute mx as the maximum of the three, mn as the minimum.
+
+Then compute df = mx - mn.
+
+For the hue calculation, the same logic applies. But in C++, we need to handle the conditions. Let's think about the conditions:
+
+if (mx == mn) then h = 0.0f.
+
+Else, check which is max. For example, if mx == r, then compute h as (60 * ((g - b)/df) + 360) % 360. But wait, in Python, the modulo operation is done with %, which in C++ is also the same. However, since the result of the calculation could be negative, we need to ensure that the modulo operation gives the correct result. Wait, in Python, the modulo operator returns a result with the same sign as the divisor. But in C++, the result of % has the same sign as the dividend. However, in the Python code, the calculation is (something) % 360. For example, if the calculation is 370, then 370 % 360 is 10. But if it's negative, like -10, then in Python, -10 % 360 is 350. But in C++, the modulo operation for negative numbers may give a different result. Wait, but in the Python code, the formula is (60 * ((g - b)/df) + 360) % 360. Let's think: the term (g - b)/df could be positive or negative. Let's take an example. Suppose (g - b)/df is 2. Then 60 * 2 = 120 + 360 = 480. 480 % 360 = 120. If (g - b)/df is -1, then 60 * -1 = -60 + 360 = 300. 300 % 360 is 300. So the Python code uses the modulo to ensure it's in the 0-360 range. 
+
+In C++, the same logic applies. But when using the modulo operator, if the result is negative, we need to adjust it. Wait, but in the Python code, the calculation is (something) % 360. For example, if the calculation is (something) is 370, then 370 % 360 is 10. If it's -10, then in Python, -10 % 360 is 350. But in C++, (-10) % 360 is -10. So to get the same result as Python, we need to adjust the value. However, in the Python code, the formula is (60 * ... + 360) % 360. Let's think: for example, if the calculation (60 * ... + 360) is 480, then 480 % 360 is 120. If it's 360, then 0. If it's 360 + 10 = 370, then 10. If it's 360 - 10 = 350, then 350. But if the calculation is (something) that is negative, like 360 - 10 = 350. Wait, no. Let me think again. The formula in Python is (60 * ((g - b)/df) + 360) % 360. So for example, if (g - b)/df is 2, then 60*2 is 120, plus 360 is 480. 480 % 360 is 120. If (g - b)/df is -1, then 60*-1 is -60, plus 360 is 300. 300 % 360 is 300. If (g - b)/df is -2, then 60*-2 = -120 + 360 = 240. 240 % 360 is 240. If (g - b)/df is -3, then 60*-3 = -180 + 360 = 180. 180 % 360 is 180. If (g - b)/df is -0.5, then 60 * -0.5 = -30 + 360 = 330. 330 % 360 is 330. So in all these cases, the modulo operation ensures that the value is between 0 and 360. 
+
+But in C++, when using the modulo operator, if the result is negative, it's not adjusted. For example, (-10) % 360 is -10. So to get the same result as Python, we need to adjust it. So perhaps in C++, after computing the value, we can add 360 if the result is negative, then take modulo 360 again. Wait, but in Python, the modulo operation already handles that. So how to replicate that in C++?
+
+Alternatively, perhaps we can compute (value % 360 + 360) % 360 to ensure it's positive. Wait, let's see. For example, if the value is -10, then (-10 % 360) is -10. Then adding 360 gives 350, then mod 360 is 350. Which is the same as Python's result. Similarly, if the value is 370, then 370 % 360 is 10, which is correct. So in C++, to replicate the Python's modulo behavior, we can do (value % 360 + 360) % 360. Wait, but that would be redundant. Wait, no. Let me think. For example, if the value is 370, then 370 % 360 is 10. So adding 360 gives 370, then mod 360 is 10. So that's the same. If the value is -10, then (-10 % 360) is -10. Adding 360 gives 350, mod 360 is 350. So that's the same as Python. So the correct way to compute the modulo in C++ to match Python's behavior is to use (value % 360 + 360) % 360. Wait, but that's not necessary. Wait, in Python, the modulo operator returns a result with the same sign as the divisor. So for example, -10 % 360 is 350. So in C++, to get that, we can compute (value % 360 + 360) % 360. But perhaps a better way is to compute (value % 360 + 360) % 360. Wait, but that's redundant. Let me think again. For example, if value is 370, then value % 360 is 10. Adding 360 gives 370, mod 360 is 10. So same as before. If value is -10, then value % 360 is -10. Adding 360 gives 350. mod 360 is 350. Which is correct. So the code for the hue calculation in C++ would be:
+
+h = (60 * ((g - b)/df) + 360) % 360;
+
+But in C++, that would give negative values if the calculation is negative. So to adjust for that, we need to add 360 and then mod again. So perhaps:
+
+h = ((60 * ((g - b)/df) + 360) % 360 + 360) % 360;
+
+Wait, but that's not necessary. Let me think. Suppose the calculation is 360, then 360 % 360 is 0. Which is correct. If the calculation is 360 + 10 = 370, then 370 % 360 is 10. So that's correct. If the calculation is 360 - 10 = 350, then 350 % 360 is 350. Which is correct. So in C++, the modulo operation will give the correct result for positive numbers. But for negative numbers, the modulo operation gives a negative result. So for example, if the calculation is 300, then 300 % 360 is 300. Which is correct. If the calculation is -60, then -60 % 360 is -60. Which is not correct. So to get the same result as Python, we need to adjust for that. 
+
+So, in the C++ code, after computing the value, we can do:
+
+h = (value % 360 + 360) % 360;
+
+But perhaps the correct way is to compute (value % 360 + 360) % 360. Wait, but that would be equivalent to (value % 360) % 360. No, wait. Let me think. Let's take value = -60. Then value % 360 is -60. Then adding 360 gives 300. Then mod 360 is 300. Which is the same as Python's result. So yes, that's the correct approach.
+
+So for the C++ code, the hue calculation would be:
+
+if (mx == r) {
+    h = (60 * ((g - b)/df) + 360) % 360;
+    h = (h + 360) % 360;
+} else if (mx == g) {
+    h = (60 * ((b - r)/df) + 120) % 360;
+    h = (h + 360) % 360;
+} else if (mx == b) {
+    h = (60 * ((r - g)/df) + 240) % 360;
+    h = (h + 360) % 360;
+}
+
+Wait, but perhaps there's a better way. Alternatively, compute the value, then add 360 and then mod again. So, for example, in the code:
+
+h = ((60 * ((g - b)/df) + 360) % 360 + 360) % 360;
+
+But that's the same as (value % 360 + 360) % 360. So perhaps in the code, after computing the value, we can add 360 and mod again. 
+
+But how to handle the division in C++. In the Python code, (g - b)/df is a float. So in C++, we need to perform floating-point division. So for example, (g - b) is a float, divided by df, which is a float. So in C++, we need to cast the variables to float. 
+
+So the steps for the C++ function:
+
+1. Convert r, g, b to floats by dividing by 255.0f. Wait, but in C++, the parameters are long. So:
+
+float r_float = static_cast<float>(r) / 255.0f;
+float g_float = static_cast<float>(g) / 255.0f;
+float b_float = static_cast<float>(b) / 255.0f;
+
+But perhaps more efficiently, we can compute them as:
+
+float r = static_cast<float>(r) / 255.0f;
+float g = static_cast<float>(g) / 255.0f;
+float b = static_cast<float>(b) / 255.0f;
+
+Then compute mx as max(r, g, b), mn as min(r, g, b). 
+
+Then df = mx - mn.
+
+Then, if mx == mn, h is 0.0f. 
+
+Else, check which is max. For example, if mx == r, then compute the formula. 
+
+But in C++, comparing floating points for equality can be tricky. Wait, but in the Python code, the condition is mx == mn, which is when all three are equal. But in practice, due to floating point precision, this may not be exact. However, the original code uses exact equality. So in C++, the same logic applies. So the code will check if mx equals mn. 
+
+But wait, in the Python code, mx and mn are floats. So in C++, the same applies. So the code will check if mx == mn. 
+
+So in the C++ code, the code would be:
+
+if (mx == mn) {
+    h = 0.0f;
+} else {
+    if (mx == r) {
+        h = (60.0f * ((g - b)/df) + 360.0f) % 360.0f;
+    } else if (mx == g) {
+        h = (60.0f * ((b - r)/df) + 120.0f) % 360.0f;
+    } else if (mx == b) {
+        h = (60.0f * ((r - g)/df) + 240.0f) % 360.0f;
+    }
+    h = (h + 360.0f) % 360.0f;
+}
+
+Wait, but the code in the Python function does (something) % 360. So after computing the value, we need to adjust for negative numbers. So perhaps, after the initial calculation, we need to add 360 and then mod again. 
+
+So for each case, after calculating the h value, we can do h = (h + 360.0f) % 360.0f. 
+
+But in the Python code, the formula is (something) % 360. So for example, if the calculation is 370, then 370 % 360 is 10. If it's 360, then 0. If it's 350, then 350. If it's -10, then in Python, that would be 350. 
+
+So in C++, to get the same result, we need to adjust the h value. So the code for each case would be:
+
+h = (60 * ((g - b)/df) + 360) % 360;
+h = (h + 360) % 360;
+
+But perhaps that's redundant. Let me think. For example, if the value is 370, then 370 % 360 is 10. Then adding 360 is 370, mod 360 is 10. So same result. If the value is -10, then (-10 % 360) is -10. Adding 360 gives 350. mod 360 is 350. So that's correct. 
+
+So the code would be:
+
+h = (60.0f * ((g - b)/df) + 360.0f) % 360.0f;
+h = (h + 360.0f) % 360.0f;
+
+But perhaps this is unnecessary. Let's take an example. Suppose the calculation is 360. Then 360 % 360 is 0. Then adding 360 gives 360, mod 360 is 0. Same result. If the calculation is 360 + 10 = 370, then 370 % 360 is 10. Then adding 360 gives 370, mod 360 is 10. So same result. If the calculation is 360 - 10 = 350, then 350 % 360 is 350. Adding 360 gives 710, mod 360 is 710 - 360*1 = 350. So same result. So the code is redundant. But to ensure that the result is in the 0-360 range, perhaps adding 360 and mod again is necessary. 
+
+Alternatively, perhaps in C++, the modulo operator with a positive divisor returns a positive result. Wait, no. For example, (-10) % 360 is -10. So in C++, the modulo operator returns a negative result if the dividend is negative. So to get the same result as Python, we need to adjust. 
+
+So in the code, after calculating the value, we can do:
+
+h = fmod(value, 360.0f);
+
+But fmod returns the remainder. However, fmod can be used with floating points. Wait, but in C++, the standard library has std::fmod. So, perhaps the code should use that. 
+
+But the problem is that in C++, the % operator is for integers. So for floating points, we need to use std::fmod. 
+
+So, the code would be:
+
+float temp = 60.0f * ((g - b)/df) + 360.0f;
+h = std::fmod(temp, 360.0f);
+if (h < 0.0f) {
+    h += 360.0f;
+}
+
+But that's another way to handle it. However, perhaps the code can be written as:
+
+h = (60.0f * ((g - b)/df) + 360.0f) % 360.0f;
+h = (h + 360.0f) % 360.0f;
+
+But this is not correct. Wait, because if the value is 370, then 370 % 360 is 10. Then adding 360 gives 370, mod 360 is 10. So same as before. If the value is -10, then -10 % 360 is -10. Adding 360 gives 350, mod 360 is 350. Which is correct. 
+
+So the code for each case would be:
+
+h = (60.0f * ((g - b)/df) + 360.0f) % 360.0f;
+h = (h + 360.0f) % 360.0f;
+
+But perhaps this is redundant. But to ensure that the result is in the correct range, it's better to do that. 
+
+Now, moving on to the saturation (s) and value (v). 
+
+In Python, if mx == 0, then s is 0. Else, s = df / mx * 100. 
+
+In C++, the same logic applies. So:
+
+if (mx == 0.0f) {
+    s = 0.0f;
+} else {
+    s = (df / mx) * 100.0f;
+}
+
+v is mx * 100.0f.
+
+So the code for s and v is straightforward.
+
+Putting it all together:
+
+The function will return a vector<float> with h, s, v. 
+
+Now, in C++, the code would look like:
+
+#include <vector>
+#include <cmath>
+
+std::vector<float> rgb_to_hsv(long r, long g, long b) {
+    float r_float = static_cast<float>(r) / 255.0f;
+    float g_float = static_cast<float>(g) / 255.0f;
+    float b_float = static_cast<float>(b) / 255.0f;
+
+    float mx = std::max(r_float, std::max(g_float, b_float));
+    float mn = std::min(r_float, std::min(g_float, b_float));
+    float df = mx - mn;
+
+    float h = 0.0f;
+    if (mx == mn) {
+        h = 0.0f;
+    } else {
+        if (mx == r_float) {
+            h = (60.0f * ((g_float - b_float) / df) + 360.0f) % 360.0f;
+        } else if (mx == g_float) {
+            h = (60.0f * ((b_float - r_float) / df) + 120.0f) % 360.0f;
+        } else if (mx == b_float) {
+            h = (60.0f * ((r_float - g_float) / df) + 240.0f) % 360.0f;
+        }
+        h = (h + 360.0f) % 360.0f;
+    }
+
+    float s = 0.0f;
+    if (mx != 0.0f) {
+        s = (df / mx) * 100.0f;
+    }
+
+    float v = mx * 100.0f;
+
+    return {h, s, v};
+}
+
+Wait, but in the code above, the comparison for mx == mn may have issues with floating point precision. However, the original Python code uses exact equality. So in the C++ code, it's acceptable to use == for comparing mx and mn. 
+
+But what about when mx and mn are equal due to floating point precision? For example, if the RGB values are 0,0,0, then mx and mn are both 0. So the code will set h to 0.0f. Which is correct. 
+
+Now, the code for the hue calculation. Let's check the conditions. For example, if mx is r_float, then the code computes the formula. But in C++, comparing floating points for equality can be tricky. However, in this case, since mx is the maximum of r, g, b, and mx == mn implies all are equal, so in the else clause, mx is not equal to mn, so at least one of r, g, b is larger than the others. So the code can safely compare mx == r_float, etc. 
+
+Wait, but mx is the maximum of the three values. So if mx is r_float, then the code is correct. So the code is correct. 
+
+Another thing to note: in the Python code, the hue calculation is (something) % 360. So the code in C++ uses the % operator, but as discussed, this can give negative results. So the code adds 360 and mod again. 
+
+But in the code above, after the initial calculation of h, the code does h = (h + 360.0f) % 360.0f. 
+
+But in the code, the initial calculation is (value) % 360. So for example, if the value is 370, then 370 % 360 is 10. Then adding 360 gives 370, mod 360 is 10. So same result. If the value is -10, then -10 % 360 is -10. Adding 360 gives 350, mod 360 is 350. Which is correct. So the code is correct. 
+
+Now, testing for some cases. For example, if r=255, g=0, b=0. Then after normalization, r=1, g=0, b=0. mx=1, mn=0, df=1. mx is r. So h = (60 * ((0-0)/1) + 360) % 360 = (0 + 360) % 360 = 0. Then adding 360, mod 360 is 0. So h=0. Which is correct. 
+
+Another example: r=0, g=255, b=0. Normalized to 0, 1, 0. mx=1, mn=0, df=1. mx is g. So h = (60 * ((0-0)/1) + 120) % 360 = 120. Then adding 360 and mod 360 is 120. So h=120. Correct. 
+
+Another example: r=0, g=0, b=255. Normalized to 0,0,1. mx=1, mn=0, df=1. mx is b. So h = (60 * ((0-0)/1) + 240) % 360 = 240. Then adding 360 and mod 360 is 240. Correct. 
+
+Another case where the calculation is negative. Suppose r=0, g=0, b=0. Then mx=mn=0. So h=0. Correct. 
+
+Another case: r=255, g=255, b=0. Normalized to 1,1,0. mx=1, mn=0. df=1. mx is r or g. So the code checks if mx is r. Since mx is 1, and r is 1, then the code computes (60 * ((g - b)/df) + 360) % 360. g is 1, b is 0. So (1-0)/1 = 1. 60 * 1 = 60 + 360 = 420. 420 % 360 is 60. Then adding 360 and mod gives 60. So h is 60. Which is correct. 
+
+So the code seems correct. 
+
+Now, the code for the saturation and value is straightforward. 
+
+Now, the code uses the max and min functions. In C++, the std::max and std::min functions are in the <algorithm> header. So need to include that. 
+
+Also, the code uses std::vector, which is in the <vector> header. 
+
+So the code should include the necessary headers. But the user said to return the complete C++ function, including the signature and body. But the user didn't mention including headers, but the code will need them. However, the user's instruction says to return the complete function, including the signature and body. So the code will have to include the necessary headers. 
+
+Wait, but the user's instruction says to return the complete C++ function (signature and body) in one code block. Do I need to include the headers? The user's example shows that the Python code is not included, but the C++ code may need to include headers. But the user's example shows that the C++ function is written without including headers. But in reality, the code will need to include headers for std::vector, std::max, std::min, etc. 
+
+But the user's instruction says to return the complete function, but perhaps the headers are not part of the function. However, the code as written may not compile without the headers. 
+
+But the user's instruction says to return the complete function, which includes the signature and body. So the code must be self-contained. So I need to include the necessary headers. 
+
+But the user's example shows that the code is written as a function without including headers. However, in reality, the code will need to include headers. So the code must include the necessary headers. 
+
+But the user's instruction says to return the complete function (signature and body) in one code block, so perhaps the headers are not included. However, the code as written would not compile without the headers. 
+
+But the user's example shows that the Python code is not included, and the C++ code is written as a function. So perhaps the code is expected to be written without the headers, assuming that the headers are already included elsewhere. But in reality, the code will need to include the headers. 
+
+But the user's instruction says to return the complete C++ function, so the code must be self-contained. So I need to include the necessary headers. 
+
+So the code will need to include:
+
+#include <vector>
+#include <algorithm>
+#include <cmath>
+
+But the user's instruction says to return the complete function. So including the headers is necessary. 
+
+But the user's example shows that the Python code is not included. However, in the C++ code, the headers are required. 
+
+Therefore, the code must include the necessary headers. 
+
+But the user's instruction says to return the complete C++ function (signature and body) in one code block. So the code must include the headers. 
+
+So the final code would be:
+
+#include <vector>
+#include <algorithm>
+#include <cmath>
+
+std::vector<float> rgb_to_hsv(long r, long g, long b) {
+    float r_float = static_cast<float>(r) / 255.0f;
+    float g_float = static_cast<float>(g) / 255.0f;
+    float b_float = static_cast<float>(b) / 255.0f;
+
+    float mx = std::max(r_float, std::max(g_float, b_float));
+    float mn = std::min(r_float, std::min(g_float, b_float));
+    float df = mx - mn;
+
+    float h = 0.0f;
+    if (mx == mn) {
+        h = 0.0f;
+    } else {
+        if (mx == r_float) {
+            h = (60.0f * ((g_float - b_float) / df) + 360.0f) % 360.0f;
+        } else if (mx == g_float) {
+            h = (60.0f * ((b_float - r_float) / df) + 120.0f) % 360.0f;
+        } else if (mx == b_float) {
+            h = (60.0f * ((r_float - g_float) / df) + 240.0f) % 360.0f;
+        }
+        h = (h + 360.0f) % 360.0f;
+    }
+
+    float s = 0.0f;
+    if (mx != 0.0f) {
+        s = (df / mx) * 100.0f;
+    }
+
+    float v = mx * 100.0f;
+
+    return {h, s, v};
+}
+
+But wait, the code uses std::max and std::min. So the <algorithm> header is needed. Also, the % operator for floats is not available. Oh, wait! In C++, the % operator is for integers. So in the code, the line h = (60.0f * ((g_float - b_float)/df) + 360.0f) % 360.0f; is invalid. Because the % operator is only for integers. So this is a mistake. 
+
+Oh no! I forgot that in C++, the % operator is for integers. So for floating points, the code must use the std::fmod function. 
+
+So the code needs to be adjusted. 
+
+So the code for the hue calculation should use std::fmod. 
+
+So the code would be:
+
+float temp = 60.0f * ((g_float - b_float)/df) + 360.0f;
+h = std::fmod(temp, 360.0f);
+if (h < 0.0f) {
+    h += 360.0f;
+}
+
+But this is more accurate. 
+
+So the code would be:
+
+float h = 0.0f;
+if (mx == mn) {
+    h = 0.0f;
+} else {
+    if (mx == r_float) {
+        float temp = 60.0f * ((g_float - b_float) / df) + 360.0f;
+        h = std::fmod(temp, 360.0f);
+        if (h < 0.0f) {
+            h += 360.0f;
+        }
+    } else if (mx == g_float) {
+        float temp = 60.0f * ((b_float - r_float) / df) + 120.0f;
+        h = std::fmod(temp, 360.0f);
+        if (h < 0.0f) {
+            h += 360.0f;
+        }
+    } else if (mx == b_float) {
+        float temp = 60.0f * ((r_float - g_float) / df) + 240.0f;
+        h = std::fmod(temp, 360.0f);
+        if (h < 0.0f) {
+            h += 360.0f;
+        }
+    }
+}
+
+This would correctly compute the hue. 
+
+So the code must be modified to use std::fmod instead of the % operator. 
+
+This is a critical mistake I made earlier. So the code must be adjusted. 
+
+So the final code would be:
+
+#include <vector>
+#include <algorithm>
+#include <cmath>
+
+std::vector<float> rgb_to_hsv(long r, long g, long b) {
+    float r_float = static_cast<float>(r) / 255.0f;
+    float g_float = static_cast<float>(g) / 255.0f;
+    float b_float = static_cast<float>(b) / 255.0f;
+
+    float mx = std::max(r_float, std::max(g_float, b_float));
+    float mn = std::min(r_float, std::min(g_float, b_float));
+    float df = mx - mn;
+
+    float h = 0.0f;
+    if (mx == mn) {
+        h = 0.0f;
+    } else {
+        if (mx == r_float) {
+            float temp = 60.0f * ((g_float - b_float) / df) + 360.0f;
+            h = std::fmod(temp, 360.0f);
+            if (h < 0.0f) {
+                h += 360.0f;
+            }
+        } else if (mx == g_float) {
+            float temp = 60.0f * ((b_float - r_float) / df) + 120.0f;
+            h = std::fmod(temp, 360.0f);
+            if (h < 0.0f) {
+                h += 360.0f;
+            }
+        } else if (mx == b_float) {
+            float temp = 60.0f * ((r_float - g_float) / df) + 240.0f;
+            h = std::fmod(temp, 360.0f);
+            if (h < 0.0f) {
+                h += 360.0f;
+            }
+        }
+    }
+
+    float s = 0.0f;
+    if (mx != 0.0f) {
+        s = (df / mx) * 100.0f;
+    }
+
+    float v = mx * 100.0f;
+
+    return {h, s, v};
+}
+
+This code uses std::fmod and handles negative values by adding 360.0f if necessary. 
+
+This should now correctly replicate the Python code's behavior. 
+
+So the final answer is this code block.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+from typing import List, Dict, Tuple
+
+def rgb_to_hsv(r: int, g: int, b: int) -> List[float]:
+    r, g, b = (r / 255.0, g / 255.0, b / 255.0)
+    mx = max(r, g, b)
+    mn = min(r, g, b)
+    df = mx - mn
+    if mx == mn:
+        h = 0
+    elif mx == r:
+        h = (60 * ((g - b) / df) + 360) % 360
+    elif mx == g:
+        h = (60 * ((b - r) / df) + 120) % 360
+    elif mx == b:
+        h = (60 * ((r - g) / df) + 240) % 360
+    if mx == 0:
+        s = 0
+    else:
+        s = df / mx * 100
+    v = mx * 100
+    return (h, s, v)

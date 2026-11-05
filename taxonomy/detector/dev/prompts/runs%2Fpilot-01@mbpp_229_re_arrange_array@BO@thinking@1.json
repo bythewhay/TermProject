@@ -1,0 +1,10 @@
+[
+ {
+  "role": "system",
+  "content": "You are an expert programmer. Respond with exactly one fenced code block and no other text."
+ },
+ {
+  "role": "user",
+  "content": "Translate the following Python 3 function to C++17. The C++ function must behave exactly like the Python function for every input, and must use this signature:\n\n```cpp\nstd::vector<long> re_arrange_array(std::vector<long> arr, long n)\n```\n\nReturn the complete C++ function (signature and body) in one ```cpp code block. Do not include a main function, tests, or example usage.\n\n```python\nfrom typing import List, Dict, Tuple\n\ndef re_arrange_array(arr: List[int], n: int) -> List[int]:\n    j = 0\n    for i in range(0, n):\n        if arr[i] < 0:\n            temp = arr[i]\n            arr[i] = arr[j]\n            arr[j] = temp\n            j = j + 1\n    return arr\n```"
+ }
+]

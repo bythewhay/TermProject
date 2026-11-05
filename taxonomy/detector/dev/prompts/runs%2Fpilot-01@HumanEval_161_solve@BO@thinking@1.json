@@ -1,0 +1,10 @@
+[
+ {
+  "role": "system",
+  "content": "You are an expert programmer. Respond with exactly one fenced code block and no other text."
+ },
+ {
+  "role": "user",
+  "content": "Translate the following Python 3 function to C++17. The C++ function must behave exactly like the Python function for every input, and must use this signature:\n\n```cpp\nstd::string solve(std::string s)\n```\n\nReturn the complete C++ function (signature and body) in one ```cpp code block. Do not include a main function, tests, or example usage.\n\n```python\ndef solve(s: str) -> str:\n    flg = 0\n    idx = 0\n    new_str = list(s)\n    for i in s:\n        if i.isalpha():\n            new_str[idx] = i.swapcase()\n            flg = 1\n        idx += 1\n    s = ''\n    for i in new_str:\n        s += i\n    if flg == 0:\n        return s[len(s)::-1]\n    return s\n```"
+ }
+]

@@ -65,6 +65,10 @@ def main() -> None:
     p.add_argument("--out", required=True, help="Output directory, e.g. taxonomy/detector/dev")
     p.add_argument("--seed", type=int, default=0)
 
+    p = sub.add_parser("detector-label", help="Local page for filling a sample's labels.csv by hand")
+    p.add_argument("--dir", required=True, help="Directory `study detector-sample` wrote, e.g. taxonomy/detector/dev")
+    p.add_argument("--port", type=int, default=8093)
+
     p = sub.add_parser("detector-eval", help="Precision and recall of detections.jsonl against a filled labels.csv")
     p.add_argument("--labels", required=True)
     p.add_argument("--path", action="append", required=True, help="Run directory (repeatable)")
@@ -181,7 +185,14 @@ def main() -> None:
         from transpile_study.detect.labels import sample_for_labeling
 
         sample_for_labeling([Path(p) for p in args.path], args.n, args.positive_share, args.seed, Path(args.out))
-        print(f"wrote {args.out}/labels.csv and {args.out}/traces/")
+        print(f"wrote {args.out}/labels.csv, {args.out}/traces/ and {args.out}/prompts/")
+        return
+    if args.stage == "detector-label":
+        from pathlib import Path
+
+        from transpile_study.detect.labeler import serve
+
+        serve(Path(args.dir), args.port)
         return
     if args.stage == "detector-eval":
         from pathlib import Path

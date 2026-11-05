@@ -1,0 +1,10 @@
+[
+ {
+  "role": "system",
+  "content": "You are an expert programmer. Respond with exactly one fenced code block and no other text."
+ },
+ {
+  "role": "user",
+  "content": "Translate the following Python 3 function to C++17. The C++ function must behave exactly like the Python function for every input, and must use this signature:\n\n```cpp\nlong wind_chill(long v, long t)\n```\n\nReturn the complete C++ function (signature and body) in one ```cpp code block. Do not include a main function, tests, or example usage.\n\n```python\nfrom typing import List, Dict, Tuple\nimport math\n\ndef wind_chill(v: int, t: int) -> int:\n    v_power = v ** 0.16\n    wc = 13.12 + 0.6215 * t - 11.37 * v_power + 0.3965 * t * v_power\n    return int(math.ceil(wc))\n```"
+ }
+]

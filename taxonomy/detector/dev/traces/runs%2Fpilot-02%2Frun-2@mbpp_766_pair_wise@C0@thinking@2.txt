@@ -1,0 +1,68 @@
+<think>
+Okay, I need to complete the C++17 function called pair_wise. The function takes a vector of long integers and returns a vector of tuples, each containing consecutive pairs from the input vector. Let me think about how to approach this.
+
+First, the function signature is given, so I can't change that. The return type is a vector of tuples with two longs each. The input is a vector of longs called l1.
+
+So, the task is to generate all consecutive pairs. For example, if the input is {1,2,3}, the output should be {(1,2), (2,3)}. So, for each element except the last one, pair it with the next element.
+
+How to do that in C++? Let's think about loops. The input vector's size is important. If the vector has less than two elements, the output should be empty. So first, check if the size is less than 2. If so, return an empty vector.
+
+Otherwise, iterate from index 0 to size-2 (since we take i and i+1). For each i, create a tuple of l1[i] and l1[i+1], then add it to the result vector.
+
+So the steps are:
+
+1. Check if the input vector has at least two elements. If not, return empty vector.
+2. Initialize a result vector.
+3. Loop from i=0 to i < l1.size()-1:
+   a. Create a tuple with l1[i] and l1[i+1].
+   b. Push it into the result.
+4. Return the result.
+
+Now, how to implement this in C++17. The tuple can be created using std::make_tuple. The vector of tuples is std::vector<std::tuple<long, long>>.
+
+Wait, the function returns that type. So in the code:
+
+Inside the function, first check if l1.size() < 2. If yes, return empty vector.
+
+Else, create a vector, then loop.
+
+So the code would be something like:
+
+std::vector<std::tuple<long, long>> result;
+for (size_t i = 0; i < l1.size() - 1; ++i) {
+    result.push_back(std::make_tuple(l1[i], l1[i+1]));
+}
+return result;
+
+But wait, what about the size of the input? For example, if the input is empty or has one element, the loop doesn't run, so the result is empty. That's correct.
+
+So putting it all together:
+
+The function starts with the given signature. Then:
+
+if (l1.size() < 2) return {};
+
+Then create the result vector, loop, and return.
+
+So the complete code would be:
+
+#include<assert.h>
+#include<bits/stdc++.h>
+// Write a function to return a vector of all pairs of consecutive items in a given vector.
+std::vector<std::tuple<long, long>> pair_wise(std::vector<long> l1) {
+    if (l1.size() < 2) return {};
+    std::vector<std::tuple<long, long>> result;
+    for (size_t i = 0; i < l1.size() - 1; ++i) {
+        result.push_back(std::make_tuple(l1[i], l1[i+1]));
+    }
+    return result;
+}
+
+Wait, but in C++17, we can use the range-based for loop? Well, for this case, the index is needed, so the traditional loop with size_t is better.
+
+Also, note that the input vector is passed by value. So if the user passes a large vector, this could be inefficient. But the problem doesn't mention anything about efficiency, so it's acceptable.
+
+Testing edge cases: if l1 is empty, returns empty. If has one element, same. If two elements, returns one tuple. All correct.
+
+I think that's the correct implementation.
+</think>

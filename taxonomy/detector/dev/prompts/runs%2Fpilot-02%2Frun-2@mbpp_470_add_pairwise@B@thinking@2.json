@@ -1,0 +1,10 @@
+[
+ {
+  "role": "system",
+  "content": "You are an expert programmer. Respond with exactly one fenced code block and no other text."
+ },
+ {
+  "role": "user",
+  "content": "Translate the following Python 3 function to C++17. The C++ function must behave exactly like the Python function for every input, and must use this signature:\n\n```cpp\nstd::tuple<long, long, long, long> add_pairwise(std::tuple<long, long, long, long, long> test_tup)\n```\n\nReturn the complete C++ function (signature and body) in one ```cpp code block. Do not include a main function, tests, or example usage.\n\n```python\nfrom typing import List, Dict, Tuple\n\ndef add_pairwise(test_tup: Tuple[int, int, int, int, int]) -> Tuple[int, int, int, int]:\n    return tuple((test_tup[i] + test_tup[i + 1] for i in range(len(test_tup) - 1)))\n```"
+ }
+]

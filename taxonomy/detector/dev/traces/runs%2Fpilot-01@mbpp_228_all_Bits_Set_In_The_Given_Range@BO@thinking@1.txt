@@ -1,0 +1,163 @@
+<think>
+Okay, I need to translate this Python function to C++17. Let me first understand what the Python code does. The function checks if all bits in the range [l, r] of the number n are set. 
+
+Let me break down the Python code. The variable num is calculated as (1 << r) - 1 XOR ( (1 << (l-1)) -1 ). Then, new_num is n AND num. If new_num is zero, it returns True, else False.
+
+Wait, the XOR here is creating a mask that has bits set from l to r. Let me think: (1 << r) -1 gives a mask with bits 0 to r set. Subtracting (1 << (l-1)) -1 would XOR those two, resulting in a mask where bits l to r are set. Because when you XOR two numbers, the bits that are set in one but not the other will be set. So, for example, if you have (1 << r) -1 which is bits 0 to r, and subtract (1 << (l-1)) -1 which is bits 0 to l-1, then XORing them would give bits l to r. 
+
+So the mask is ( ( (1 << r) -1 ) ^ ( (1 << (l-1)) -1 ) ). Then, when you do n & mask, if all bits in the range are set, then the result would be the same as the mask. Wait, no. Wait, if the mask has bits l to r set, then n & mask would have those bits set only if n has them. So if all those bits are set in n, then the result of n & mask would be equal to the mask. But the code checks if new_num is zero. Wait, that seems inverted. Wait, maybe I'm misunderstanding.
+
+Wait, let me think again. Suppose the mask is supposed to have bits l to r set. Then, if n has all those bits set, then n & mask would be equal to mask. But the code checks if new_num is zero. That would only be true if the mask is zero, which would mean that n has none of the bits in the range set. Wait, that seems contradictory. Wait, maybe there's a mistake here. Let me re-examine the Python code.
+
+Wait, the code is supposed to return True if all bits in the range are set. Let's take an example. Let's say n is 0b111 (binary), and l=0, r=2. Then the mask would be (1 << 2) -1 is 0b111, and (1 << (0-1)) -1 is (1 << -1) which is invalid. Wait, wait, in Python, shifting by a negative number is invalid. Oh, but in the Python code, l is given as an integer. Wait, perhaps the original code has a typo. Let me check the original Python code again.
+
+The original code has l and r as integers. The line is (1 << r) -1 ^ (1 << l -1) -1. Wait, the code is (1 << r) -1 ^ ( (1 << (l-1)) -1 ). So for example, if l=1, r=3, then (1 << 3) -1 is 0b111, and (1 << 0) -1 is 0b0. XOR gives 0b111. So mask is 0b111, and n & mask would be 0b111 if all bits are set. But the code checks if new_num is zero. So if new_num is zero, returns True. That would mean that the mask is zero? But that's not the case. Wait, this seems like a mistake. Wait, maybe the original code is incorrect?
+
+Wait, perhaps the original code is supposed to check if all bits in the range are set. Let me think again. Let's take an example. Let's say n is 0b111 (binary 7), and l=0, r=2. Then the mask would be (1<<2)-1 ^ ( (1 << (0-1)) -1 ). Wait, l is 0, so (l-1) is -1. So 1 << (l-1) is 1 << -1, which in Python is invalid. Oh, but the Python code may have a typo here. Wait, the original code is (1 << r) -1 ^ (1 << l -1) -1. Wait, perhaps the Python code has a typo. Let me recheck the original code.
+
+Original Python code:
+
+def all_Bits_Set_In_The_Given_Range(n: int, l: int, r: int) -> bool:
+    num = (1 << r) - 1 ^ (1 << l - 1) - 1
+    new_num = n & num
+    if new_num == 0:
+        return True
+    return False
+
+Wait, the line is (1 << r) -1 ^ ( (1 << l -1) -1 ). Wait, the operator precedence here is important. The ^ operator has lower precedence than - and <<. So the code is ( ( (1 << r) -1 ) ^ ( ( (1 << l) - 1 ) - 1 ) ). Wait, no. Let me parse the expression:
+
+The expression is (1 << r) - 1 ^ (1 << l -1) -1. Let me consider the order of operations. The << operator has higher precedence than -, so:
+
+(1 << r) -1 is evaluated first, then the ^ operator, then (1 << l - 1) -1. Wait, but the code is written as (1 << r) - 1 ^ (1 << l - 1) - 1. So the ^ is between (1 << r) -1 and (1 << l -1) -1. Wait, but the code is (1 << r) -1 ^ ( (1 << l) -1 ) -1? Or is it (1 << r) -1 ^ ( (1 << (l -1 )) -1 )?
+
+Wait, the original code is written as:
+
+num = (1 << r) - 1 ^ (1 << l -1) - 1
+
+But the operator precedence here is:
+
+In Python, the << operator has higher precedence than -, so 1 << l -1 is (1 << l) -1? Or is it 1 << (l -1)? Because the << has higher precedence than -, so 1 << l -1 is (1 << l) -1. So the code is ( (1 << r) -1 ) ^ ( ( (1 << l) -1 ) - 1 ). Which simplifies to ( (1 << r) -1 ) ^ ( (1 << l) - 2 ). 
+
+Wait, but that would be a different mask. Let me think again. Let's take an example. Suppose l=1, r=3. Then (1 << r) -1 is 0b111 (binary 7). (1 << l) -1 is 0b1 (binary 1). Then (1 << l) -1 -1 is 0b0. So the XOR is 7 ^ 0 = 7. So mask is 7. Then n & mask would be 7 if all bits are set. So if n is 7, new_num is 7, which is not zero, so returns False. But the function is supposed to return True if all bits are set. So that's conflicting. 
+
+Wait, this suggests that the Python code is incorrect. But the user says that the C++ function must behave exactly like the Python function. So perhaps the original code is wrong, but we have to translate it as is. 
+
+Alternatively, maybe there's a mistake in the code. Let me think again. Let's take the example where l=1, r=3. The mask should be bits 1,2,3. So the mask is 0b1110 (binary 14) if l=1 and r=3. Wait, no. Wait, if l is the left bit and r is the right bit, then the mask should have bits from l to r set. So for l=1 and r=3, the mask is 0b1110 (binary 14) if the bits are numbered starting from 0. Wait, no. Wait, for example, if the bits are numbered from 0 (LSB) to higher bits. So for l=1 and r=3, the mask would be 0b1110 (binary 14) if the bits are 1,2,3. Wait, no. Let me think: the mask should have bits l to r set. So for l=1 and r=3, the mask would be 0b1110 (binary 14). Because bits 1 (value 2), 2 (4), 3 (8) sum to 14. 
+
+But how to compute that mask. The correct way is to create a mask that has bits from l to r set. The mask can be computed as ((1 << (r+1)) - 1) ^ ((1 << l) -1). For example, (1 << (r+1)) -1 is all bits up to r, and (1 << l) -1 is all bits up to l-1. XORing them gives bits l to r. 
+
+So for l=1 and r=3, ((1 << 4) -1) is 15 (0b1111), and (1 << 1) -1 is 1 (0b1). XOR is 14 (0b1110), which is correct. 
+
+But the Python code is using ((1 << r) -1) ^ ((1 << l) -1 -1). Wait, the code is (1 << r) -1 ^ ( (1 << l) -1 ) -1. So for l=1 and r=3, that would be (8-1) ^ ( (2) -1 ) -1 = 7 ^ (1-1) = 7 ^ 0 =7. Which is 0b111. So the mask is 7, which is bits 0-2. That's not the correct mask. 
+
+So the original Python code seems to have a mistake. But the user says that the C++ function must behave exactly like the Python function. So perhaps there's a mistake in the Python code, but we have to translate it as is. 
+
+So the problem is that the original Python code is incorrect. But the user's instruction is to translate it as is. So the C++ function must mimic the Python code's behavior, even if it's wrong. 
+
+So let's proceed. The Python code computes num as ( (1 << r) -1 ) ^ ( ( (1 << l) -1 ) -1 ). Let's re-express that. 
+
+Let me re-express the Python code:
+
+num = ((1 << r) - 1) ^ ( ((1 << l) -1) - 1 )
+
+Which simplifies to ((1 << r) -1) ^ ( (1 << l) - 2 )
+
+So for example, if l=1 and r=3:
+
+(1 << r) -1 = 8-1=7 (0b111)
+(1 << l) -2 = 2-2=0
+So XOR is 7 ^ 0 =7. 
+
+Then new_num is n & 7. If that is zero, returns True. So if n has bits 0-2 set, then n &7 would be 7, which is not zero. So returns False. But the function is supposed to return True if all bits in the range are set. So this code is incorrect. 
+
+But the user says that the C++ function must behave exactly like the Python function. So perhaps the original code is intended to check if all bits in the range are not set? Or perhaps there's a mistake in the code. 
+
+Alternatively, perhaps the original code is correct, and I'm misunderstanding the problem. Let me think again. 
+
+The function is named all_Bits_Set_In_The_Given_Range, which implies that it returns True if all bits in the range [l, r] are set. 
+
+But according to the code, if new_num is zero, returns True. So when is new_num zero? When n & num is zero. So that would mean that none of the bits in the mask are set in n. So the code is checking if none of the bits in the mask are set. Which would mean that the function returns True when all bits in the mask are not set. Which is the opposite of what the function name suggests. 
+
+So there's a contradiction here. The function's name suggests that it returns True if all bits in the range are set, but the code returns True when none are set. 
+
+So this suggests that the Python code is incorrect. But the user says that the C++ function must behave exactly like the Python function. Therefore, the C++ function must return True when the mask is zero, i.e., when n has none of the bits in the mask set. Which would mean that the function is checking if all the bits in the range are not set. 
+
+But the user's instruction says that the C++ function must behave exactly like the Python function. So the C++ function must return True when the mask is zero. 
+
+But how to translate that. So the Python code is:
+
+def all_Bits_Set_In_The_Given_Range(n, l, r):
+    num = ((1 << r) -1) ^ ((1 << l) - 1 -1)
+    new_num = n & num
+    if new_num == 0:
+        return True
+    return False
+
+So the function returns True when the bits in the mask are not set. 
+
+But the function's name is misleading. However, the user says that the C++ function must behave exactly like the Python function. So regardless of the name, the C++ function must return True when the mask is zero. 
+
+So the C++ code must implement this logic. 
+
+Now, translating to C++. The parameters are long n, long l, long r. The function returns bool. 
+
+In C++, the bitwise operations are similar. However, in C++, shifting by a negative number is undefined behavior. So we need to make sure that l and r are non-negative. But the Python code may have negative values. However, the user hasn't specified any constraints. So we have to assume that the inputs are valid. 
+
+So the C++ code would be:
+
+bool all_Bits_Set_In_The_Given_Range(long n, long l, long r) {
+    long num = ((1 << r) - 1) ^ ((1 << l) - 1 - 1);
+    long new_num = n & num;
+    return new_num == 0;
+}
+
+Wait, but in C++, the operator precedence is important. The expression (1 << r) - 1 ^ ( (1 << l) - 1 - 1 ) is evaluated as (( ( (1 << r) - 1 ) ^ ( ( (1 << l) - 1 ) - 1 )) ). 
+
+So the code is correct. 
+
+But wait, in C++, the bitwise XOR operator is ^. However, in C++, the operator precedence for << is higher than -, so the code would be correctly parsed. 
+
+But in C++, the expression (1 << r) - 1 ^ ( (1 << l) - 1 - 1 ) would be evaluated as ( ( (1 << r) -1 ) ^ ( ( (1 << l) -1 ) -1 ) ). 
+
+So the C++ code is as written. 
+
+But wait, the original Python code has (1 << r) -1 ^ (1 << l -1) -1. Let me re-express this. 
+
+In Python, the code is:
+
+(1 << r) - 1 ^ (1 << l - 1) - 1
+
+Which is parsed as (( (1 << r) -1 ) ^ ( ( (1 << l) - 1 ) -1 ) )
+
+So in C++, the same expression would be:
+
+((1 << r) - 1) ^ ((1 << l) -1 -1 )
+
+So the C++ code is correct. 
+
+Therefore, the C++ function would be:
+
+bool all_Bits_Set_In_The_Given_Range(long n, long l, long r) {
+    long num = ((1 << r) - 1) ^ ((1 << l) - 1 - 1);
+    long new_num = n & num;
+    return new_num == 0;
+}
+
+But wait, in C++, the left shift operator << has higher precedence than subtraction and XOR. So the code is correct. 
+
+But there's a potential problem with negative l and r values. For example, if l is negative, then 1 << l is undefined in C++. But the user hasn't specified any constraints, so we assume that the inputs are valid. 
+
+Therefore, the C++ function is as written. 
+
+So the final code is as follows.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+from typing import List, Dict, Tuple
+
+def all_Bits_Set_In_The_Given_Range(n: int, l: int, r: int) -> bool:
+    num = (1 << r) - 1 ^ (1 << l - 1) - 1
+    new_num = n & num
+    if new_num == 0:
+        return True
+    return False

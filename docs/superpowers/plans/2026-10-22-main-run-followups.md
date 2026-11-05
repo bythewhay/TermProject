@@ -26,7 +26,7 @@ The `docker` group exists but this user isn't in it, so every `sandbox`-marked t
 ## Findings to know before reading pilot results
 
 - **py2many 0.9 fails on Tuple and lowercase-generic parameters by itself.** It emits `auto&` parameters, and for those tasks its C++ lacks headers and calls Python builtins. The adapter now passes `auto` and template parameters through, so the failure is py2many's and not ours.
-- **Early detector numbers.** On pilot-01's thinking traces, with the rules not yet tuned: Python drafts in C0 0/60, B 7/60, B-oracle 13/60.
+- **Early detector numbers.** On pilot-01's thinking traces, with the rules not yet tuned: Python drafts in C0 0/60, B 7/60, B-oracle 13/60. **The B and B-oracle figures are wrong:** the detector never found the prompt's Python, so quotations counted as drafts (`report/notes.md`, "Python-draft detector: prompt parsing"). With that fixed, pilot-01 gives B 0/60 and B-oracle 2/60, still with untuned rules and no hand labels.
 - **The answer extractor (`shared/extract.py`) recognises only plain ```` ``` ```` fences.** It has no `~~~` and no length-matched closing, so it disagrees with the detector on fence syntax. Extraction is frozen method and the pilot used it, so it was not changed.
 - **The pilot-01 few-shot C++ examples had no `#include` lines.** The final `prompts/fewshot/examples.yaml` adds them, so few-shot prompts differ from pilot-01's.
 
@@ -72,6 +72,12 @@ Step 5 done 2026-10-29, at commit 291dad6:
 - the image rebuilt with every layer cached (created 2026-10-25 10:16), so its contents are the pinned image's. Its id is now `sha256:e2946a66…`: each `docker build` writes a new build-provenance record, which changes the id even when nothing else changes. Don't rebuild between `study start` and the end of the main run; a new id stops the run and makes `resume` refuse;
 - `.venv/bin/pytest -q`: 487 passed, sandbox tests included;
 - `study dataset`: `kept 512 tasks; excluded 46`. `study check-harness`: `checked 512 tasks: 15 stub failures, 1 with contradictory asserts, 13 HumanEval-X non-passes, 9 of 9 corrected HumanEval-X solutions pass`. `git diff data/tasks` is empty.
+
+Re-freeze, 2026-11-04, before the main run started and before any hand labels:
+- the detector now finds the Python in translation prompts (`report/notes.md`, "Python-draft detector: prompt parsing"). The main run's generation, evaluation and analysis don't use the detector;
+- `study detector-label` is new, `study detector-sample` also saves each trace's prompt and won't overwrite hand labels, and `taxonomy/detector/` holds the confirmed labeling guide and the blank development sample;
+- `.venv/bin/pytest -q`: 517 passed, sandbox tests included. Afterwards, one line of the labeler page's text changed, and `tests/test_labeler.py` passed;
+- `main-run-frozen` moved to this commit. `docker/`, `prompts/`, `configs/` and `data/tasks/` did not change, and the image was not rebuilt, so its id is still `sha256:e2946a66…`.
 
 Still open, not blocking the freeze:
 - The proposal still lists "its reference solution passes its own tests" as a selection rule, still gives the 474-task counts, and lacks a HumanEval-X citation now that HumanEval-X supplies the few-shot examples (design doc §13, "Proposal disagreement"). Nicholas's edit.

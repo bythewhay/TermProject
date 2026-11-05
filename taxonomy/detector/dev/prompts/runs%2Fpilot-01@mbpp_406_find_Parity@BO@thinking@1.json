@@ -1,0 +1,10 @@
+[
+ {
+  "role": "system",
+  "content": "You are an expert programmer. Respond with exactly one fenced code block and no other text."
+ },
+ {
+  "role": "user",
+  "content": "Translate the following Python 3 function to C++17. The C++ function must behave exactly like the Python function for every input, and must use this signature:\n\n```cpp\nbool find_Parity(long x)\n```\n\nReturn the complete C++ function (signature and body) in one ```cpp code block. Do not include a main function, tests, or example usage.\n\n```python\nfrom typing import List, Dict, Tuple\n\ndef find_Parity(x: int) -> bool:\n    y = x ^ x >> 1\n    y = y ^ y >> 2\n    y = y ^ y >> 4\n    y = y ^ y >> 8\n    y = y ^ y >> 16\n    if y & 1:\n        return 'Odd Parity'\n    return 'Even Parity'\n```"
+ }
+]

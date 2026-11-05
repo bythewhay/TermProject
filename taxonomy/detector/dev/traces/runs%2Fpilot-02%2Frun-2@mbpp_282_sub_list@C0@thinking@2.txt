@@ -1,0 +1,31 @@
+<think>
+Okay, I need to complete the C++17 function called sub_list that subtracts two vectors element-wise. Let me think about how to approach this.
+
+First, the function takes two vectors, nums1 and nums2. The goal is to subtract each corresponding element. So, for each index i, the result should be nums1[i] - nums2[i].
+
+But wait, I should check if the vectors are of the same size. If they're not, what should happen? The problem statement doesn't mention handling different sizes, so maybe we can assume they are the same length. But maybe I should include a check and throw an exception or something? However, the problem might expect us to proceed under the assumption that they are the same size. Let me check the problem statement again. It says "subtract two vectors element-wise," which implies they are of the same size. So perhaps no need for error checking here.
+
+So the steps are: create a result vector. Iterate over each element in nums1 and nums2, subtract them, and push to the result.
+
+Wait, but in C++, when you pass vectors to a function, they are passed by value, so modifying them inside the function won't affect the original. But in this case, the function is creating a new vector, so that's fine.
+
+So the code would be:
+
+std::vector<long> sub_list(std::vector<long> nums1, std::vector<long> nums2) {
+    std::vector<long> result;
+    for (size_t i = 0; i < nums1.size(); ++i) {
+        result.push_back(nums1[i] - nums2[i]);
+    }
+    return result;
+}
+
+Wait, but what if the vectors are of different sizes? The code would cause an out-of-bounds access if nums1 is longer than nums2, or vice versa. But the problem statement probably expects that the vectors are of the same size. Since the problem says "element-wise," which requires that they have the same number of elements. So perhaps the function can assume that. But maybe the problem expects to handle that? But the problem doesn't mention it, so perhaps it's safe to proceed.
+
+So the code above should work. Let me test with some examples. For example, if nums1 is {5, 3, 2} and nums2 is {2, 1, 4}, the result should be {3, 2, -2}.
+
+Another thing: the function is supposed to return a vector of longs. The code does that.
+
+So the code should be correct. Let me make sure that the loop is correct. The loop runs from 0 to size-1, and for each index, subtracts the elements. Yes.
+
+So the final code is as written.
+</think>

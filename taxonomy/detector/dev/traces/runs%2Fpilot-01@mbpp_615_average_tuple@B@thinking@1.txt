@@ -1,0 +1,86 @@
+<think>
+Okay, I need to translate this Python function into C++17. Let me look at the Python code first. The function is called average_tuple and takes a list of lists of integers. It returns a list of floats where each element is the average of the corresponding sublist.
+
+So the C++ function signature is given as std::vector<float> average_tuple(std::vector<std::vector<long>> nums). I need to make sure that the C++ function does exactly the same thing.
+
+First, in Python, for each sublist in nums, we sum the elements and divide by the length of the sublist. In C++, I need to loop through each vector in the nums vector. For each of those, calculate the sum and then divide by the size.
+
+Wait, in C++, the division of integers would result in integer division if we do sum / len. But since the result needs to be a float, I should cast the sum to a float or perform floating-point division.
+
+Wait, the Python code uses sum(sub) / len(sub). In Python, if sum is an integer and len is an integer, dividing them would result in a float. But in C++, if sum is an integer and len is an integer, sum / len would be integer division. So to get a float, I need to cast the sum to a float or multiply by 1.0 or something.
+
+So for each sublist in nums:
+
+- Compute the sum of its elements. Since the elements are long (which is a C++ type), sum will be a long. Then divide by the size of the sublist. But since the result is a float, I need to cast it.
+
+So in C++, for each vector in nums, we calculate the sum as a long, then divide by the size (which is an integer), and then cast to float. Wait, but division of long by int would be integer division if we don't cast. So, for example, if sum is 5 and len is 2, 5/2 is 2.5 in Python but in C++ it would be 2 if using integer division. Wait, but in C++, if we do sum / len, where sum is a long and len is an int, then the division is integer division. So to get a float, we need to cast the sum to a float, then divide by len, or cast the result to float.
+
+So the correct approach would be to compute sum as a long, then cast it to a float, then divide by len (which is an integer). Alternatively, we can cast the sum to a float and then divide by len as a float.
+
+So for each sublist:
+
+float average = static_cast<float>(sum) / len;
+
+But wait, in C++, if sum is a long, and len is an int, then sum / len would be integer division. So to get a float, we need to cast sum to a float, then divide by len (which is an int). So the code would be:
+
+for each sublist in nums:
+    sum = 0;
+    for (auto num : sublist) {
+        sum += num;
+    }
+    float avg = static_cast<float>(sum) / static_cast<float>(sublist.size());
+    add avg to the result vector.
+
+Wait, but in C++, the size of the sublist is a size_t, which is an unsigned integer. So when we divide sum (a long) by the size (size_t), we need to make sure that we are doing floating-point division.
+
+So the code steps:
+
+- Create a result vector of floats.
+- Iterate over each vector in nums.
+- For each vector, calculate the sum of its elements.
+- Compute the average as sum divided by the size of the vector, cast to float.
+- Push the average into the result vector.
+
+Now, in C++, the function is supposed to take a vector of vectors of long. So the nums parameter is a vector of vectors of long.
+
+So in code:
+
+std::vector<float> average_tuple(std::vector<std::vector<long>> nums) {
+    std::vector<float> result;
+    for (const auto& sublist : nums) {
+        long sum = 0;
+        for (long num : sublist) {
+            sum += num;
+        }
+        float average = static_cast<float>(sum) / static_cast<float>(sublist.size());
+        result.push_back(average);
+    }
+    return result;
+}
+
+Wait, but in C++, when you divide two integers, you get integer division. So if sum is 5 and sublist.size() is 2, then 5/2 is 2.5 in Python but in C++ it would be 2 if we do integer division. But the Python code uses floating-point division. So in the C++ code, we need to ensure that the division is floating-point.
+
+So the way to do that is to cast sum to a float, then divide by the size (which can be cast to float as well). So the code as written above would do that.
+
+But wait, in the code above, sum is a long. When we cast it to float, then divide by the size (which is a size_t, but when cast to float, it's okay). So yes, that would give the correct float average.
+
+Testing with an example: if a sublist is [1, 2, 3], sum is 6, size is 3. 6 / 3 = 2.0. If sublist is [1, 2], sum is 3, size is 2. 3 / 2 = 1.5. So the code would return 1.5 as a float.
+
+So this code should behave exactly like the Python function.
+
+Now, I need to make sure that the C++ code uses the correct types. The input is a vector of vectors of long, which matches the Python's List[List[int]]. The output is a vector of floats.
+
+So the code should be as written above. Let me check for possible errors.
+
+Wait, the Python code uses sum(sub) / len(sub). In C++, the sum is calculated as a long, then divided by the size of the sublist. So the code is correct.
+
+Another thing: in C++, the loop for (const auto& sublist : nums) is okay. Also, the inner loop for (long num : sublist) is okay. But the sublist is a vector<long>, so each element is a long. So that's correct.
+
+So the code should be correct.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+from typing import List, Dict, Tuple
+
+def average_tuple(nums: List[List[int]]) -> List[float]:
+    return [sum(sub) / len(sub) for sub in nums]

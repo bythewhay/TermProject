@@ -1,0 +1,134 @@
+<think>
+Okay, I need to translate this Python function into C++17. Let me first understand what the Python code does. The function find_Parity takes an integer x and returns a boolean. Wait, but in Python, the return values are 'Odd Parity' or 'Even Parity', but the C++ function is supposed to return a bool. Oh, wait the user said the C++ function must behave exactly like the Python function for every input. Wait, but the Python function returns a string, but the C++ function's signature is bool. That's conflicting. Wait, maybe there's a mistake here. Let me check again.
+
+Wait the original Python function returns 'Odd Parity' or 'Even Parity' as strings, but the C++ function is supposed to return a bool. But the user says the C++ function must behave exactly like the Python function. That doesn't make sense. Unless maybe there's a misunderstanding. Wait, maybe the Python function is supposed to return a boolean, but the code shows strings. Wait, looking back at the problem statement.
+
+Wait the user provided the Python code, but the C++ function's signature is bool find_Parity(long x). So the Python function's return type is a string, but the C++ function returns a bool. That's a contradiction. But the user says the C++ function must behave exactly like the Python function. So perhaps there's a mistake in the problem statement. Wait, maybe the Python function is supposed to return a boolean, but the code is written with strings. Let me check again.
+
+Wait the original Python code has:
+
+def find_Parity(x: int) -> bool:
+    ...
+    if y & 1:
+        return 'Odd Parity'
+    return 'Even Parity'
+
+Wait that's impossible. Because in Python, the return type is bool, but the code returns strings. That's a mistake. So perhaps the user made a typo. Maybe the Python function is supposed to return a string, but the C++ function is supposed to return a bool. But the user says the C++ function must behave exactly like the Python function. Which would imply that the return type should be the same. But the problem says the C++ function's signature is bool. So there's a contradiction. Wait, perhaps the user intended that the Python function returns a boolean, but the code is written with strings. Or perhaps the original Python code is incorrect.
+
+Alternatively, maybe the Python code is a mistake, and the actual intended return type is a string, but the C++ function is supposed to return a bool. But the user says the C++ function must behave exactly like the Python function. So perhaps the user made a mistake in the problem statement. But since I have to proceed, I need to resolve this.
+
+Wait the original problem says that the C++ function must behave exactly like the Python function for every input. So perhaps the Python function's return type is actually a bool, but the code is written with strings. That's a mistake. Or maybe the Python code is correct, and the C++ function is supposed to return a string. But the user's given C++ function signature is bool. So this is conflicting.
+
+Alternatively, maybe the Python function is supposed to return a boolean, but the code is written with strings as a mistake. Let me check the code again.
+
+Looking at the Python code:
+
+def find_Parity(x: int) -> bool:
+    y = x ^ x >> 1
+    y = y ^ y >> 2
+    y = y ^ y >> 4
+    y = y ^ y >> 8
+    y = y ^ y >> 16
+    if y & 1:
+        return 'Odd Parity'
+    return 'Even Parity'
+
+Wait, this code is invalid. Because in Python, the return statement should return a boolean, but the code returns strings. So this is a mistake. So perhaps the original code is a mistake, and the actual intended return is a boolean. For example, perhaps the code is supposed to return True or False, but the strings are a mistake. So maybe the user made a typo, and the Python function is supposed to return a boolean. Let me assume that. Because otherwise, the C++ function can't return a bool and match the Python function's behavior.
+
+So, perhaps the correct Python function is:
+
+def find_Parity(x: int) -> bool:
+    y = x ^ x >> 1
+    y = y ^ y >> 2
+    y = y ^ y >> 4
+    y = y ^ y >> 8
+    y = y ^ y >> 16
+    if y & 1:
+        return True
+    return False
+
+But the original code has strings. So this is a problem. But given that the user provided this code, perhaps there's a misunderstanding. But since the user says the C++ function must behave exactly like the Python function, but the Python function returns strings, but the C++ function returns a bool. That's impossible. Therefore, there must be an error in the problem statement.
+
+Alternatively, maybe the Python function is supposed to return a string, but the C++ function is supposed to return a bool. But then the user's instruction is conflicting. So perhaps the user intended that the Python function returns a boolean, and the code is written with strings by mistake. So I'll proceed under that assumption.
+
+So, the Python function is computing the parity of the number of 1 bits in x. Wait, how? Let's see. The code is doing some bitwise operations. Let me think.
+
+The code starts with y = x ^ (x >> 1). Then y is XORed with y >> 2, and so on. This is a standard method to compute the parity of the number of 1 bits. Because each step propagates the bits to the right, and after all steps, the least significant bit will be 1 if the number of 1s is odd, 0 otherwise.
+
+So the final y & 1 gives the parity. So the Python function is returning 'Odd Parity' if the parity is 1, else 'Even Parity'. So the actual return value is a string, but the function's type annotation says it returns a bool. That's a mistake. So the correct Python function should return a boolean, not a string. Therefore, the user probably made a mistake in the code, and the intended return is a boolean.
+
+So, assuming that the Python code is supposed to return a boolean, then the C++ function must return a bool. So the C++ function's signature is correct.
+
+So, the task is to translate the Python code into C++17, with the same logic. Let's proceed.
+
+The Python code:
+
+y = x ^ x >> 1
+y = y ^ y >> 2
+y = y ^ y >> 4
+y = y ^ y >> 8
+y = y ^ y >> 16
+
+Then check if y & 1 is non-zero. If so, return 'Odd Parity' (which would be True), else 'Even Parity' (False). So the C++ function must return true if the parity is odd, false otherwise.
+
+So the C++ code would be:
+
+bool find_Parity(long x) {
+    long y = x ^ (x >> 1);
+    y ^= y >> 2;
+    y ^= y >> 4;
+    y ^= y >> 8;
+    y ^= y >> 16;
+    return (y & 1) != 0;
+}
+
+Wait, but in C++, the bitwise operators have lower precedence than the shift operators. Wait, in Python, the code is x ^ x >> 1. But in Python, the ^ is bitwise XOR, and >> is shift. However, in Python, the operator precedence is such that the shift operators have higher precedence than ^, so x ^ x >> 1 is equivalent to x ^ (x >> 1). But in C++, the precedence is different. The ^ operator in C++ is bitwise XOR, and the >> is shift. The precedence of ^ is lower than >>, so x ^ x >> 1 would be (x ^ x) >> 1. Which is different from Python. Oh, that's a problem. So the original Python code may have a different behavior than the C++ code.
+
+Wait, in Python, the operator precedence for ^ is lower than for >>, so x ^ x >> 1 is parsed as x ^ (x >> 1). But in C++, the operator precedence for ^ is lower than >>, so the same expression would be (x ^ x) >> 1, which is different. So this is a critical point. So the original Python code may have a different behavior than the C++ code if we translate it directly. So we need to make sure that the C++ code does the same as the Python code.
+
+Therefore, in C++, to replicate the Python code's behavior, we need to use parentheses to ensure that the shift is applied first. So in the first line, the Python code is x ^ (x >> 1). So in C++, we need to write (x ^ (x >> 1)), but wait, no. Wait, in Python, the expression is x ^ x >> 1, which is parsed as x ^ (x >> 1). But in C++, the ^ operator has lower precedence than >>, so x ^ x >> 1 would be (x ^ x) >> 1. So to match the Python code, we need to add parentheses to ensure that the shift is done first. So in C++, the first line should be y = x ^ (x >> 1). So in C++, we need to write:
+
+long y = x ^ (x >> 1);
+
+But in C++, the ^ operator is bitwise XOR, and the shift is done first. So the code will be correct.
+
+So the C++ code would be:
+
+bool find_Parity(long x) {
+    long y = x ^ (x >> 1);
+    y ^= y >> 2;
+    y ^= y >> 4;
+    y ^= y >> 8;
+    y ^= y >> 16;
+    return (y & 1) != 0;
+}
+
+Wait, but the original Python code uses the same steps. Let me check. The Python code does:
+
+y = x ^ x >> 1 → which is x ^ (x >> 1)
+
+Then y = y ^ y >> 2 → same as y ^ (y >> 2)
+
+And so on. So the C++ code with parentheses is correct.
+
+So the C++ function will perform the same operations as the Python code. Then, the return value is (y & 1) != 0, which is true if the least significant bit is 1, which corresponds to odd parity.
+
+So the C++ function is correct. Therefore, the final code is as above.
+
+Now, considering that the original Python code returns strings, but the C++ function returns a bool, but the user said the C++ function must behave exactly like the Python function. However, that's impossible. So I must have made a mistake here. But given the problem statement, the user's instruction says that the C++ function must return a bool, and the Python function returns a string. So there's a contradiction. However, the user may have intended that the Python function returns a boolean, and the code is written with strings as a mistake. Therefore, the correct approach is to proceed with the C++ code that returns a bool, as per the given signature.
+
+So the final C++ code is as written above.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+from typing import List, Dict, Tuple
+
+def find_Parity(x: int) -> bool:
+    y = x ^ x >> 1
+    y = y ^ y >> 2
+    y = y ^ y >> 4
+    y = y ^ y >> 8
+    y = y ^ y >> 16
+    if y & 1:
+        return 'Odd Parity'
+    return 'Even Parity'

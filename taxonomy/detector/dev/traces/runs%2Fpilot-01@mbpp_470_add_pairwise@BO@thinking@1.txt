@@ -1,0 +1,87 @@
+<think>
+Okay, I need to translate this Python function into C++17. Let me first understand what the Python code does. The function add_pairwise takes a tuple of five integers and returns a tuple of four integers. The returned tuple is formed by adding consecutive elements from the input tuple. For example, if the input is (a, b, c, d, e), the output would be (a+b, b+c, c+d, d+e). 
+
+So the Python code uses a generator expression with zip to pair each element with the next one. Then, it converts that into a tuple. The C++ function needs to do the same thing.
+
+The C++ function signature is given as std::tuple<long, long, long, long> add_pairwise(std::tuple<long, long, long, long, long> test_tup). So the input is a tuple of five longs, output is four longs.
+
+In C++, I need to extract the elements of the input tuple. Since tuples are a standard library type, I can use std::get to access each element. Let's think about how to compute each of the four elements.
+
+For the first element of the result, it's the sum of the first and second elements of the input tuple. Second element is sum of second and third, etc. So for the input tuple (a, b, c, d, e), the output is (a+b, b+c, c+d, d+e).
+
+So in C++, I can do:
+
+auto a = std::get<0>(test_tup);
+auto b = std::get<1>(test_tup);
+auto c = std::get<2>(test_tup);
+auto d = std::get<3>(test_tup);
+auto e = std::get<4>(test_tup);
+
+Then compute the four sums:
+
+long sum1 = a + b;
+long sum2 = b + c;
+long sum3 = c + d;
+long sum4 = d + e;
+
+Then return a tuple with these four values.
+
+But how to create the tuple? Using std::make_tuple. So return std::make_tuple(sum1, sum2, sum3, sum4);
+
+Wait, but the Python code uses a generator expression and zip. In C++, the equivalent would be manually adding each pair. So the approach is straightforward.
+
+Now, the C++ function must use the given signature. So the function is:
+
+std::tuple<long, long, long, long> add_pairwise(std::tuple<long, long, long, long, long> test_tup) {
+    // code here
+}
+
+So inside the function, extract each element. Let me write that.
+
+Wait, but in C++, tuples can be accessed with std::get. So for each element, we can get them by index. Let me code that.
+
+So the code would be:
+
+auto a = std::get<0>(test_tup);
+auto b = std::get<1>(test_tup);
+auto c = std::get<2>(test_tup);
+auto d = std::get<3>(test_tup);
+auto e = std::get<4>(test_tup);
+
+Then compute the sums as mentioned.
+
+Then return the tuple.
+
+So putting it all together, the function would be:
+
+std::tuple<long, long, long, long> add_pairwise(std::tuple<long, long, long, long, long> test_tup) {
+    auto a = std::get<0>(test_tup);
+    auto b = std::get<1>(test_tup);
+    auto c = std::get<2>(test_tup);
+    auto d = std::get<3>(test_tup);
+    auto e = std::get<4>(test_tup);
+    return std::make_tuple(a + b, b + c, c + d, d + e);
+}
+
+Wait, but in C++, the tuple elements are accessed by their index. So that's correct. Let me check if the indices are right. For a 5-element tuple, indices 0 to 4. So yes.
+
+So the code should work. Let me test with an example. Suppose the input is (1,2,3,4,5). Then the output should be (3,5,7,9). Let's see:
+
+a=1, b=2: 3
+b=2, c=3:5
+c=3, d=4:7
+d=4, e=5:9. Correct.
+
+Yes. So this code should replicate the Python function's behavior exactly.
+
+So the C++ function is as written. Now, I need to make sure that the return type is correct. The function returns a tuple of four longs, which matches the Python's output.
+
+I think that's all. So the code block should be the function as written.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+from typing import List, Dict, Tuple
+
+def add_pairwise(test_tup: Tuple[int, int, int, int, int]) -> Tuple[int, int, int, int]:
+    res = tuple((i + j for i, j in zip(test_tup, test_tup[1:])))
+    return res

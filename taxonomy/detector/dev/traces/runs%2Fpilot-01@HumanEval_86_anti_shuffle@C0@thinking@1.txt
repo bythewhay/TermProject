@@ -1,0 +1,610 @@
+<think>
+Okay, I need to write a C++17 function called anti_shuffle that takes a string and returns an ordered version. The ordered version means each word's characters are sorted in ascending ASCII order, but the words and spaces must stay in the same order. Let me think about how to approach this.
+
+First, the function signature is given, so I need to make sure I don't change that. The examples show that for "Hi", it returns "Hi" because each character is already in order. For "hello", it becomes "ehllo" which is sorted. And for "Hello World!!!", the words are sorted, but the exclamation marks are kept as part of the word. Wait, the example shows "Hello !!!Wdlor". Wait, the original is "Hello World!!!", so the first word is "Hello" which sorted becomes "Hello" (since H is 72, e is 101, l is 108, l is 108, o is 111. Wait, wait, no. Wait, the original word is "Hello" which is H, e, l, l, o. When sorted, the characters would be e, H, l, l, o. So the sorted version is "eHll o"? Wait, but the example says "Hello World!!!" becomes "Hello !!!Wdlor". Wait, the first word is "Hello" which is sorted as e, H, l, l, o. But in the example output, it's "Hello". Wait, that's confusing. Wait the example says anti_shuffle("Hello World!!!") returns "Hello !!!Wdlor". Let me check that again. Oh, the input is "Hello World!!!" and the output is "Hello !!!Wdlor". Wait, the first word is "Hello" which when sorted would be e, H, l, l, o. So the sorted word would be "eHll o" but the example shows "Hello". Wait that doesn't make sense. Wait maybe I'm misunderstanding the problem. Wait the example says for "Hello World!!!" the output is "Hello !!!Wdlor". Let me look at that again. Wait the input is "Hello World!!!", so the first word is "Hello", which when sorted would be e, H, l, l, o. So the sorted word would be "eHll o". But the example output is "Hello". Wait that's conflicting. Oh wait, maybe the example is incorrect? Or maybe I'm misunderstanding the problem. Wait let me check the example again. Oh wait, the example says anti_shuffle("Hello World!!!") returns "Hello !!!Wdlor". So the first word is "Hello" which is sorted as "Hello"? That doesn't make sense. Wait maybe the example is wrong? Or perhaps the problem is that the words are split by spaces, and the exclamation marks are part of the word. So for "Hello World!!!", the words are "Hello", "World!!!". The first word is sorted as e, H, l, l, o. So the sorted word would be "eHll o" (but the example shows "Hello" as the first word). That suggests that maybe the example is wrong, but that's unlikely. Wait maybe I'm misunderstanding the problem. Let me re-read the problem statement.
+
+The problem says: ordered version of string is where all words (separated by space) are replaced by a new word where all the characters are arranged in ascending order based on ASCII value. So, for example, "Hello" becomes sorted as e, H, l, l, o. Wait, but H is uppercase, which has a lower ASCII value than lowercase letters. So the sorted order would be H, e, l, l, o? Wait no. Wait ASCII values: uppercase letters are 65-90, lowercase are 97-122. So H is 72, e is 101. So when sorted, the characters would be ordered by their ASCII values. So H (72) comes before e (101). So the sorted version of "Hello" would be H, e, l, l, o. So the sorted string would be "He llo". Wait but the example shows that for "Hello World!!!" the output is "Hello !!!Wdlor". Wait the first word is "Hello" which would be sorted as H, e, l, l, o. So the first word would be "He llo", but the example shows "Hello". That's conflicting. So maybe the example is not correct? Or perhaps the problem is that the words are split by spaces, but the exclamation marks are part of the word. Let me check the example again. The input is "Hello World!!!" and the output is "Hello !!!Wdlor". Let me split the input into words. The input has two words: "Hello" and "World!!!". The first word is "Hello", sorted as H, e, l, l, o. So the sorted word would be H followed by e, l, l, o. Wait that would be "He llo". But the example shows the first word as "Hello". So perhaps the example is wrong, or maybe I'm misunderstanding the problem. Alternatively, perhaps the problem is that the words are split by spaces, but the exclamation marks are part of the word. So for the first word "Hello", the sorted characters would be H, e, l, l, o. So the sorted word would be "He llo"? But the example shows the first word as "Hello". That's confusing. Maybe the example is a typo. Let me check the example again. Oh, the example says anti_shuffle("Hello World!!!") returns "Hello !!!Wdlor". Let me look at the output. The first word is "Hello", which is the same as the input. But according to the problem description, each word should be sorted. So perhaps the example is incorrect, but that's unlikely. So maybe I'm misunderstanding the problem. Let me re-read the problem statement.
+
+The problem says: ordered version of string is a string where all words (separated by space) are replaced by a new word where all the characters are arranged in ascending order based on ASCII value. So for example, the input "hello" becomes "ehllo" (sorted in order). So the function is to sort each word's characters in ascending order, but keep the order of the words and spaces. So for "Hello World!!!", the first word is "Hello", which sorted would be H, e, l, l, o. So the sorted version would be "He llo", but the example shows "Hello". So that's conflicting. Wait perhaps the problem is that the words are split by spaces, and the exclamation marks are considered as part of the word. So for the second word "World!!!", the characters are W, o, r, l, d, !, !, !. When sorted by ASCII value, the order would be ! (ASCII 33), !, !, d (100), l (108), o (111), r (114), W (87). Wait wait, no: W is uppercase, ASCII 87. So the sorted order would be !, !, !, d, l, o, r, W. So the sorted word would be "!!!dlorW". But the example output is "!!!Wdlor". Wait the example shows the output as "Hello !!!Wdlor". So the second word is sorted as "!!!Wdlor". Let me check that. The original word is "World!!!" which is W, o, r, l, d, !, !, !. The characters sorted in ascending order would be the three ! (33), then d (100), l (108), o (111), r (114), W (87). Wait wait, W is 87, which is less than d (100). So the sorted order would be !, !, !, W, d, l, o, r. So the sorted word would be "!!!Wdlor". Which matches the example. So the example's output for the second word is "!!!Wdlor". So that makes sense. So for the first word "Hello", the characters are H (72), e (101), l (108), l (108), o (111). When sorted, the order is H (72), e (101), l (108), l (108), o (111). So the sorted word is "Hello", which is the same as the original. So the example's output is correct. So why is that? Because the original word is already in order? Wait H is 72, then e is 101. So the original word is H, e, l, l, o. But sorted order would be H, e, l, l, o. Which is the same as the original. So the first word is sorted as "Hello", which is the same. So that's why the example shows that. So the problem is to sort each word's characters in ascending order, but the words and spaces are kept as is. So the approach is to split the input string into words (split by spaces), sort each word's characters, then rejoin them with spaces. But how to split the string into words? Because the input may have multiple spaces, but the problem says to keep the order of words and blank spaces. Wait, the note says: "keep the order of words and blank spaces in the sentence." So perhaps the input may have multiple spaces between words, and the output should have the same number of spaces. But the example shows that for the input "Hello World!!!", the output is "Hello !!!Wdlor". So the input has one space between the words, and the output has one space. So the function needs to split the string into words, but the splitting is done on spaces, but the number of spaces between words is preserved. Wait, but how to do that? Because splitting on spaces would split the string into words, but the number of spaces between them is not tracked. So maybe the problem is that the input is split into words, and the spaces are kept as is. Wait, but the note says that the order of words and blank spaces must be kept. So perhaps the input may have multiple spaces between words, and the output should have the same number of spaces. For example, if the input is "Hello   World", the output should be "Hello   World" but with each word sorted. Wait but the example shows that for the input "Hello World!!!", the output is "Hello !!!Wdlor". So the original input has one space, and the output has one space. So how to handle multiple spaces? The problem says to keep the order of words and blank spaces. So perhaps the function needs to split the string into words, but the spaces between them are preserved. But how? For example, if the input is "a   b", then the output should be "a   b" with each word sorted. So the approach would be to split the string into tokens, where each token is either a word or a sequence of spaces. Then, for each token, if it's a word, sort its characters; if it's a sequence of spaces, leave it as is. Then, concatenate all tokens. But how to split the string into words and spaces. So, for example, the input could be split into a list of tokens where each token is either a word (non-space characters) or a sequence of spaces. Then, process each token: if it's a word, sort the characters; else, leave as is. Then, concatenate all tokens. So for the input "Hello World!!!", the tokens would be ["Hello", " ", "World!!!"], then process each: "Hello" becomes sorted, " " remains, "World!!!" becomes sorted. Then, the output is the concatenated tokens. So the first token is "Hello", sorted as "Hello", then " ", then "World!!!" sorted as "!!!Wdlor". So the output is "Hello !!!Wdlor". Which matches the example. So the approach is to split the input into words and spaces, then process each part. But how to split the string into these tokens. So the steps would be:
+
+1. Split the input string into tokens, where each token is either a sequence of non-space characters (a word) or a sequence of spaces.
+
+2. For each token, if it's a word (non-space), sort its characters in ascending order. If it's a sequence of spaces, leave as is.
+
+3. Concatenate all processed tokens to form the output string.
+
+So, the challenge is to split the input into these tokens. How to do that in C++?
+
+One approach is to iterate through the string, and for each character, check if it's a space. If it's a space, collect consecutive spaces as a token. If it's not a space, collect consecutive non-space characters as a token. So for example, the input string is processed into tokens like that.
+
+So, for the input "Hello World!!!", the tokens would be:
+
+- "Hello" (non-space characters)
+- " " (space)
+- "World!!!" (non-space characters)
+
+So the code needs to split the string into these tokens. Then, for each token, process accordingly.
+
+So, how to implement this in C++17.
+
+Let me think. The code can loop through the string, and for each character, check if it's a space. We can collect the tokens in a vector of strings.
+
+So, for example:
+
+vector<string> tokens;
+
+string current_token;
+
+for (char c : s) {
+    if (c == ' ') {
+        if (!current_token.empty()) {
+            tokens.push_back(current_token);
+            current_token.clear();
+        }
+        // add the space to the current token?
+        // no, because the space is a separate token.
+        // Wait, no. The current_token is a non-space token. So when we encounter a space, we need to process the current_token (if any) and then start a new token for the spaces.
+
+        // So, if the current_token is not empty, add it to tokens, then start a new token for the spaces. But how to collect consecutive spaces.
+
+        // Maybe the code is:
+
+        // if current_token is not empty, add to tokens, then current_token is reset.
+
+        // Then, for the space, we need to collect consecutive spaces as a token.
+
+        // So perhaps, during the loop, collect the current_token as non-space characters, and when a space is encountered, check if the current_token is non-empty, then add it to tokens. Then, collect the spaces as a new token.
+
+        // But that's not sufficient. Because if there are multiple spaces, they need to be collected as a single token.
+
+        // So, perhaps:
+
+        // Initialize current_token as empty.
+
+        // For each character in s:
+
+        // if the character is a space:
+
+        //   if current_token is not empty:
+
+        //      add current_token to tokens
+
+        //      reset current_token to empty.
+
+        //   then, add the space to a new token. But how to collect consecutive spaces.
+
+        // Wait, perhaps the code should be:
+
+        // Initialize current_token as empty.
+
+        // for each char c in s:
+
+        //   if c is a space:
+
+        //      if current_token is not empty:
+
+        //          add current_token to tokens
+
+        //          current_token = empty
+
+        //      then, add the space to a new token (but how to collect consecutive spaces?)
+
+        // Wait, perhaps the code should collect all consecutive spaces as a single token. So, during the loop, when we encounter a space, we need to collect all consecutive spaces as a single token.
+
+        // So, for example, for the input "a   b", the code would collect "a" as a token, then three spaces as a token, then "b" as a token.
+
+        // So, perhaps the code should be:
+
+        // Initialize tokens as empty vector.
+
+        // Initialize current_token as empty.
+
+        // for each char c in s:
+
+        //   if c is a space:
+
+        //      if current_token is not empty:
+
+        //          add current_token to tokens
+
+        //          current_token = empty
+
+        //      then, add the space to a new token (but how to collect consecutive spaces?).
+
+        // Wait, perhaps the code should first check if the current character is a space. If it is, then check if the current_token is non-empty. If so, add to tokens and reset. Then, start collecting consecutive spaces as a new token. So, for example:
+
+        // current_token is empty.
+
+        // for each c in s:
+
+        //   if c is space:
+
+        //      if current_token is not empty:
+
+        //          add to tokens
+
+        //          current_token = empty
+
+        //      then, if the current_token is empty, start collecting spaces.
+
+        //      but how to track that.
+
+        // Perhaps, during the loop, we can track whether we are in a space or non-space sequence.
+
+        // Maybe the code can be:
+
+        // Initialize tokens as empty vector.
+
+        // current_token is empty.
+
+        // for each c in s:
+
+        //   if c is a space:
+
+        //      if current_token is not empty:
+
+        //          tokens.push_back(current_token)
+
+        //          current_token = ""
+
+        //      // Now, collect consecutive spaces.
+
+        //      // So, for the current character, which is a space, we need to collect all consecutive spaces.
+
+        //      // So, we need to check the next characters until we hit a non-space.
+
+        //      // But how to do that in a loop.
+
+        //      // This suggests that the loop approach may not be efficient, but for the purpose of this problem, perhaps we can process the string in a way that splits into tokens.
+
+        // Alternatively, perhaps the code can split the string into tokens by splitting on spaces, but keeping track of the number of spaces between words. However, that approach may not work because splitting on spaces would split the string into words, but the number of spaces is lost.
+
+        // Another approach is to split the string into words and spaces by using a regular expression. For example, using std::regex to split the string into tokens of either whitespace or non-whitespace. But in C++17, the regex library is available.
+
+        // For example, using std::regex_token_iterator with a regex that matches either whitespace or non-whitespace sequences. But I'm not sure about the exact syntax.
+
+        // Alternatively, using a regex to split the string into tokens of non-whitespace and whitespace sequences. For example, the regex would be "([\\s]+|[^\\s]+)", which matches either one or more whitespace characters or one or more non-whitespace characters. But how to split the string into these tokens.
+
+        // However, the problem is that the regex approach may not be the easiest way here. Let's think of an alternative.
+
+        // Let's think of the code as follows:
+
+        // Initialize a vector of strings called tokens.
+
+        // Initialize a string called current_token.
+
+        // Iterate over each character in the input string s.
+
+        // For each character:
+
+        //   if the character is a space:
+
+        //      if current_token is not empty:
+
+        //          add current_token to tokens
+
+        //          current_token is reset to empty.
+
+        //      then, add this space to a new token. Wait, but how to collect multiple spaces.
+
+        // Wait, perhaps the code is:
+
+        // For each character in s:
+
+        //   if it is a space:
+
+        //      if current_token is not empty:
+
+        //          tokens.push_back(current_token)
+
+        //          current_token = ""
+
+        //      // Now, collect consecutive spaces.
+
+        //      // So, we need to collect all consecutive spaces as a single token.
+
+        //      // So, we can loop until the next character is not a space.
+
+        //      // But this would require a loop, which may complicate the code.
+
+        // Alternatively, perhaps we can collect the spaces as a separate token. For example, when we encounter a space, we can check if the current_token is non-empty, then add it to tokens, reset current_token, then collect all consecutive spaces as a single token.
+
+        // So, for example, during the loop:
+
+        // When a space is encountered, we need to collect all consecutive spaces as a single token.
+
+        // So, perhaps, the code can be:
+
+        // Initialize current_token as empty.
+
+        // for (size_t i = 0; i < s.size(); ++i) {
+
+        //     char c = s[i];
+
+        //     if (c == ' ') {
+
+        //         if (!current_token.empty()) {
+
+        //             tokens.push_back(current_token);
+
+        //             current_token.clear();
+
+        //         }
+
+        //         // Now, collect all consecutive spaces starting at i.
+
+        //         // Find the end of the consecutive spaces.
+
+        //         size_t j = i;
+
+        //         while (j < s.size() && s[j] == ' ') ++j;
+
+        //         // Now, the spaces are from i to j-1.
+
+        //         // So, add a token of (j - i) spaces.
+
+        //         tokens.push_back(string(j - i, ' '));
+
+        //         i = j - 1; // since we've processed up to j-1, set i to j-1 to continue the loop.
+
+        //     } else {
+
+        //         current_token += c;
+
+        //     }
+
+        // }
+
+        // But this approach would not handle the case where the current_token is empty and the character is a space. For example, leading spaces.
+
+        // Wait, perhaps the code is:
+
+        // Initialize tokens as empty.
+
+        // current_token is empty.
+
+        // i is 0.
+
+        // while (i < s.size()):
+
+        //     if s[i] is a space:
+
+        //         // collect all consecutive spaces starting at i.
+
+        //         j = i;
+
+        //         while (j < s.size() && s[j] == ' ') ++j;
+
+        //         tokens.push_back(string(j - i, ' '));
+
+        //         i = j;
+
+        //     else:
+
+        //         // collect non-space characters.
+
+        //         j = i;
+
+        //         while (j < s.size() && s[j] != ' ') ++j;
+
+        //         tokens.push_back(s.substr(i, j - i));
+
+        //         i = j;
+
+        // But this would split the string into tokens of either spaces or non-spaces. So for the input "Hello World!!!", the tokens would be ["Hello", " ", "World!!!"].
+
+        // So, this approach seems correct. So, how to implement this in C++.
+
+        // So, in code:
+
+        // We can use a loop with index i, and process each token.
+
+        // So, the code would be:
+
+        // vector<string> tokens;
+
+        // size_t i = 0;
+
+        // while (i < s.size()) {
+
+        //     if (s[i] == ' ') {
+
+        //         // collect spaces
+
+        //         size_t j = i;
+
+        //         while (j < s.size() && s[j] == ' ') ++j;
+
+        //         tokens.push_back(string(j - i, ' '));
+
+        //         i = j;
+
+        //     } else {
+
+        //         // collect non-space characters
+
+        //         size_t j = i;
+
+        //         while (j < s.size() && s[j] != ' ') ++j;
+
+        //         tokens.push_back(s.substr(i, j - i));
+
+        //         i = j;
+
+        //     }
+
+        // }
+
+        // Then, for each token in tokens:
+
+        // if it's a word (non-space), sort its characters.
+
+        // else, it's spaces, leave as is.
+
+        // So, for example, the tokens are processed as follows:
+
+        // for each token in tokens:
+
+        //   if token is not empty and contains non-space characters (i.e., it's a word):
+
+        //       sort the characters in ascending order.
+
+        //   else:
+
+        //       leave as is.
+
+        // So, the code for processing the tokens would be:
+
+        // string result;
+
+        // for (const auto& token : tokens) {
+
+        //     if (token.find(' ') == string::npos) { // it's a word
+
+        //         string sorted_token = token;
+
+        //         sort(sorted_token.begin(), sorted_token.end());
+
+        //         result += sorted_token;
+
+        //     } else {
+
+        //         result += token;
+
+        //     }
+
+        // }
+
+        // Wait, but the token can be a sequence of spaces, which is handled by the else clause. So the code for processing each token is:
+
+        // for each token in tokens:
+
+        //   if token is non-empty and consists of non-space characters (i.e., it's a word), then sort the characters.
+
+        //   else (it's spaces), leave as is.
+
+        // But how to check if the token is a word. The token is a word if it has no spaces. So the code can check if the token contains any space. If not, then it's a word.
+
+        // So, the code is:
+
+        // for (const auto& token : tokens) {
+
+        //     if (token.find(' ') == string::npos) {
+
+        //         // it's a word
+
+        //         sort(token.begin(), token.end());
+
+        //         result += token;
+
+        //     } else {
+
+        //         result += token;
+
+        //     }
+
+        // }
+
+        // Wait, but the token is either a word (non-space) or a sequence of spaces. So the code can be:
+
+        // So, the code would generate the tokens, then for each token, if it's a word (non-space), sort its characters and add to the result. Else, add as is.
+
+        // So, putting it all together:
+
+        // The function would:
+
+        // 1. Split the input into tokens as described.
+
+        // 2. For each token, sort if it's a word.
+
+        // 3. Concatenate the tokens into the result.
+
+        // So, the code in C++ would be:
+
+        // But how to implement the splitting into tokens. Let's code that.
+
+        // So, in the function:
+
+        // Inside the anti_shuffle function:
+
+        // create a vector of strings called tokens.
+
+        // size_t i = 0;
+
+        // while (i < s.size()) {
+
+        //     if (s[i] == ' ') {
+
+        //         // collect spaces
+
+        //         size_t j = i;
+
+        //         while (j < s.size() && s[j] == ' ') ++j;
+
+        //         tokens.push_back(string(j - i, ' '));
+
+        //         i = j;
+
+        //     } else {
+
+        //         // collect non-space characters
+
+        //         size_t j = i;
+
+        //         while (j < s.size() && s[j] != ' ') ++j;
+
+        //         tokens.push_back(s.substr(i, j - i));
+
+        //         i = j;
+
+        //     }
+
+        // }
+
+        // Then, process each token:
+
+        // string result;
+
+        // for (const auto& token : tokens) {
+
+        //     if (token.find(' ') == string::npos) {
+
+        //         string sorted_token = token;
+
+        //         sort(sorted_token.begin(), sorted_token.end());
+
+        //         result += sorted_token;
+
+        //     } else {
+
+        //         result += token;
+
+        //     }
+
+        // }
+
+        // return result;
+
+        // But wait, the code for the tokens is inside the function. So the function would have this code.
+
+        // Now, testing this code with the examples:
+
+        // Example 1: anti_shuffle("Hi") returns "Hi".
+
+        // The tokens would be ["Hi"], which is a word. So sorted as "Hi" (since H is 72, i is 105. So the sorted order is H, i. So the result is "Hi".
+
+        // Example 2: anti_shuffle("hello") returns "ehllo".
+
+        // The tokens would be ["hello"], sorted as e, h, l, l, o. So the result is "ehllo".
+
+        // Example 3: anti_shuffle("Hello World!!!") returns "Hello !!!Wdlor".
+
+        // The tokens are ["Hello", " ", "World!!!"].
+
+        // "Hello" is sorted as H, e, l, l, o → "Hello" (since H is 72, e is 101, which is higher. Wait, H is 72, e is 101. So when sorted, the order is H (72), e (101), l (108), l (108), o (111). So the sorted string would be "He llo", but the example shows "Hello". Wait no. Wait the original word is "Hello" which is H, e, l, l, o. When sorted, the characters are arranged in ascending order. So the sorted order is H (72), e (101), l (108), l (108), o (111). So the sorted string is "He llo"? Wait no. The sorted string is the characters in order. So the sorted string is "Hello" → H, e, l, l, o. Wait no. Wait the original string is "Hello" which is H, e, l, l, o. When sorted, the characters are ordered by their ASCII values. H is 72, e is 101 (which is higher than H). So the sorted order is H, e, l, l, o. So the sorted string is "Hello", which is the same as the original. So the example is correct. So the code would return "Hello" for the first word, then the space, then the second word sorted as "!!!Wdlor".
+
+        // So the code seems to handle that.
+
+        // Now, what about leading or trailing spaces? For example, input "   abc def  " would split into ["   ", "abc", " ", "def", "  "].
+
+        // Then, the tokens would be processed as:
+
+        // "   " → spaces, so added as is.
+
+        // "abc" → sorted as "abc".
+
+        // " " → added as is.
+
+        // "def" → sorted as "def".
+
+        // "  " → added as is.
+
+        // So the result would be "   abc def  ".
+
+        // So the code handles leading and trailing spaces.
+
+        // Now, the code for the function.
+
+        // Now, the code for the function:
+
+        // The function is supposed to return the processed string.
+
+        // So, the code inside the function:
+
+        // So, the code would be:
+
+        // #include<assert.h>
+        // #include<bits/stdc++.h>
+        // // Write a function that takes a string and returns an ordered version of it.
+        // // Ordered version of string, is a string where all words (separated by space)
+        // // are replaced by a new word where all the characters arranged in
+        // // ascending order based on ascii value.
+        // // Note: You should keep the order of words and blank spaces in the sentence.
+        // // For example:
+        // // >>> anti_shuffle(("Hi"))
+        // // ("Hi")
+        // // >>> anti_shuffle(("hello"))
+        // // ("ehllo")
+        // // >>> anti_shuffle(("Hello World!!!"))
+        // // ("Hello !!!Wdlor")
+        // std::string anti_shuffle(std::string s) {
+        //     std::vector<std::string> tokens;
+        //     size_t i = 0;
+        //     while (i < s.size()) {
+        //         if (s[i] == ' ') {
+        //             size_t j = i;
+        //             while (j < s.size() && s[j] == ' ') ++j;
+        //             tokens.push_back(std::string(j - i, ' '));
+        //             i = j;
+        //         } else {
+        //             size_t j = i;
+        //             while (j < s.size() && s[j] != ' ') ++j;
+        //             tokens.push_back(s.substr(i, j - i));
+        //             i = j;
+        //         }
+        //     }
+        //     std::string result;
+        //     for (const auto& token : tokens) {
+        //         if (token.find(' ') == std::string::npos) {
+        //             std::string sorted_token = token;
+        //             std::sort(sorted_token.begin(), sorted_token.end());
+        //             result += sorted_token;
+        //         } else {
+        //             result += token;
+        //         }
+        //     }
+        //     return result;
+        // }
+
+        // But wait, the code uses std::sort, which is in the <algorithm> header. But the given code includes <bits/stdc++.h> which includes many headers. However, the user's code includes <assert.h> and <bits/stdc++.h>. So, the code should be okay.
+
+        // But in the given code, the user's code includes <bits/stdc++.h>, which is a non-standard header, but for the purpose of the problem, it's acceptable.
+
+        // However, the code needs to include <algorithm> for std::sort. But since the user's code includes <bits/stdc++.h>, which may include it, but it's better to include it explicitly. However, the user's code may not have it. So, perhaps the code should include <algorithm>?
+
+        // However, the user's code does not include it. So, perhaps the code is written assuming that <bits/stdc++.h> includes all necessary headers. But in practice, <bits/stdc++.h> is not a standard header and may not be available in all compilers. However, the problem says to write the code as per the given includes.
+
+        // So, assuming that the code is acceptable, the code would work.
+
+        // Now, testing the code.
+
+        // For the input "Hello World!!!", the tokens are ["Hello", " ", "World!!!"].
+
+        // The first token is "Hello" which is sorted as H, e, l, l, o → "Hello".
+
+        // The second token is " " → added as is.
+
+        // The third token is "World!!!" → characters are W, o, r, l, d, !, !, !. When sorted, the characters are ordered by ASCII values. The ! has ASCII 33, which is less than W (87), d (100), etc. So the sorted order would be !, !, !, W, d, l, o, r. So the sorted token is "!!!Wdlor".
+
+        // So the result is "Hello !!!Wdlor", which matches the example.
+
+        // So the code should work.
+
+        // Now, the code in C++17. The code uses std::sort, which is available. The code uses substr, which is available. The code uses vector and string, which are available.
+
+        // So the code should be correct.
+
+        // Now, the code needs to be written as a single code block, with the function signature as given.
+
+        // So, the final code is as follows.
+</think>

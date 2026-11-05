@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import random
 from collections.abc import Sequence
 from pathlib import Path
@@ -16,6 +17,7 @@ from .stage import detectable
 
 LABEL_COLUMNS = ["trace_id", "has_draft", "kinds", "notes"]
 SEPARATOR = "=" * 30
+PROMPT_MARKER = f"\n\n{SEPARATOR} PROMPT PYTHON (not part of the reasoning) {SEPARATOR}\n"
 
 
 def trace_id(path: Path, call: dict) -> str:
@@ -34,14 +36,24 @@ def _trace_text(call: dict) -> str:
     text = think
     source = prompt_python(call) if call["kind"] in ("B", "BO") else None
     if source is not None:
-        text += f"\n\n{SEPARATOR} PROMPT PYTHON (not part of the reasoning) {SEPARATOR}\n{source}"
+        text += f"{PROMPT_MARKER}{source}"
     return text
+
+
+def _has_hand_labels(labels_csv: Path) -> bool:
+    if not labels_csv.exists():
+        return False
+    with open(labels_csv, newline="", encoding="utf-8") as f:
+        return any((row.get(c) or "").strip() for row in csv.DictReader(f) for c in LABEL_COLUMNS[1:])
 
 
 def sample_for_labeling(
     paths: Sequence[Path], n: int, positive_share: float, seed: int, out_dir: Path
 ) -> None:
-    """Over-samples detector positives; the detector's verdict is used to choose and never written."""
+    """Over-samples detector positives; the detector's verdict is used to choose and never written.
+    SystemExit rather than overwrite a labels.csv that holds hand labels."""
+    if _has_hand_labels(Path(out_dir) / "labels.csv"):
+        raise SystemExit(f"{out_dir}/labels.csv already holds hand labels; not overwriting them")
     positives: list[tuple[str, dict]] = []
     negatives: list[tuple[str, dict]] = []
     for path in map(Path, paths):
@@ -61,11 +73,14 @@ def sample_for_labeling(
 
     out_dir = Path(out_dir)
     (out_dir / "traces").mkdir(parents=True, exist_ok=True)
+    (out_dir / "prompts").mkdir(exist_ok=True)
     with open(out_dir / "labels.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(LABEL_COLUMNS)
         for tid, call in chosen:
             (out_dir / "traces" / f"{tid}.txt").write_text(_trace_text(call), encoding="utf-8")
+            (out_dir / "prompts" / f"{tid}.json").write_text(json.dumps(call.get("messages", []), indent=1),
+                                                             encoding="utf-8")
             writer.writerow([tid, "", "", ""])
 
 

@@ -57,8 +57,8 @@ analysis/                         # study analyze | classify-failures
   components/{attempts,metrics,bootstrap,tables,record_tables,failure_causes,python_drafts}.py
 control/                          # study start | stop | resume | status
   commands.py  components/{state,process,pipeline,progress}.py
-detect/                           # study detect | detector-sample | detector-eval
-  stage.py  labels.py  components/{regions,classify,drafts}.py
+detect/                           # study detect | detector-sample | detector-label | detector-eval
+  stage.py  labels.py  labeler.py  components/{regions,classify,drafts}.py  components/labeler.html
 harness/adapters/convert.hpp      # C++ conversion rules
 corrections/*_corrected.yaml      # corrected references and HumanEval-X solutions, with notes
 ```
@@ -99,7 +99,7 @@ What runs where:
 | `study evaluate --path P` | per run (~2 h) | Compiles and tests all five conditions, runs the Python tests on S1 output (below) |
 | `study start / stop / resume / status --run-id X` | wraps the above | run → evaluate for each run, then analyze, in the background (below) |
 | `study analyze`, `study classify-failures` | after the runs | Tables and bootstrap CIs; failure causes on the harness-defect tasks (below) |
-| `study detect`, `study detector-sample`, `study detector-eval` | after the runs | Python-draft detector and its hand-labeled check (below) |
+| `study detect`, `study detector-sample`, `study detector-label`, `study detector-eval` | after the runs | Python-draft detector and its hand-labeled check (below) |
 
 Each generation unit runs its steps in order, and finishes before the next unit starts:
 
@@ -148,12 +148,14 @@ One record per (task, condition, configuration, run) goes to `runs/<run-id>/run-
 ```bash
 .venv/bin/study detect --path runs/main/run-1      # detections.jsonl; rerun to resume
 .venv/bin/study detector-sample --path runs/pilot-01 --path runs/pilot-02/run-2 --n 50 --positive-share 0.5 \
-    --out taxonomy/detector/dev                    # traces/ and an empty labels.csv to fill in by hand
+    --out taxonomy/detector/dev                    # traces/, prompts/ and an empty labels.csv to fill in by hand
+.venv/bin/study detector-label --dir taxonomy/detector/dev   # a local page for filling labels.csv; Ctrl-C stops it
 .venv/bin/study detector-eval --labels taxonomy/detector/dev/labels.csv --path runs/pilot-01 --path runs/pilot-02/run-2
 ```
 
 - **`detect`** looks for Python drafts in the reasoning of a run's thinking-mode C0, B and B-oracle calls. It counts draft tokens with a CPU-only llama server (no GPU layers) on the configured port + 1, so it needs no GPU.
-- **`detector-sample`** samples traces for hand labeling, over-sampling detector positives (`--positive-share`), without writing the detector's verdict. Fill `has_draft` in `labels.csv` with `yes` or `no`; blank rows are skipped, and any other value is an error.
+- **`detector-sample`** samples traces for hand labeling, over-sampling detector positives (`--positive-share`), without writing the detector's verdict. Fill `has_draft` in `labels.csv` with `yes` or `no`; blank rows are skipped, and any other value is an error. It refuses to overwrite a `labels.csv` that already holds hand labels.
+- **`detector-label`** serves a page on `http://127.0.0.1:8093/` for labeling one trace at a time, with the reasoning beside the full prompt the model received. It saves to `labels.csv` as you go, works from the keyboard, and never reads the detector's output. It takes little CPU, so it is fine during a main run.
 - **`detector-eval`** prints the detector's precision and recall against the filled labels.
 
 ### Starting, stopping and resuming

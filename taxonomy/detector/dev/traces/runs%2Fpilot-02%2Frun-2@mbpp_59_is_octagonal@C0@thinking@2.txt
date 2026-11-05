@@ -1,0 +1,23 @@
+<think>
+Okay, I need to write a C++17 function called is_octagonal that takes a long n and returns the nth octagonal number. Let me think about what an octagonal number is.
+
+Wait, octagonal numbers are a type of figurate number. The formula for the nth octagonal number. Let me recall. Oh right, the formula for the nth octagonal number is 2n² - 2n. Wait, or is it something else? Let me double-check.
+
+Wait, the formula for octagonal numbers. Let me think. For example, the first few octagonal numbers are 1, 8, 21, 40, etc. Let me check for n=1: 2*(1)^2 - 2*(1) = 2-2=0. That's not right. Hmm, maybe I got the formula wrong. Maybe it's 2n² - 2n + 1? Let me try n=1: 2-2+1=1. Yes, that works. For n=2: 2*(4) -4 +1 = 8-4+1=5. Wait, but the second octagonal number is 8. Hmm, maybe I'm mixing up the formulas.
+
+Wait, maybe the formula is different. Let me think again. The octagonal numbers are given by the formula O(n) = n(3n - 2). Let me check. For n=1: 1*(3*1 -2) = 1*1=1. For n=2: 2*(6-2)=2*4=8. Yes, that's correct. For n=3: 3*(9-2)=3*7=21. Yes, that matches. So the formula is O(n) = n*(3n - 2). So the function should return that value.
+
+So the function is_octagonal takes n and returns n*(3n - 2). But wait, the function is named is_octagonal. Wait, maybe the function is supposed to check if a number is octagonal? But the problem says "find the nth octagonal number", so the function is supposed to compute the nth one. So the function name might be a bit misleading. But according to the problem statement, the function is to return the nth octagonal number. So the code should compute n*(3n-2).
+
+So the code would be:
+
+long is_octagonal(long n) {
+    return n * (3 * n - 2);
+}
+
+But wait, the problem says to return the nth octagonal number. Let me check for n=1, returns 1, which is correct. For n=2, returns 8, which is correct. So that's the formula.
+
+So the code is straightforward. The function just returns that expression. Let me make sure there are no edge cases. For n=0, but since the problem says nth, maybe n starts from 1. However, the function's parameters are long, so perhaps it's allowed to take n as 0. But according to the problem statement, perhaps n is a positive integer. However, the code should handle whatever n is passed. But the problem says to return the nth octagonal number, so assuming n is a positive integer. But the code will work regardless.
+
+So the function is simply returning n*(3n -2). Therefore, the code is as simple as that.
+</think>

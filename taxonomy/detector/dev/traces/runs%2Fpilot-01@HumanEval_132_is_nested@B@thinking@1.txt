@@ -1,0 +1,133 @@
+<think>
+Okay, I need to translate the given Python function to C++17. Let me first understand what the Python code does. The function is_nested checks if a string has a nested structure. Let me see.
+
+The Python code uses a stack. For each character in the string, if it's '[', push it onto the stack. If it's another character (assuming it's a closing bracket?), then check if the stack is not empty. Pop the top element, and if the stack is not empty after popping, return True. Otherwise, continue. If the loop ends and no such condition is met, return False.
+
+Wait, but the Python code uses 'char' as the loop variable. The condition is: when a character is not '[', then check if the stack is not empty. Then pop, and if the stack is not empty after popping, return True. So, this seems to be checking for a nested structure where a closing bracket (maybe ']') is encountered, and after popping, there's still elements left in the stack, indicating nesting.
+
+Wait, but the Python code doesn't check if the character is a closing bracket. Wait, the code is:
+
+for char in string:
+    if char == '[':
+        stack.append(char)
+    elif stack:
+        stack.pop()
+        if stack:
+            return True
+
+Wait, the 'elif stack' part. So, if the character is not '[', then check if the stack is not empty. So, perhaps the code is intended to process closing brackets? But the code doesn't check what the character is. So maybe the original code is intended for a specific scenario. For example, maybe the string is a sequence of brackets, and the code is checking if there's a nested structure. But the code is not handling the case where the character is a closing bracket. Wait, perhaps the original Python code is actually intended for a different scenario. Let me think.
+
+Wait, perhaps the original code is supposed to check if there's a nested structure. For example, if the string is like "[[ ]]", then the code would return True. Let me walk through the Python code with that example.
+
+Take string = "[[ ]]". Let's see:
+
+Loop through each character.
+
+First character is '[': push to stack. Stack is ['['].
+
+Second character is '[': push. Stack is ['[', '['].
+
+Third character is ' ' (assuming the string is "[[ ]]"?), but the code would check if it's not '[', so ' ' is not '[', so check if stack is not empty (yes). Pop the top, stack becomes ['[']. Then check if stack is not empty (yes), so return True. So in this case, the function returns True. But that's not correct, because the ' ' is not a closing bracket. So perhaps the original code is incorrect, but the user says that the C++ function must behave exactly like the Python function for every input. So the code is as written, and I need to translate it exactly.
+
+So the Python code is: whenever a character is not '[', and the stack is not empty, pop from the stack. Then, if the stack is not empty after popping, return True. So the function returns True if at any point after popping, the stack is not empty. So, for example, if the string is "[a]", then the first character is '[', pushed. Then 'a' is not '[', so stack is not empty. Pop. Then stack is empty, so return False. So the function returns False. Wait, but in that case, the code would return False. But maybe the original code is intended to check for nested brackets. Let me think of a case where it returns True.
+
+Let me take the example of "[[]]". Let's walk through:
+
+Characters are '[', '[', ']', ']'.
+
+First character is '[', push. Stack: ['['].
+
+Second character is '[', push. Stack: ['[', '['].
+
+Third character is ']'. Not '[', so check stack is not empty. Pop. Stack becomes ['[']. Then check if stack is not empty (yes), return True. So the function returns True. So the code returns True here. So the function is checking if there's a situation where after popping, the stack is not empty. So this would be true if there's a closing bracket that pops an element, and there are elements left in the stack. So this could be checking if there's a nested structure. For example, in "[[]]", the third character is a closing bracket, which pops the second '[', and the stack still has the first '[', so returns True. So the function returns True for that case.
+
+So the C++ code needs to replicate this logic exactly. Now, translating to C++17.
+
+The function signature is given as bool is_nested(std::string string). So the function takes a string and returns a bool.
+
+In C++, we can use a std::vector or std::stack. Let's use a stack for better semantics. Wait, but in the Python code, the stack is a list. So in C++, we can use a std::stack<char> or a std::vector<char>. Let's see.
+
+The Python code uses a list as a stack. So in C++, using a std::vector is possible, but using a std::stack is more appropriate. However, the code in the Python function uses stack.append and stack.pop(). So in C++, the stack would be a std::stack<char>, and we can push and pop.
+
+But let's check the code:
+
+In the Python code, for each character in the string:
+
+if the character is '[', push to stack.
+
+Else, if stack is not empty, pop, and check if stack is not empty after popping. If yes, return True.
+
+So the C++ code would be:
+
+bool is_nested(std::string string) {
+    std::stack<char> stack;
+    for (char c : string) {
+        if (c == '[') {
+            stack.push(c);
+        } else if (!stack.empty()) {
+            stack.pop();
+            if (!stack.empty()) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+Wait, but the Python code's 'elif stack' is equivalent to 'else if stack is not empty'. So in C++, the code would be:
+
+for each character c in the string:
+
+if c is '[', push to stack.
+
+else if stack is not empty:
+
+pop, and check if stack is not empty. If yes, return true.
+
+So the code above seems correct. But let's test some cases.
+
+Test case 1: string is "[[ ]]"
+
+Wait, but the code is processing each character. Let's say the string is "[[ ]]" (assuming that the string is "[[ ]]" with four characters: '[', '[', ' ', ']'.
+
+Wait, the third character is ' ', which is not '[', so the code checks if stack is not empty (yes). Pop, stack is now ['[']. Then check if stack is not empty (yes), return true. So the function returns true. But in this case, the string is not properly nested. However, the code returns true. So the code's logic is that whenever a non-'[' character is encountered, and the stack is not empty, then after popping, if the stack is not empty, return True. So this is the logic that the Python code uses.
+
+So the C++ code must follow this logic exactly. So the code as written is correct.
+
+But wait, in the Python code, the 'elif' condition is 'stack' which is equivalent to 'if stack is not empty'. So the C++ code uses 'else if (!stack.empty())' which is correct.
+
+So the code seems correct. Let me check another test case.
+
+Test case 2: string is "[]". The first character is '[', pushed. Second character is ']', which is not '[', so check stack is not empty. Pop, stack is empty. Then check if stack is not empty (no), so return false. So the function returns false. But the string is a single pair of brackets. So the code returns false. But according to the Python code, the function would return false. But maybe the intended logic is to check for nested brackets. So in the case of "[]", the code returns false, which is correct according to the code. But in the case of "[[]]", the code returns true. So the function is checking if there's a situation where after popping, the stack is not empty. So in this case, the code returns true.
+
+Therefore, the C++ code as written should be correct. Now, the code must use the signature given. The function is called is_nested and takes a string. So the code is as written. So the final code is:
+
+bool is_nested(std::string string) {
+    std::stack<char> stack;
+    for (char c : string) {
+        if (c == '[') {
+            stack.push(c);
+        } else if (!stack.empty()) {
+            stack.pop();
+            if (!stack.empty()) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+But wait, the Python code's 'elif stack' is equivalent to 'else if stack is not empty'. So in C++, the code is correct. Also, the code uses the same logic as the Python code. So this should be the correct translation.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+def is_nested(string: str) -> bool:
+    stack = []
+    for char in string:
+        if char == '[':
+            stack.append(char)
+        elif stack:
+            stack.pop()
+            if stack:
+                return True
+    return False

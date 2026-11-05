@@ -1,0 +1,75 @@
+<think>
+Okay, I need to translate this Python function to C++17. Let me look at the Python code first. The function is called any_int and takes three floats. It returns True if all three are integers (since checking if x equals its integer cast), and then checks if any of the three equals the sum of the other two.
+
+So in C++, the function signature is given as bool any_int(float x, float y, float z). The first thing is to check if all three are integers. How do I check if a float is an integer in C++? Well, converting to int and comparing. But wait, there's a problem with floating point precision. For example, if x is 3.0, converting to int is 3. But if x is something like 3.0000000001, converting to int would truncate to 3, but maybe the original value was intended to be an integer. However, the Python code checks if x == int(x), which would be true only if x is exactly an integer. So in C++, I need to do the same.
+
+So for each of x, y, z, check if they are equal to their integer cast. But wait, in C++, converting a float to int truncates towards zero. So for negative numbers, that's the same as Python's int conversion. But the Python code uses int(x), which for floats is the same as converting to int in C++. So the check for x == int(x) in Python is equivalent to checking if x is an integer. So in C++, I need to do the same.
+
+So the first part of the code is checking if all three are integers. So in C++, the condition would be:
+
+if (x != static_cast<int>(x) || y != static_cast<int>(y) || z != static_cast<int>(z)) {
+    return false;
+}
+
+Wait, wait. The Python code checks if all three are integers. So the condition is: if any of them is not an integer, return False. So the Python code is:
+
+if not (x == int(x) and y == int(y) and (z == int(z))):
+    return False
+
+Which translates to: if (x != int(x) or y != int(y) or z != int(z)), then return false. So in C++, the condition is the same. So the first part is checking if any of the three is not an integer. If so, return false.
+
+Then, the second part is checking if any of the three equals the sum of the other two. So in Python, it's x == y + z or y == x + z or z == x + y.
+
+In C++, that would be the same logic. So the return statement is:
+
+return (x == y + z) || (y == x + z) || (z == x + y);
+
+But wait, in C++, the comparison between floats can have precision issues. However, the problem states that the C++ function must behave exactly like the Python function for every input. So, the same comparisons are done. So, the code should be straightforward.
+
+But wait, in the Python code, after checking that all three are integers, the code proceeds to check if any of the three equals the sum of the other two. But since they are integers, the sum would be an integer as well. But in C++, the same logic applies.
+
+So putting it all together:
+
+The function is:
+
+bool any_int(float x, float y, float z) {
+    if (x != static_cast<int>(x) || y != static_cast<int>(y) || z != static_cast<int>(z)) {
+        return false;
+    }
+    return (x == y + z) || (y == x + z) || (z == x + y);
+}
+
+Wait, but in C++, the static_cast<int> will truncate the float to integer. For example, 3.9 becomes 3, but in Python, int(3.9) is also 3. So the check is the same. So this code should replicate the Python code's behavior.
+
+But wait, in the Python code, the first condition is checking if all three are integers. So if any of them is not an integer, return False. So the C++ code's first condition is the same. Then, the return statement checks if any of the three equals the sum of the other two.
+
+So that's the code. Let me test some examples.
+
+For example, if x=2.0, y=2.0, z=4.0. All are integers. Then, check if 2 == 2+4? No. 2 == 2+4? No. 4 == 2+2? Yes. So returns true.
+
+Another case: x=1.0, y=2.0, z=3.0. All are integers. 1 == 2+3? No. 2 == 1+3? No. 3 == 1+2? Yes. So returns true.
+
+Another case: x=0.0, y=0.0, z=0.0. All integers. Check 0 == 0+0? Yes. So returns true.
+
+What if x is 3.0, y=3.0, z=6.0. Then, 3 == 3+6? No. 3 == 3+6? No. 6 == 3+3? Yes. So returns true.
+
+Now, what if x is 2.0, y=3.0, z=5.0. Then, 2+3=5, so returns true.
+
+But what if x is 2.0, y=3.0, z=5.0. Then, the code returns true.
+
+But what if x is 2.0, y=3.0, z=5.0. Then, the code returns true.
+
+Now, what about when the sum is not exactly equal? For example, x=1.0, y=1.0, z=2.0. Then, 1 == 1+2? No. 1 == 1+2? No. 2 == 1+1? Yes. So returns true.
+
+But what if x is 1.0, y=1.0, z=1.9999999999? Then, in the first check, z is not an integer (since static_cast<int> would be 1, but z is 1.9999999999, which is not equal to 1. So the first condition would trigger, return false.
+
+So the code seems correct.
+
+So the C++ function is as written.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+def any_int(x: float, y: float, z: float) -> bool:
+    if not (x == int(x) and y == int(y) and (z == int(z))):
+        return False
+    return x == y + z or y == x + z or z == x + y

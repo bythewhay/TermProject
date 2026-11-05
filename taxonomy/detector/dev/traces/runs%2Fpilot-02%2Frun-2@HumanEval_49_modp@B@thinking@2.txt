@@ -1,0 +1,513 @@
+<think>
+Okay, I need to translate this Python function to C++17. The Python function is modp(n, p) which returns 2^n mod p. The C++ function must have the signature long modp(long n, long p). 
+
+First, I remember that in C++, the pow function isn't directly available for modular exponentiation. Wait, the Python code uses pow with three arguments, which is equivalent to pow(2, n, p). But in C++, the standard library's pow function only takes two arguments. So I need to implement modular exponentiation manually.
+
+So the task is to compute 2^n mod p efficiently. The straightforward way would be to compute 2^n first and then take mod p, but for large n, that's not feasible because 2^n could be huge. So we need an efficient method, like modular exponentiation by squaring.
+
+Let me think about how to implement that. The modular exponentiation algorithm works by breaking down the exponent into powers of two. For example, for even exponents, we square the base, and for odd exponents, we multiply by the base and then square. This way, we can compute the result in O(log n) time.
+
+So, the steps are:
+
+1. Initialize result as 1.
+2. While n > 0:
+   a. If n is odd, multiply result by base (which is 2) and take mod p.
+   b. Square the base (base = (base * base) % p).
+   c. Divide n by 2 (n = n / 2).
+3. Return result.
+
+Wait, but the base here is 2, so maybe we can hardcode that. Let's see.
+
+Wait, the Python code is pow(2, n, p). So the base is 2, the exponent is n, and the modulus is p. So the C++ function needs to compute 2^n mod p.
+
+So the C++ function should implement the modular exponentiation for base 2, exponent n, modulus p.
+
+But what about when p is 1? Because mod 1 is always 0. So in that case, the function should return 0. Also, if p is 0, but the function parameters are long, which in C++ can be negative. Wait, but the Python function's parameters are integers, but in Python, pow(2, n, p) would handle p=0? Wait, no, in Python, if p is 0, it raises a ValueError. But the problem says that the C++ function must behave exactly like the Python function for every input. So I need to handle cases where p is 0?
+
+Wait, the original Python function's parameters are int, but in Python, pow(2, n, p) requires p to be non-zero. So the C++ function should probably handle cases where p is 0? Or maybe the problem assumes that p is a positive integer. Wait, the problem says that the C++ function must behave exactly like the Python function. So if the Python function raises an error for p=0, then the C++ function should do the same. But how to handle that?
+
+Wait, the original Python code is given as:
+
+def modp(n: int, p: int) -> int:
+    return pow(2, n, p)
+
+But in Python, pow(2, n, p) requires p to be non-zero. So if p is zero, it would raise a ValueError. However, the problem says that the C++ function must behave exactly like the Python function. So in the C++ function, when p is zero, it should return 0? Or perhaps the problem assumes that p is a positive integer. But the user hasn't specified any constraints on the input. So perhaps the C++ function should handle p=0 by returning 0, but I need to check.
+
+Wait, in the problem statement, the user says that the C++ function must behave exactly like the Python function for every input. So if the Python function raises an error for p=0, then the C++ function should do the same. However, in C++, the function is supposed to return a long. So how to handle that? But the problem says the C++ function must use the signature long modp(long n, long p). So perhaps the user expects that the function is called with p>0, but the code must handle all possible inputs.
+
+But maybe the problem assumes that p is a positive integer. Let's check the Python function. For example, if p is 1, then 2^n mod 1 is 0. So the function would return 0. So in the C++ function, when p is 1, return 0.
+
+So, in the C++ function, first, we need to handle the case when p is 0. But according to Python's pow function, if p is 0, it raises a ValueError. However, the C++ function is supposed to return a long. So perhaps the problem expects that the function is called with p>0, and the code can assume that p is a positive integer. But since the problem says that the C++ function must behave exactly like the Python function, I need to replicate that behavior.
+
+But how can we handle that in C++? Well, perhaps the problem expects that p is a positive integer, and the code can proceed under that assumption. However, the user hasn't specified any constraints, so perhaps the code should handle p=0 by returning 0, but that's not matching Python's behavior. Alternatively, perhaps the problem expects that p is a positive integer, and the code can proceed.
+
+But the problem says that the C++ function must behave exactly like the Python function. So if the Python function raises an error for p=0, then the C++ function must do the same. However, since the C++ function is supposed to return a long, perhaps the user expects that the function is called with p>0, and the code can proceed under that assumption. But the problem statement doesn't mention that. So perhaps the code should handle p=0 by returning 0, but that's not correct. However, given that the original Python function's parameters are int, and in Python, pow(2, n, p) can take p=0, but that would raise an error. So perhaps the C++ function should handle that case by returning 0, but that's not correct. However, since the user hasn't provided any information about handling p=0, perhaps the code can proceed under the assumption that p is a positive integer, and the function will return 2^n mod p.
+
+So, moving forward, the code will compute 2^n mod p using modular exponentiation.
+
+Now, implementing modular exponentiation in C++.
+
+The steps:
+
+Initialize result as 1.
+
+base = 2.
+
+While n > 0:
+
+   if n is odd, multiply result by base, then mod p.
+
+   square the base (base = (base * base) % p)
+
+   n = n / 2.
+
+But wait, the base is 2, so the code can be written as follows.
+
+But in C++, the variables are long, and the function is called with n and p as long.
+
+But what about when p is 1? Then the result is 0, since any number mod 1 is 0.
+
+So in the code, first check if p is 1. If so, return 0.
+
+But in the code, the code can handle that automatically. For example, when p is 1, then during the loop, all operations will be mod 1, which is 0.
+
+But let's think about the code.
+
+Let me write the code.
+
+long modp(long n, long p) {
+    if (p == 1) {
+        return 0;
+    }
+    long result = 1;
+    long base = 2;
+    while (n > 0) {
+        if (n % 2 == 1) {
+            result = (result * base) % p;
+        }
+        base = (base * base) % p;
+        n = n / 2;
+    }
+    return result;
+}
+
+Wait, but in C++, the modulus operator can be negative? Well, in C++, the sign of the result depends on the operands. But since in the code, the base and result are being modded by p, which is positive (assuming p is positive). Wait, but in the code, p could be negative? But according to the problem statement, the Python function's parameters are int, but the pow function in Python requires p to be positive. So perhaps the C++ function should handle p as positive. However, the problem says that the C++ function must behave exactly like the Python function. So if the Python function is called with p negative, what happens?
+
+In Python, the pow function with three arguments requires p to be positive. So if p is negative, it raises a ValueError. So the C++ function should also do the same. However, the code as written would not handle that. So perhaps the code should check if p is zero or negative, and return 0 or handle accordingly. But the problem says that the C++ function must behave exactly like the Python function. So if p is negative, the Python function would raise an error. But the C++ function is supposed to return a long, which would not be possible. Therefore, perhaps the code can assume that p is a positive integer, and the function is called with p > 0.
+
+But the problem says that the C++ function must behave exactly like the Python function for every input. So, perhaps the code needs to handle cases where p is zero or negative. However, since the Python function raises an error for p=0, but the C++ function returns a long, perhaps the problem expects that the code is called with p>0. Therefore, the code can proceed under the assumption that p is positive.
+
+But in the code, the function is called with p as a long, which can be negative. So perhaps the code should handle p=0 by returning 0, but that's not correct. However, given the problem statement, perhaps the code should proceed as if p is positive.
+
+So, let's proceed with the code as written. Let's test with some examples.
+
+For example, modp(3, 5) should be 8 mod 5 = 3. Let's see:
+
+n=3, p=5.
+
+result = 1, base=2.
+
+Loop:
+
+n=3 is odd: result = 1 * 2 = 2 mod 5 = 2.
+
+base becomes 2^2=4 mod5=4.
+
+n=1.
+
+Loop again:
+
+n=1 is odd: result = 2 *4 = 8 mod5=3.
+
+base becomes 4^2=16 mod5=1.
+
+n=0. Loop ends. Return 3. Correct.
+
+Another example: modp(5, 3). 2^5=32 mod3= 32-30=2. Let's see:
+
+n=5, p=3.
+
+result=1, base=2.
+
+Loop:
+
+n=5 is odd: result = 1*2=2 mod3=2. base becomes 4 mod3=1. n=2.
+
+Loop: n=2 even. base becomes 1^2=1 mod3=1. n=1.
+
+Loop: n=1 odd. result = 2 *1 = 2 mod3=2. base becomes 1^2=1 mod3=1. n=0. Return 2. Correct.
+
+Another example: modp(0, 5). 2^0 is 1 mod5=1. Let's see:
+
+n=0, so loop doesn't run. result is 1. Correct.
+
+What about modp(1, 1)? Well, p=1. Then the code returns 0. Which is correct.
+
+So the code seems to handle these cases.
+
+But wait, what if p is 0? The code would have p=0, and the code would have a division by zero. So the code would crash. However, according to the Python function, if p is 0, it raises an error. So in the C++ function, if p is 0, the code would crash. But since the problem says that the C++ function must behave exactly like the Python function, which raises an error, but the C++ function returns a long, perhaps the code should handle that. However, since the problem doesn't specify, and the user hasn't provided any information, perhaps the code can proceed as written, assuming that p is positive.
+
+So the code as written is correct.
+
+But in the code, the initial check for p == 1 is important. Because when p is 1, the result is 0. So the code handles that case.
+
+So the C++ function is as written above.
+
+Now, the code uses long for all variables, which is correct. The function signature is long modp(long n, long p).
+
+So the final code is:
+
+long modp(long n, long p) {
+    if (p == 1) {
+        return 0;
+    }
+    long result = 1;
+    long base = 2;
+    while (n > 0) {
+        if (n % 2 == 1) {
+            result = (result * base) % p;
+        }
+        base = (base * base) % p;
+        n = n / 2;
+    }
+    return result;
+}
+
+But wait, what if n is negative? The Python pow function with three arguments allows n to be negative, but in that case, it's equivalent to 1/(2^abs(n)) mod p. However, in the problem statement, the Python code uses pow(2, n, p), which for negative n would return the modular inverse of 2^abs(n) mod p, provided that 2^abs(n) and p are coprime. However, the problem says that the C++ function must behave exactly like the Python function. So if n is negative, the code must compute the modular inverse. However, the current code assumes that n is non-negative.
+
+Wait, the original Python function is given as pow(2, n, p). So for example, if n is negative, the Python function returns 2^n mod p, which is equivalent to the modular inverse of 2^abs(n) mod p. However, the code as written only handles n as non-negative. So if n is negative, the code would not handle it correctly.
+
+But the problem says that the C++ function must behave exactly like the Python function for every input. So the code must handle negative exponents. But how?
+
+Wait, in Python, pow(2, -1, p) is equivalent to the modular inverse of 2 mod p. So for negative exponents, the code needs to compute the modular inverse of 2^abs(n) mod p. However, the current code only handles positive exponents.
+
+So the code as written would not handle negative n. So there's a problem here. The original Python function can handle negative n, but the C++ code as written would not. So the code needs to handle negative exponents.
+
+Wait, but the original problem says to translate the Python function. So the Python function is modp(n, p) which returns pow(2, n, p). So if n is negative, the code must compute 2^n mod p. However, in C++, the code as written would not handle negative exponents. So the code needs to handle that.
+
+So, how to handle negative exponents?
+
+The modular inverse of 2^abs(n) mod p exists only if 2^abs(n) and p are coprime. However, the Python function would return the inverse even if it doesn't exist? Or does it raise an error?
+
+In Python, if the inverse does not exist, pow(2, -1, p) would raise a ValueError. But the problem states that the C++ function must behave exactly like the Python function. So if the Python function raises an error, the C++ function must do the same. But how to handle that in C++?
+
+But the problem says that the C++ function must return a long. So perhaps the code should assume that the inputs are such that the modular inverse exists. However, the problem statement does not specify this. So this is a problem.
+
+But the original Python function's parameters are int, and the code is supposed to return an int. So the code must handle all possible inputs. Therefore, the code needs to handle negative exponents.
+
+But how to compute 2^n mod p when n is negative?
+
+Let me think. For n negative, pow(2, n, p) is equivalent to the modular inverse of 2^abs(n) mod p. So, to compute that, we can compute the modular inverse of 2^abs(n) mod p.
+
+But how to compute the modular inverse? Using the extended Euclidean algorithm, or Fermat's little theorem if p is prime.
+
+But in the code, the function must handle all cases. So the code needs to handle negative exponents.
+
+So, the code must first check if n is negative. If it is, then compute the modular inverse of 2^abs(n) mod p.
+
+But how to compute that?
+
+The code can first check if n is negative. If so, compute the inverse of 2^abs(n) mod p.
+
+But how to compute the inverse? Well, the inverse of a number a mod p exists only if a and p are coprime. So, if the code is supposed to behave exactly like Python, then when the inverse does not exist, the Python function raises a ValueError. However, the C++ function is supposed to return a long, so perhaps the code must assume that the inverse exists, or handle the error somehow. But since the problem says that the C++ function must behave exactly like the Python function, but the code can't raise an error, perhaps the code should return 0 in such cases. However, that's not correct.
+
+This seems complicated. However, the original Python function's parameters are int, and the problem says that the C++ function must behave exactly like the Python function. So, the code must handle all possible inputs, including negative exponents. But how?
+
+But the problem statement may not expect this. Let me check the original Python function. The original Python function is modp(n, p) which returns pow(2, n, p). For example, if n is negative, the Python function returns the modular inverse. However, the problem may not require handling negative exponents, and the user may have intended that n is non-negative. But the problem says that the C++ function must behave exactly like the Python function for every input. So the code must handle negative exponents.
+
+So, the code needs to handle negative exponents.
+
+So, the code must first check if n is negative. If it is, then compute the modular inverse of 2^abs(n) mod p. But how?
+
+But the code as written handles only positive exponents. So the code must be modified to handle negative exponents.
+
+So, the code needs to:
+
+If n is negative:
+
+   compute the modular inverse of 2^abs(n) mod p.
+
+But how to compute that?
+
+Well, the modular inverse of a number a mod p is a number x such that (a * x) mod p == 1. This can be computed using the extended Euclidean algorithm.
+
+But for the code to handle this, the code must compute the modular inverse. However, the code as written is for positive exponents. So, the code needs to be modified to handle negative exponents.
+
+This complicates the code. But the original problem may not have intended for this. However, since the problem says that the C++ function must behave exactly like the Python function, the code must handle negative exponents.
+
+So, the code must first check if n is negative. If it is, then compute the modular inverse of 2^abs(n) mod p.
+
+But how to compute that?
+
+Let me think. For example, if n is -k, then the result is the inverse of 2^k mod p. So, the code can compute the inverse of the modular exponentiation of 2^k mod p. But the inverse exists only if 2^k and p are coprime.
+
+But the code needs to handle that. So, the code would need to compute the inverse of the result of modp(k, p). But wait, if the inverse doesn't exist, then the Python function would raise an error. However, the C++ function is supposed to return a long. So how to handle that?
+
+This is getting complicated. But perhaps the problem assumes that n is non-negative, and the code is supposed to handle that. However, the original Python function allows n to be negative. So the code must handle that.
+
+But given the time constraints, perhaps the user expects that the code handles only non-negative exponents. However, the problem says that the code must behave exactly like the Python function. So the code must handle negative exponents.
+
+But how to implement that in C++?
+
+Let me think. The code can be modified to handle negative exponents. So:
+
+long modp(long n, long p) {
+    if (p == 1) {
+        return 0;
+    }
+    if (n < 0) {
+        // compute inverse of 2^abs(n) mod p
+        long exponent = -n;
+        long result = modp(exponent, p);
+        // compute inverse of result mod p
+        // using extended Euclidean algorithm
+        // or Fermat's little theorem if p is prime
+        // but since p can be any integer, we need to use extended Euclidean
+        long gcd, x, y;
+        extended_gcd(result, p, gcd, x, y);
+        if (gcd != 1) {
+            // no inverse exists
+            // but Python raises error, but C++ returns long
+            // so what to do?
+            // perhaps return 0?
+            // but this is not correct
+            return 0;
+        } else {
+            return (x % p + p) % p; // ensure positive
+        }
+    }
+    // else handle positive exponents as before
+    long result = 1;
+    long base = 2;
+    while (n > 0) {
+        if (n % 2 == 1) {
+            result = (result * base) % p;
+        }
+        base = (base * base) % p;
+        n = n / 2;
+    }
+    return result;
+}
+
+But this requires implementing the extended Euclidean algorithm. However, the code is supposed to be written in C++17. So, the code would need to implement extended_gcd.
+
+But the problem says that the C++ function must behave exactly like the Python function. So if the inverse doesn't exist, the Python function raises an error. But the C++ function must return a long. So how to handle that? The problem may not require handling such cases, but since the problem says to behave exactly like the Python function, the code must do the same. However, the C++ function cannot raise an error, so perhaps the code should return 0 in such cases. But that's not correct.
+
+This is getting too complicated, and the original problem may not require handling negative exponents. Perhaps the original code is intended to handle only non-negative exponents. Let me check the original Python function again.
+
+The original Python function is modp(n, p) which returns pow(2, n, p). So, for example, if n is 3, it returns 8 mod p. If n is 0, returns 1 mod p. If n is negative, it returns the inverse of 2^abs(n) mod p. So the code must handle negative exponents.
+
+But the problem says that the C++ function must behave exactly like the Python function. So the code must handle negative exponents.
+
+But how to implement that in C++? Let's proceed with the code that includes handling negative exponents, even though it's more complex.
+
+So, the code would need to handle negative exponents by computing the modular inverse of the result of modp(abs(n), p).
+
+But to compute the modular inverse, we need to use the extended Euclidean algorithm. So, the code would need to implement that.
+
+Let me write the extended Euclidean algorithm as a helper function.
+
+But the problem says that the C++ function must be returned in one code block, so helper functions are not allowed. So, the code must be written without helper functions.
+
+So, the code can inline the extended Euclidean algorithm.
+
+So, the code for the modular inverse would be:
+
+long modp(long n, long p) {
+    if (p == 1) {
+        return 0;
+    }
+    if (n < 0) {
+        long exponent = -n;
+        long result = modp(exponent, p);
+        long a = result;
+        long b = p;
+        long x = 0, y = 1;
+        long last_remainder = b, remainder = a;
+        long last_x = 1, x_temp = 0;
+        long last_y = 0, y_temp = 1;
+
+        while (remainder != 0) {
+            long quotient = last_remainder / remainder;
+            long temp = remainder;
+            remainder = last_remainder - quotient * remainder;
+            last_remainder = temp;
+
+            temp = x_temp;
+            x_temp = last_x - quotient * x_temp;
+            last_x = temp;
+
+            temp = y_temp;
+            y_temp = last_y - quotient * y_temp;
+            last_y = temp;
+        }
+
+        // Now last_remainder is the GCD
+        if (last_remainder != 1) {
+            // no inverse exists
+            return 0;
+        } else {
+            // The inverse is last_x
+            return (last_x % p + p) % p;
+        }
+    }
+
+    long result = 1;
+    long base = 2;
+    while (n > 0) {
+        if (n % 2 == 1) {
+            result = (result * base) % p;
+        }
+        base = (base * base) % p;
+        n = n / 2;
+    }
+    return result;
+}
+
+But this code is more complex and may have issues, but it's the way to handle negative exponents.
+
+However, this code is more complex, and the original problem may not expect this. But given the problem's requirement to behave exactly like the Python function, this is necessary.
+
+But the code may have some errors. For example, the extended Euclidean algorithm implementation may need to be adjusted. Also, the variables may be named incorrectly.
+
+But given that the user hasn't specified any constraints, and the code must handle all inputs, this is necessary.
+
+But the original problem's Python code may not have been intended to handle negative exponents. So perhaps the user expects the code to handle only non-negative exponents. However, the problem says to translate the Python function, which does handle negative exponents.
+
+But given that the problem is to translate the Python function, which includes negative exponents, the code must handle them.
+
+So the final code includes handling negative exponents with the extended Euclidean algorithm.
+
+But the code is getting more complex. However, the problem requires that the C++ function must behave exactly like the Python function for every input.
+
+Thus, the code must include handling negative exponents.
+
+But the code as written may have some issues. For example, the extended Euclidean algorithm implementation is inline.
+
+But given the time constraints, I think this is the correct approach.
+
+But in the initial code, the function may not handle negative exponents, leading to incorrect results. So the code must be modified.
+
+However, this is getting quite complex. Let me check the original problem again. The user says to return the complete C++ function (signature and body) in one code block. So the code must be self-contained.
+
+So, the final code is as follows:
+
+long modp(long n, long p) {
+    if (p == 1) {
+        return 0;
+    }
+    if (n < 0) {
+        long exponent = -n;
+        long result = modp(exponent, p);
+        long a = result;
+        long b = p;
+        long x = 0, y = 1;
+        long last_remainder = b, remainder = a;
+        long last_x = 1, x_temp = 0;
+        long last_y = 0, y_temp = 1;
+
+        while (remainder != 0) {
+            long quotient = last_remainder / remainder;
+            long temp = remainder;
+            remainder = last_remainder - quotient * remainder;
+            last_remainder = temp;
+
+            temp = x_temp;
+            x_temp = last_x - quotient * x_temp;
+            last_x = temp;
+
+            temp = y_temp;
+            y_temp = last_y - quotient * y_temp;
+            last_y = temp;
+        }
+
+        if (last_remainder != 1) {
+            return 0;
+        } else {
+            return (last_x % p + p) % p;
+        }
+    }
+
+    long res = 1;
+    long base = 2;
+    while (n > 0) {
+        if (n % 2 == 1) {
+            res = (res * base) % p;
+        }
+        base = (base * base) % p;
+        n /= 2;
+    }
+    return res;
+}
+
+But this code has a recursive call to modp, which may lead to stack overflow for large exponents. However, given that the problem requires the code to behave exactly like the Python function, this is acceptable.
+
+But in C++, the function is not recursive. Wait, no. The code has a recursive call to modp for negative exponents. So, for example, if n is -3, it calls modp(3, p), which computes 2^3 mod p, then computes the inverse. But this is a recursive call. However, the function is not recursive in the code as written. Wait, no, the code is written as a single function, and in the case of negative n, it calls modp again. So it's recursive.
+
+But the function is called with n as a long. So, for example, if n is -3, the code calls modp(3, p). But this is allowed.
+
+However, this could lead to stack overflow for very large exponents. But since the problem doesn't specify any constraints, this is acceptable.
+
+But the code may have some issues with the extended Euclidean algorithm implementation. Let me check that.
+
+The extended Euclidean algorithm implementation:
+
+The code initializes last_remainder as b (p), remainder as a (result). Then, it performs the algorithm.
+
+The variables x and y are initialized as 0 and 1. But I'm not sure if this is correct. Let me think about the standard extended Euclidean algorithm.
+
+The standard implementation computes gcd(a, b), and finds x and y such that ax + by = gcd(a, b).
+
+So, for the code, when we want to find the inverse of a mod b, we need to compute the gcd(a, b), and if it's 1, then x is the inverse.
+
+The code above uses the extended Euclidean algorithm to compute the inverse.
+
+But the code may have some errors in the variable names. For example, the variables x_temp, last_x, etc., are used, but the code may have incorrect assignments.
+
+Let me re-examine the code:
+
+The code starts with:
+
+long last_remainder = b, remainder = a;
+long last_x = 1, x_temp = 0;
+long last_y = 0, y_temp = 1;
+
+Then, in the loop:
+
+long quotient = last_remainder / remainder;
+long temp = remainder;
+remainder = last_remainder - quotient * remainder;
+last_remainder = temp;
+
+temp = x_temp;
+x_temp = last_x - quotient * x_temp;
+last_x = temp;
+
+temp = y_temp;
+y_temp = last_y - quotient * y_temp;
+last_y = temp;
+
+This seems to be the standard implementation of the extended Euclidean algorithm.
+
+After the loop, last_remainder is the gcd. If it's 1, then last_x is the coefficient for a, which is the inverse.
+
+So, the code should correctly compute the inverse.
+
+But in the code, the variables are initialized as:
+
+last_remainder = b (which is p), remainder = a (which is result).
+
+But the code is trying to find the inverse of a (result) modulo b (p).
+
+So, the code should work.
+
+Thus, the code handles negative exponents.
+
+But this is quite complex. However, given the problem's requirements, this is the correct approach.
+
+Thus, the final code includes handling of negative exponents.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+def modp(n: int, p: int) -> int:
+    return pow(2, n, p)

@@ -1,0 +1,126 @@
+<think>
+Okay, I need to complete this C++17 function called any_int that takes three floats and returns true if one of them is the sum of the other two, and all are integers. Otherwise, return false. Let me think about how to approach this.
+
+First, the problem says that all numbers must be integers. So even if the sum is correct, if any of the numbers isn't an integer, it should return false. So I need to check if x, y, z are integers. How do I check if a float is an integer? Well, maybe by checking if the fractional part is zero. For example, 5.0 is an integer, but 5.5 is not. So for each of x, y, z, I can check if their decimal part is zero.
+
+Wait, but the function parameters are floats. So maybe the inputs are actually integers, but represented as floats. Like, 5.0f. So the first step is to check if each of x, y, z is an integer. How to do that? For example, if x is 5.0, then x == (int)x. But since x is a float, maybe we can check if x is equal to the integer cast of x. But wait, what about floating point precision issues? Like, if someone passes 5.0000001, which is not an integer, but due to floating point inaccuracies, maybe it's better to check if the fractional part is zero.
+
+Alternatively, maybe we can check if the number is equal to its integer cast. For example, if x is an integer, then x == (int)x. But since x is a float, maybe that's not the best approach. Wait, but in C++, when you cast a float to int, it truncates towards zero. So if x is 5.9, casting to int would give 5. But if x is 5.0, it would be 5. So for the purpose of checking if x is an integer, perhaps we can check if x is equal to the integer cast of x. But that's not sufficient because for example, 5.0f is equal to 5.0, but if someone passes 5.0 as a float, then (int)x would be 5. So maybe the check is whether the fractional part is zero. So for each of x, y, z, check if x is an integer. How?
+
+Another approach: For each number, check if it's equal to the integer part. For example, x == floor(x) and x == ceil(x). Wait, but for positive numbers, floor(x) would be the integer part. But if x is negative, like -5.0, floor(x) is -5.0, which is the same as the integer. So maybe for each number, check if it is equal to the integer part. But how to do that in code?
+
+Alternatively, we can check if the number is an integer by checking if the fractional part is zero. For example, x - (int)x == 0.0. But wait, if x is 5.0, then (int)x is 5, so x - (int)x is 0.0. But if x is 5.0000000001, then it's not. But how precise is that? Because of floating point imprecision, maybe we need to check if the number is close to an integer. But the problem says that the inputs are floats, but the function is supposed to check if they are integers. So maybe the inputs are intended to be integers, but passed as floats. For example, the first example has 5, 2, 7 as floats. So perhaps the function should check if each of the three numbers is an integer (i.e., their fractional part is zero). So for each of x, y, z, check if (x == (int)x), but wait, that would only work if the float is exactly an integer. But what if the float is something like 5.0f? Then (int)x is 5, and x == (int)x would be true. So perhaps that's the way to go.
+
+So first, check if all three numbers are integers. If any is not, return false. Then, check if any one of them is the sum of the other two. So for example, x == y + z, or y == x + z, or z == x + y.
+
+So the steps are:
+
+1. Check if x, y, z are all integers. If any is not, return false.
+
+2. Check if any of the three conditions holds: x == y + z, y == x + z, z == x + y. If any of them is true, return true. Otherwise, return false.
+
+But how to check if a float is an integer? Let's think about that. For example, if x is 5.0, then x is an integer. But if x is 5.0f, same thing. So the code can be:
+
+bool is_integer(float num) {
+    return num == (int)num;
+}
+
+But wait, what about numbers like 3.0000000001? Because of floating point precision, it's possible that a number that's supposed to be an integer is not exactly represented. However, the problem says that the function should return true only if all numbers are integers. So perhaps the function is intended to work with exact integers. Therefore, the code can check if each of x, y, z is an integer by checking if their float value equals their integer cast.
+
+But in C++, when you cast a float to int, it truncates towards zero. So for example, if x is 5.9f, then (int)x is 5. So the code would check if x == 5.0f. But if x is 5.9f, then the check would be false. So that's correct.
+
+So the first step is to check if x, y, z are all integers. So:
+
+if (x != (int)x || y != (int)y || z != (int)z) return false;
+
+Wait, but what if x is a float that's not an integer? For example, 3.5. Then (int)x is 3, and x != (int)x is true. So that would return false. So that's correct.
+
+Once that's done, we can proceed to check the sum conditions.
+
+But wait, what about numbers that are integers but not exactly represented as floats? For example, 3.0 is exactly represented. But what about numbers that are very large? Well, the problem says that the numbers are integers, so the code can assume that they are exactly representable as floats. But for the purpose of this problem, perhaps the code is intended to check if the numbers are integers, regardless of their actual representation. So the code can proceed as described.
+
+So the code would be:
+
+bool any_int(float x, float y, float z) {
+    if (x != (int)x || y != (int)y || z != (int)z) {
+        return false;
+    }
+    // Now check if any one is the sum of the other two
+    return (x == y + z) || (y == x + z) || (z == x + y);
+}
+
+Wait, but wait. What about the case where the sum is exactly the third number? For example, x = 5, y = 2, z = 7. Then 5 + 2 = 7, so z == x + y. So the code would return true. That's correct.
+
+But wait, the first example in the problem says that the first example returns true. Let me check the sample input:
+
+Sample 1: any_int(5.0f, 2.0f, 7.0f) returns true. The code would check that all are integers, then check if 5 == 2+7 (no), 2 ==5+7 (no), 7 ==5+2 (yes). So returns true. Correct.
+
+Sample 2: any_int(3.0f, 2.0f, 2.0f) returns false. Because 3 is not equal to 2+2 (4), 2 is not equal to 3+2 (5), 2 is not equal to 3+2 (5). So returns false. Correct.
+
+Sample 3: any_int(3.0f, -2.0f, 1.0f) returns true. Because 3 == -2 + 1 (which is -1)? Wait no. Wait, 3 is the first number. Let me check the sum. Let me see: 3 is the first number. The sum of the other two is -2 + 1 = -1. So 3 is not equal to -1. Wait, but the sample says it returns true. Oh wait, maybe I got the example wrong. Wait the third example is:
+
+any_int((float(3)), (float(-2)), (float(1))) returns true. So the numbers are 3, -2, 1. So the sum of -2 + 1 is -1. So 3 is not equal to that. Wait, but maybe the sum is 3 + (-2) = 1. So the third number is 1. So yes. So in this case, z (1) is equal to x + y (3 + (-2) = 1). So the code would return true. So the code would check if z == x + y. So the code would return true. So that's correct.
+
+So the code seems to handle that case.
+
+Another sample: any_int(3.6f, -2.2f, 2.0f) returns false. Because 3.6 is not an integer (since 3.6 != 3), so the first check would return false. So the code returns false. Correct.
+
+But what about numbers that are integers but not exactly represented? For example, if x is 3.0, y is 2.0, z is 5.0. Then the code would check all are integers, and then check if 3 + 2 =5. So returns true. Correct.
+
+But what about if the sum is not exactly represented due to floating point precision? For example, if x is 1.0, y is 1.0, and z is 2.0. Then the sum is 2.0, so code returns true. Correct.
+
+But wait, the code checks if x == y + z. But since all are integers, the sum would be exact. So the code should work.
+
+But wait, what if the numbers are integers but their sum is not exactly represented as a float? For example, 2^24 is the maximum integer that can be represented exactly as a float. So for numbers beyond that, the sum might not be exact. However, the problem says that the function should return true if one is the sum of the other two, and all are integers. So if the sum is exactly equal, then it's correct. But if the sum is not exactly represented, then the code would return false. But that's a problem. However, in C++, when you add two integers, the result is an integer. So if x, y, z are integers, then their sum would be exactly represented as a float. For example, 5 + 2 = 7, which is exactly represented. So the code should work.
+
+So the code seems correct.
+
+But wait, what if the numbers are integers but not exactly represented as floats? For example, if x is 1.0, but due to some error, it's stored as 1.0000000001. Then, the code would check if x is an integer. But in that case, x != (int)x, so the code would return false. Which is correct.
+
+So the code is correct.
+
+But wait, the problem says that the function should return true if one of the numbers is equal to the sum of the other two, and all numbers are integers. So the code checks that all are integers, then checks if any of the sum conditions hold.
+
+But what about the case where two numbers are integers, but the third is not? For example, x = 1.0, y = 2.0, z = 3.0. Then all are integers. So code returns true. But if x = 1.0, y = 2.0, z = 3.5, then the code would check that z is not an integer, so returns false.
+
+So the code is correct.
+
+So the code would be:
+
+bool any_int(float x, float y, float z) {
+    if (x != (int)x || y != (int)y || z != (int)z) {
+        return false;
+    }
+    return (x == y + z) || (y == x + z) || (z == x + y);
+}
+
+Wait, but in C++, when you cast a float to int, it truncates towards zero. So for example, if x is -5.9f, then (int)x is -5. So x != (int)x is true. So the code would return false. Which is correct, because -5.9 is not an integer.
+
+But what if x is a float that is exactly an integer, but negative? For example, x is -5.0f. Then (int)x is -5, so x == (int)x is true. So the code would pass.
+
+So the code seems correct.
+
+But wait, what if the numbers are integers but in a different form, like 5.0f, 5.0, etc. But the code would check them as floats, so it's okay.
+
+So the code should work.
+
+But let's check the sample input.
+
+Sample 3: 3, -2, 1. All are integers. So code proceeds. Check if any of the three conditions is true. 3 == (-2 +1) → 3 == -1 → false. -2 == 3 +1 → -2 ==4 → false. 1 ==3 + (-2) → 1 ==1 → true. So returns true. Correct.
+
+Another example: x=5, y=2, z=7. Check if 5 == 2+7 → 5 ==9 → no. 2 ==5+7 → 2 ==12 → no. 7 ==5+2 → yes. So returns true. Correct.
+
+Sample 2: x=3, y=2, z=2. All are integers. Check 3 ==2+2 → 3 ==4 → no. 2 ==3+2 → 2 ==5 → no. 2 ==3+2 → same. So returns false. Correct.
+
+Another case: x=0.0, y=0.0, z=0.0. All integers. Check if any sum. 0 ==0+0 → yes. So returns true.
+
+Another case: x=0.0, y=0.0, z=0.0. Returns true.
+
+But what if x=0.0, y=0.0, z=0.0? The code would return true, which is correct.
+
+So the code seems to handle all cases.
+
+But wait, in C++, the conversion from float to int may have issues with very large numbers. However, the problem states that the numbers are integers, so the code can assume that they are exactly representable as integers. So the code is correct.
+
+So the code should be as written.
+</think>

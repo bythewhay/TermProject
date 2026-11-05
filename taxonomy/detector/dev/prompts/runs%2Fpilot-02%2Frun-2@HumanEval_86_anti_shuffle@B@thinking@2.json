@@ -1,0 +1,10 @@
+[
+ {
+  "role": "system",
+  "content": "You are an expert programmer. Respond with exactly one fenced code block and no other text."
+ },
+ {
+  "role": "user",
+  "content": "Translate the following Python 3 function to C++17. The C++ function must behave exactly like the Python function for every input, and must use this signature:\n\n```cpp\nstd::string anti_shuffle(std::string s)\n```\n\nReturn the complete C++ function (signature and body) in one ```cpp code block. Do not include a main function, tests, or example usage.\n\n```python\nimport re\n\ndef anti_shuffle(s: str) -> str:\n    tokens = re.findall('\\\\S+|\\\\s+', s)\n    processed = []\n    for token in tokens:\n        if token.strip():\n            sorted_token = ''.join(sorted(token))\n            processed.append(sorted_token)\n        else:\n            processed.append(token)\n    return ''.join(processed)\n```"
+ }
+]

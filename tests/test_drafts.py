@@ -2,12 +2,19 @@ import csv
 import json
 import math
 import re
+from pathlib import Path
 
 import pytest
 
 from transpile_study.analysis.components.python_drafts import draft_tables
 from transpile_study.detect import stage
-from transpile_study.detect.components.drafts import QUOTE, REWRITE, detect_call, line_kinds
+from transpile_study.detect.components.drafts import (
+    QUOTE,
+    REWRITE,
+    detect_call,
+    line_kinds,
+    prompt_python,
+)
 from transpile_study.detect.labels import evaluate_labels, sample_for_labeling
 from transpile_study.shared.records import JsonlLog
 
@@ -244,3 +251,71 @@ def test_analysis_summary_has_drafts_section_only_with_detections(tmp_run, tmp_p
     summary = (tmp_path / "with" / "summary.md").read_text()
     assert "## Python drafts" in summary and "RQ1" in summary
     assert (tmp_path / "with" / "python_drafts.csv").exists()
+
+
+def real_translation_call(think, py=PROMPT_PY):
+    """A translation call whose prompt is prompts/translate_py_cpp.txt, as the runs send it."""
+    template = (Path(__file__).parents[1] / "prompts" / "translate_py_cpp.txt").read_text()
+    content = template.replace("{{cpp_signature}}", "long add(long a, long b)").replace("{{python_code}}", py.strip())
+    return {"task_id": "t1", "kind": "B", "config": "thinking", "run": 1, "thinking": True,
+            "raw": f"<think>{think}</think>\n```cpp\nint x;\n```",
+            "messages": [{"role": "system", "content": "s"}, {"role": "user", "content": content}],
+            "reasoning_tokens": 100}
+
+
+def test_prompt_python_is_found_in_the_real_translation_prompt():
+    assert prompt_python(real_translation_call("t")) == PROMPT_PY
+
+
+def test_quoting_the_real_translation_prompt_is_not_a_draft():
+    call = real_translation_call(f"The input is:\n```python\n{PROMPT_PY}```\n")
+    result = detect_call(call, fake_count)
+    assert result["python_regions"] == 1 and result["has_draft"] is False
+
+
+def test_rewriting_the_real_translation_prompt_is_a_draft():
+    call = real_translation_call("Instead:\n```python\ndef add(a, b):\n    return b + a + 0\n```\n")
+    assert detect_call(call, fake_count)["has_draft"] is True
+
+
+def test_sample_shows_the_prompt_python_of_the_real_translation_prompt(tmp_path):
+    path = tmp_path / "run-1"
+    write_calls(path, [real_translation_call("some thought")])
+    sample_for_labeling([path], 1, 0.5, 0, tmp_path / "o")
+    (t,) = (tmp_path / "o" / "traces").glob("*.txt")
+    assert "def add(a, b)" in t.read_text()
+
+
+def test_sample_saves_the_full_prompt_of_every_kind(tmp_path):
+    path = tmp_path / "run-1"
+    b_call = real_translation_call("some thought")
+    c0_call = thinking_call("C0", "other thought", task="t2")
+    write_calls(path, [b_call, c0_call])
+    out = tmp_path / "o"
+    sample_for_labeling([path], 2, 0.5, 0, out)
+    saved = {p.name.split("@")[2]: json.loads(p.read_text()) for p in (out / "prompts").glob("*.json")}
+    assert saved == {"B": b_call["messages"], "C0": c0_call["messages"]}
+
+
+def test_every_sampled_trace_has_a_prompt_file_of_the_same_name(tmp_path):
+    path = tmp_path / "run-1"
+    write_calls(path, [real_translation_call("some thought")])
+    out = tmp_path / "o"
+    sample_for_labeling([path], 1, 0.5, 0, out)
+    assert [p.stem for p in (out / "prompts").iterdir()] == [p.stem for p in (out / "traces").iterdir()]
+
+
+def test_sampling_refuses_to_overwrite_hand_labels(tmp_path):
+    path = tmp_path / "run-1"
+    write_calls(path, [real_translation_call("some thought")])
+    out = tmp_path / "o"
+    sample_for_labeling([path], 1, 0.5, 0, out)
+    with open(out / "labels.csv", newline="") as f:
+        rows = list(csv.DictReader(f))
+    with open(out / "labels.csv", "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=rows[0].keys())
+        writer.writeheader()
+        writer.writerow({**rows[0], "has_draft": "yes"})
+    with pytest.raises(SystemExit, match="labels"):
+        sample_for_labeling([path], 1, 0.5, 0, out)
+    assert "yes" in (out / "labels.csv").read_text()

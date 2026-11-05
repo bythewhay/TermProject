@@ -1,0 +1,332 @@
+<think>
+Okay, I need to translate this Python function to C++17. Let me first understand what the Python code does. The function anti_shuffle takes a string s. It uses regex to split the string into tokens, which are either non-whitespace sequences or whitespace sequences. Then, for each token, if it's not just whitespace (after stripping), it sorts the characters and appends that. Otherwise, it leaves the token as is. Finally, it joins all processed tokens back into a string.
+
+So the C++ function needs to do the same. Let's break down the steps.
+
+First, the regex part. In Python, re.findall('\\S+|\\s+', s) splits the string into tokens. In C++, I can use <regex> to achieve this. The pattern would be similar: either one or more non-whitespace characters or one or more whitespace characters. But I need to make sure the regex is correctly written. The regex pattern should be "\\S+|\\s+", but in C++ strings, backslashes need to be escaped, so it would be "\\\\S+|\\\\s+".
+
+So I'll use std::regex with that pattern. Then, I can use std::sregex_iterator to find all matches. Wait, but how to split the string into tokens. The regex will split the string into the tokens. So for example, if the input is "hello world", the tokens would be ["hello", " ", "world"].
+
+Once I have the tokens, I need to process each one. For each token, check if it's not whitespace. How to check that? The token is a string. If token.strip() is not empty, then it's a non-whitespace token. In C++, I can check if the token is not just whitespace. So for each token, I can check if it's not empty and if it contains at least one non-whitespace character. Alternatively, I can check if the token's length is zero after stripping. Wait, in Python, token.strip() would remove leading/trailing whitespace. So if the original token is all whitespace, then token.strip() would be empty. So in C++, for a given token, if the token is all whitespace, then we leave it as is. Otherwise, we sort the characters.
+
+So for each token in the tokens list:
+
+if (token is not all whitespace) {
+    sorted_token = sorted(token)
+    add to processed
+} else {
+    add token as is
+}
+
+Now, how to implement this in C++. Let's think about the steps.
+
+First, include necessary headers: <string>, <regex>, <algorithm>, <vector>, <cctype> for std::isspace.
+
+The function signature is given as std::string anti_shuffle(std::string s).
+
+So, inside the function:
+
+- Use regex to split the string into tokens. Let's create a regex object with the pattern. The pattern is "\\S+|\\s+", but in C++ we need to escape the backslashes, so the pattern string is "\\S+|\\s+".
+
+Wait, no. In C++, the regex is written as a string. So the actual pattern is "\S+|\s+", but in a string, each backslash is escaped, so the pattern would be "\\S+|\\s+".
+
+So the regex is std::regex pattern("\\S+|\\s+");
+
+Then, we can iterate through all matches. However, the regex will split the string into tokens. So using sregex_iterator, starting from the beginning of the string, and then iterating until the end.
+
+Wait, but the regex is split into tokens. So for example, the string "hello world" would be split into "hello", " ", "world".
+
+So, using std::sregex_iterator, which finds all matches. So:
+
+std::sregex_iterator begin(s.begin(), s.end(), pattern);
+std::sregex_iterator end;
+
+Then, the tokens are the substrings from each match.
+
+So, for each match in begin to end, we get a submatch. Then, for each submatch, we can get the string.
+
+So, for each token in the tokens:
+
+std::string token = match.str();
+
+Then, process each token.
+
+Now, how to check if the token is all whitespace. For that, we can check if all characters in the token are whitespace. Or, alternatively, check if the token is empty after stripping. But in C++, there's no built-in strip function. So perhaps we can check if the token is empty, or if all characters are whitespace.
+
+Wait, in Python, token.strip() would remove leading and trailing whitespace. So if the original token is all whitespace, then token.strip() would be empty. So for example, if the token is "   ", then token.strip() is empty. So in C++, we can check if the token is all whitespace by checking if the token's length is zero after stripping.
+
+But how to do that. Let's think. For a given token, we can check if it's empty. If it's empty, then it's all whitespace. Otherwise, check if all characters are whitespace.
+
+Alternatively, for the token, if it's not empty, and the first and last characters are whitespace, then it's possible that the token is all whitespace. But that's not sufficient. For example, " a " would have leading and trailing whitespace, but the middle is not. So perhaps the best way is to check if the token is empty, or if all characters are whitespace.
+
+So, for a given token, check if it's empty. If it is, then it's all whitespace. Otherwise, check each character. But that might be time-consuming. Alternatively, we can check if the token is all whitespace by using std::all_of and checking if each character is whitespace.
+
+So, for example:
+
+bool is_all_whitespace(const std::string& token) {
+    return token.empty() || std::all_of(token.begin(), token.end(), [](char c){ return std::isspace(static_cast<unsigned char>(c)); });
+}
+
+But in C++, the std::isspace function takes an int, so we need to cast the char to unsigned char to avoid undefined behavior.
+
+So, in the code, for each token, if is_all_whitespace, then append the token as is. Otherwise, sort the characters.
+
+So, for the processing step:
+
+std::vector<std::string> processed;
+for (const auto& match : matches) {
+    std::string token = match.str();
+    if (is_all_whitespace(token)) {
+        processed.push_back(token);
+    } else {
+        std::string sorted_token = token;
+        std::sort(sorted_token.begin(), sorted_token.end());
+        processed.push_back(sorted_token);
+    }
+}
+
+Wait, but how to get the matches. Let me think again. The regex is split into tokens. So the code would be:
+
+std::regex pattern("\\S+|\\s+");
+std::sregex_iterator begin(s.begin(), s.end(), pattern);
+std::sregex_iterator end;
+
+Then, for each match in begin to end, we get the token. But the matches are the tokens. So for example, each match is a substring that is either a non-whitespace sequence or whitespace sequence.
+
+So, the code would process each match's string.
+
+So, in C++, the loop would be:
+
+std::vector<std::string> processed;
+for (std::sregex_iterator it = begin; it != end; ++it) {
+    const std::smatch& match = *it;
+    std::string token = match.str();
+    // process token
+}
+
+Now, the function is_all_whitespace can be implemented as a helper function inside the anti_shuffle function, or as a lambda.
+
+But in C++17, we can use lambda functions. So perhaps inside the loop, we can check.
+
+But for the code, the helper function can be inside the anti_shuffle function.
+
+Wait, but the code must be self-contained. So the code should not have any helper functions outside the function.
+
+So, inside the anti_shuffle function, perhaps we can use a lambda to check if the token is all whitespace.
+
+Alternatively, for each token, check if it's empty or all whitespace.
+
+So, for each token:
+
+if (token.empty()) {
+    processed.push_back(token);
+} else {
+    bool is_whitespace = true;
+    for (char c : token) {
+        if (!std::isspace(static_cast<unsigned char>(c))) {
+            is_whitespace = false;
+            break;
+        }
+    }
+    if (is_whitespace) {
+        processed.push_back(token);
+    } else {
+        std::sort(token.begin(), token.end());
+        processed.push_back(token);
+    }
+}
+
+But that's a bit more code, but manageable.
+
+Alternatively, we can use std::all_of with a lambda.
+
+So, for the token:
+
+bool is_all_whitespace = std::all_of(token.begin(), token.end(), [](char c) {
+    return std::isspace(static_cast<unsigned char>(c));
+});
+
+But if the token is empty, then std::all_of returns true? Wait, no. Because std::all_of returns true if all elements satisfy the predicate. If the range is empty, then it returns true. So for an empty token, is_all_whitespace would be true. Which is correct, because an empty token is considered all whitespace (since it's empty, but perhaps in the code, the original token is empty. Wait, but in the regex, the pattern is "\\S+|\\s+". So the regex will split into tokens that are either one or more non-whitespace characters, or one or more whitespace characters. So the tokens can't be empty. Because the regex is either \S+ (one or more non-whitespace) or \s+ (one or more whitespace). So the tokens can't be empty. So the token is either non-empty. So in the code, the token is non-empty. So the check for token.empty() is not necessary. Wait, but what if the input string is empty? Well, the regex will match zero tokens. But in that case, the code would return an empty string.
+
+Wait, let's think. For example, if the input string is empty, then the regex would have no matches. So the processed vector would be empty, and the return is empty string.
+
+But in the Python code, if the input is empty, then the tokens would be empty. So the code would return ''. So in C++, same.
+
+But in the regex, the pattern is "\\S+|\\s+", which matches one or more of either. So the tokens are non-empty. So for the code, the tokens are non-empty. So the token is non-empty. So in the code, we don't need to check for empty tokens. Because the regex ensures that each token is non-empty. So the code can assume that each token is non-empty.
+
+Wait, but what if the input is a string with only whitespace? For example, "   ". Then the regex would split into a single token of "   ", which is non-empty. So in that case, the code would process that token. So the code can assume that each token is non-empty.
+
+So, the code can proceed with checking if all characters in the token are whitespace. So, for each token, check if all characters are whitespace. If yes, then append as is. Otherwise, sort.
+
+So, the code for processing each token would be:
+
+std::string token = match.str();
+bool is_whitespace = true;
+for (char c : token) {
+    if (!std::isspace(static_cast<unsigned char>(c))) {
+        is_whitespace = false;
+        break;
+    }
+}
+if (is_whitespace) {
+    processed.push_back(token);
+} else {
+    std::string sorted_token = token;
+    std::sort(sorted_token.begin(), sorted_token.end());
+    processed.push_back(sorted_token);
+}
+
+But in C++, the std::sort is part of the <algorithm> header. So need to include that.
+
+Putting it all together.
+
+So the function:
+
+#include <string>
+#include <regex>
+#include <vector>
+#include <algorithm>
+#include <cctype>
+
+std::string anti_shuffle(std::string s) {
+    std::regex pattern("\\S+|\\s+");
+    std::sregex_iterator begin(s.begin(), s.end(), pattern);
+    std::sregex_iterator end;
+    std::vector<std::string> processed;
+    for (std::sregex_iterator it = begin; it != end; ++it) {
+        const std::smatch& match = *it;
+        std::string token = match.str();
+        bool is_whitespace = true;
+        for (char c : token) {
+            if (!std::isspace(static_cast<unsigned char>(c))) {
+                is_whitespace = false;
+                break;
+            }
+        }
+        if (is_whitespace) {
+            processed.push_back(token);
+        } else {
+            std::string sorted_token = token;
+            std::sort(sorted_token.begin(), sorted_token.end());
+            processed.push_back(sorted_token);
+        }
+    }
+    return std::accumulate(processed.begin(), processed.end(), std::string());
+}
+
+Wait, but how to join the processed tokens. In Python, ''.join(processed). In C++, we can use std::accumulate with a string and the + operator. But for that, we need to include <numeric> and use std::accumulate.
+
+But the code above uses std::accumulate with the initial value of an empty string, and for each element, it appends the string. So that's correct.
+
+But wait, in C++, the accumulate function for strings would require that the binary operator is defined. The operator+ for strings is available, so it should work.
+
+But the code may need to include <numeric> for std::accumulate.
+
+So, the code includes:
+
+#include <numeric>
+
+But in the code, the user may not have included it. So the code must include all necessary headers.
+
+So, the final code would have:
+
+#include <string>
+#include <regex>
+#include <vector>
+#include <algorithm>
+#include <cctype>
+#include <numeric>
+
+But the problem says to return the complete C++ function. So the code must have all necessary includes.
+
+But the user's code is to be written as a single code block. So the code must include all necessary headers.
+
+But in the problem statement, the user says to return the complete C++ function (signature and body) in one code block. So the code block must include all necessary headers.
+
+Wait, but in C++, the function is part of the code. So the code block must include the necessary includes. However, the user's code may not include them, but the assistant must include them.
+
+So the code will have the includes inside the code block.
+
+But the problem says to return the complete C++ function (signature and body) in one code block. So the code must have all the necessary includes.
+
+So, the code will have the includes inside the code block.
+
+But the user's code is to be written as a single code block. So the code block must include all the necessary headers.
+
+So, the final code:
+
+#include <string>
+#include <regex>
+#include <vector>
+#include <algorithm>
+#include <cctype>
+#include <numeric>
+
+std::string anti_shuffle(std::string s) {
+    std::regex pattern("\\S+|\\s+");
+    std::sregex_iterator begin(s.begin(), s.end(), pattern);
+    std::sregex_iterator end;
+    std::vector<std::string> processed;
+    for (std::sregex_iterator it = begin; it != end; ++it) {
+        const std::smatch& match = *it;
+        std::string token = match.str();
+        bool is_whitespace = true;
+        for (char c : token) {
+            if (!std::isspace(static_cast<unsigned char>(c))) {
+                is_whitespace = false;
+                break;
+            }
+        }
+        if (is_whitespace) {
+            processed.push_back(token);
+        } else {
+            std::string sorted_token = token;
+            std::sort(sorted_token.begin(), sorted_token.end());
+            processed.push_back(sorted_token);
+        }
+    }
+    return std::accumulate(processed.begin(), processed.end(), std::string());
+}
+
+Wait, but what about the case where the input string is empty? Well, the regex will have no matches, so processed is empty, and the accumulate returns an empty string. Which is correct.
+
+Testing some cases.
+
+For example, input "hello world" would split into ["hello", " ", "world"]. The "hello" is sorted to "ehllo", the space is kept, "world" is sorted to "dlrow". So the output is "ehllo dlrow".
+
+Another test case: input "a b c" → tokens are "a", " ", "b", " ", "c". Each non-whitespace token is sorted (a, b, c). So output is "a b c".
+
+Another test case: input "   " → tokens is ["   "], which is all whitespace. So output is "   ".
+
+Another case: input "ab c" → tokens are "ab", " ", "c". Processed as "ab" sorted → "ab", space, "c" sorted → "c". So output "ab c".
+
+Wait, but the original code sorts the token. So in the Python code, for the token "ab", sorted would be "ab", so no change. For "c", same. So the output would be "ab c".
+
+So the code seems correct.
+
+Now, the code uses std::accumulate. But in C++, the accumulate function requires that the binary operator is associative and commutative. However, in this case, the operator+ is associative and commutative, so it's safe.
+
+But wait, the initial value is an empty string, and each element is added. So for example, if processed has elements "a", "b", "c", then accumulate would do "" + "a" → "a", then "a" + "b" → "ab", then "ab" + "c" → "abc".
+
+Yes, correct.
+
+So the code seems to be correct.
+
+Now, check if the code uses C++17 features. The code uses std::regex, which is available in C++17. Also, the code uses range-based for loops, which are available in C++11 and onwards. So it's okay.
+
+So the final code is as written.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+import re
+
+def anti_shuffle(s: str) -> str:
+    tokens = re.findall('\\S+|\\s+', s)
+    processed = []
+    for token in tokens:
+        if token.strip():
+            sorted_token = ''.join(sorted(token))
+            processed.append(sorted_token)
+        else:
+            processed.append(token)
+    return ''.join(processed)

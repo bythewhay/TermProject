@@ -1,0 +1,130 @@
+<think>
+Okay, I need to complete the C++17 function called first_Digit that takes a long integer n and returns the first digit. Let me think about how to approach this.
+
+First, the problem is to find the first digit of a number. For example, if the input is 12345, the first digit is 1. But what if the number is negative? The problem says "given number," but the function is declared to take a long, which can be negative. However, the first digit of a negative number would be the first digit of its absolute value, right? Like -123's first digit is 1. So I should take the absolute value first.
+
+Wait, the function is supposed to return a long. So the steps would be:
+
+1. Handle the case where n is zero. Well, if n is zero, the first digit is zero. But the function's parameter is long, so maybe n can be zero. But the problem says "given number," which could be zero.
+
+But the function is called first_Digit. Let's think about the steps.
+
+For a positive number, we can repeatedly divide by 10 until it's less than 10. For example, 12345 divided by 10 is 1234, then 123, then 12, then 1. So when n becomes less than 10, that's the first digit.
+
+But wait, for numbers like 5, it's already a single digit. So the loop would run until n is less than 10. So the loop condition would be while (n >= 10), then divide by 10 each time. Wait, no. Let me think again.
+
+Wait, if n is 12345, the first digit is 1. So we need to get rid of the last digits. So we can do n divided by 10 until it's less than 10. So for example:
+
+n = 12345
+n = 12345 / 10 → 1234 (integer division)
+n = 1234 /10 → 123
+n = 123 /10 → 12
+n = 12 /10 → 1
+Now n is 1, which is the first digit.
+
+So the loop would be while (n >= 10), then divide by 10 each time. Then return n.
+
+But what about negative numbers? Let's take n = -123. The absolute value is 123. Then the same steps apply. So first, take absolute value of n. Then proceed.
+
+So the steps are:
+
+- Take absolute value of n to handle negatives.
+- If n is zero, return 0.
+- Otherwise, loop while n >= 10, divide by 10 each time.
+- Return n.
+
+Wait, but what if n is zero? Because if n is zero, then the first digit is zero. But in the code, if n is zero, then the loop won't run, and return n which is zero. So that's handled.
+
+So the code would be:
+
+long first_Digit(long n) {
+    n = abs(n); // handle negative numbers
+    if (n == 0) return 0;
+    while (n >= 10) {
+        n /= 10;
+    }
+    return n;
+}
+
+Wait, but in C++, the abs function for long is in the <cstdlib> header. Wait, the given code includes <assert.h> and <bits/stdc++.h>. Wait, but <bits/stdc++.h> is a non-standard header that includes many standard headers. However, for the abs function, the correct header is <cstdlib>, but in some implementations, like in some GCC versions, <bits/stdc++.h> may include it. However, the code provided by the user includes <bits/stdc++.h>, so maybe that's acceptable.
+
+But the user's code includes <bits/stdc++.h>, which is not standard. However, the problem says to complete the function, so perhaps we can assume that the necessary headers are included. So using abs(n) is okay.
+
+Wait, but in C++, the abs function for long is declared in <cstdlib>, but in some cases, like in C++17, perhaps the headers are included via <bits/stdc++.h>. So the code as given includes that header, so we can use abs.
+
+But wait, the user's code includes <assert.h> and <bits/stdc++.h>. So the code is probably using a GCC compiler, and the <bits/stdc++.h> includes all the standard headers. So the code should be okay.
+
+So the function would be:
+
+long first_Digit(long n) {
+    n = abs(n);
+    if (n == 0) return 0;
+    while (n >= 10) {
+        n /= 10;
+    }
+    return n;
+}
+
+Wait, but what if n is zero? For example, if n is zero, the code returns zero. Which is correct.
+
+Testing some cases:
+
+Case 1: n = 12345 → returns 1.
+
+Case 2: n = 0 → returns 0.
+
+Case 3: n = -5 → abs is 5, returns 5.
+
+Case 4: n = 10 → 10 /10 is 1, returns 1.
+
+Yes, that seems correct.
+
+So the code should be written as such. Now, the user's code has the function signature as given, so the code should be:
+
+#include<assert.h>
+#include<bits/stdc++.h>
+// Write a cppthon function to find the first digit of a given number.
+long first_Digit(long n) {
+    n = abs(n);
+    if (n == 0) return 0;
+    while (n >= 10) {
+        n /= 10;
+    }
+    return n;
+}
+
+But wait, the problem says to return the complete function (signature and body) in one code block. The user's code already has the #includes, so the function is part of that. So the code block should include everything from the #includes down to the closing }.
+
+But the user's code starts with:
+
+#include<assert.h>
+#include<bits/stdc++.h>
+// Write a cppthon function to find the first digit of a given number.
+long first_Digit(long n) {
+
+So the code block should include the entire function, including the #includes. But the user's instruction says to return the complete function (signature and body) in one code block. So the code block should start from the function definition, but the user's code already has the includes. So the answer should be the entire code as given, with the function completed.
+
+Wait, the user's code starts with the includes and the function declaration. So the answer should be the entire code, including the includes, the comment, and the completed function.
+
+But the user's instruction says: "Return the complete function (signature and body) in one ```cpp code block." So perhaps the code block should start with the function definition. But the user's initial code includes the includes. So perhaps the answer should include all the code from the includes down to the closing }.
+
+So the correct code block is:
+
+#include<assert.h>
+#include<bits/stdc++.h>
+// Write a cppthon function to find the first digit of a given number.
+long first_Digit(long n) {
+    n = abs(n);
+    if (n == 0) return 0;
+    while (n >= 10) {
+        n /= 10;
+    }
+    return n;
+}
+
+But I need to make sure that the code is correct. For example, in C++, the abs function for long is in <cstdlib>, but the user's code includes <bits/stdc++.h>, which may include it. So the code should work.
+
+Another thing: the function is called first_Digit, which is correct. The code uses abs, which is correct.
+
+So that's the code.
+</think>

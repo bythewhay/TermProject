@@ -1,0 +1,259 @@
+<think>
+Okay, I need to write a C++17 function called wind_chill that takes two long integers, v (wind velocity in km/h) and t (temperature in Celsius), and returns the wind chill index rounded to the next integer. Let me think about how to approach this.
+
+First, I remember that the wind chill index formula. Wait, what's the exact formula? Oh right, the formula for wind chill in Celsius is something like: 13.12 + 0.6215 * T - 11.37 * V^0.16 + 0.3965 * V^0.16 * T. But wait, maybe I should check the exact formula. Oh wait, the formula might vary based on the region or the standard. But since the problem says to return the rounded value, maybe there's a standard formula that I should use.
+
+Wait, the problem says to calculate the wind chill index rounded to the next integer. So perhaps the formula is as per the standard method. Let me recall: the wind chill index is calculated using the formula from the National Weather Service. For example, the formula for wind chill in Celsius is:
+
+wind_chill = 13.12 + 0.6215 * t - 11.37 * v^0.16 + 0.3965 * v^0.16 * t
+
+But wait, that's for the formula that's used when the wind speed is in km/h? Or is that for mph? Oh, I think the formula might be different based on units. Let me check. For example, the formula for wind chill in the US uses mph, and the formula for metric uses km/h. But since the problem states that the wind velocity is in km/h, I need to use the correct formula for that.
+
+Wait, according to the National Weather Service, the wind chill formula for metric units (km/h) is:
+
+wind_chill = 13.12 + 0.6215 * t - 11.37 * v^0.16 + 0.3965 * v^0.16 * t
+
+Wait, but that seems similar to the formula for the US version. Let me check again. Alternatively, perhaps the formula is:
+
+wind_chill = 35.75 + 0.6215 * t - 35.75 * (v^0.16) + 0.4275 * t * (v^0.16)
+
+Wait, that's the formula for the US version (mph). So maybe the formula for metric (km/h) is different. Or maybe the formula is the same but with different exponents. Hmm. Wait, perhaps the formula for wind chill in the metric system is:
+
+wind_chill = 13.12 + 0.6215 * t - 11.37 * (v^0.16) + 0.3965 * t * (v^0.16)
+
+But I need to be precise here. Because if I use the wrong formula, the answer will be incorrect. Let me look up the correct formula for wind chill index in Celsius with wind speed in km/h.
+
+Alternatively, perhaps the problem expects a specific formula. Since the problem says to return the wind chill index rounded to the next integer, maybe the formula is given in some standard way.
+
+Alternatively, perhaps the problem is using the formula from the National Weather Service's wind chill calculator, which uses the formula for wind chill in Celsius when wind speed is in km/h. Let me check an example.
+
+For example, if the wind speed is 4 km/h and temperature is 10°C, the wind chill would be 13.12 + 0.6215*10 - 11.37*(4^0.16) + 0.3965*10*(4^0.16). Let me compute that.
+
+But perhaps I should refer to the formula used by the National Weather Service. According to their website, the formula for wind chill index (in Fahrenheit) is:
+
+wind_chill = 35.74 + 0.6215 * T - 35.75 * (V^0.16) + 0.4275 * T * (V^0.16)
+
+But that's for Fahrenheit and mph. For Celsius and km/h, the formula is:
+
+wind_chill = 13.12 + 0.6215 * T - 11.37 * (V^0.16) + 0.3965 * T * (V^0.16)
+
+Yes, that's the formula. So the formula is as above. So the function should compute this value and then round it to the next integer. Wait, but the problem says to round to the next integer. So for example, if the calculation gives 12.3, round up to 13, and if it's 12.7, also round up to 13. Wait, but what's the exact meaning of "rounded to the next integer"? Is it rounding up regardless of the decimal part? Or is it rounding to the nearest integer, and if the decimal is exactly 0.5, round up?
+
+Wait, the problem says "rounded to the next integer". So perhaps it's ceiling function. For example, 12.1 becomes 13, 12.9 becomes 13, etc. Wait, but that's not the usual rounding. Alternatively, maybe the problem means to round to the nearest integer, but if the decimal is 0.5 or higher, round up. But the wording is "rounded to the next integer", which might imply that regardless of the decimal part, it's rounded up. But that's a bit ambiguous. However, looking at the problem's sample input and output would help, but since there's no example, perhaps I need to check the standard way.
+
+Alternatively, perhaps the problem refers to the standard wind chill calculation, which is rounded to the nearest integer, but if the decimal is 0.5 or higher, it rounds up. For example, the National Weather Service rounds to the nearest integer, with 0.5 rounded up. But the problem says "rounded to the next integer", which might mean that it's always rounded up, regardless of the decimal part. For example, 12.1 becomes 13, 12.9 becomes 13, and 12.5 becomes 13. But that's not standard. Wait, perhaps the problem is using the formula and then applying the ceiling function. Or maybe the formula is calculated and then rounded to the nearest integer, but if the decimal is exactly 0.5, it rounds up. But without examples, it's hard to tell.
+
+Alternatively, perhaps the problem is using the same formula as the National Weather Service, which rounds to the nearest integer. Let me check. For example, the National Weather Service's wind chill calculator rounds to the nearest integer. So if the calculation gives 12.4, it rounds to 12, and 12.5 rounds to 13. So the function should compute the formula and then apply the rounding to the nearest integer.
+
+But the problem says "rounded to the next integer". So perhaps it's the ceiling function. Let me think again. For example, if the calculation gives 12.0, it's 12. If it's 12.1, it's 13. But that's not standard. However, the problem's wording is ambiguous. However, perhaps the problem is referring to the standard wind chill calculation, which uses the formula and then rounds to the nearest integer. So for example, if the formula gives 12.3, it's rounded to 12, and 12.6 is rounded to 13. But how to implement that in C++?
+
+But the problem says to return the value rounded to the next integer. So perhaps the problem wants the ceiling of the calculated value. For example, if the value is 12.0, it's 12, but if it's 12.1, it's 13. But that's not the case for standard wind chill. So this is a problem. How to proceed?
+
+Alternatively, perhaps the problem is using the formula as per the standard, and then applying the rounding to the nearest integer. So the function should calculate the formula and then round to the nearest integer. But the problem's wording says "rounded to the next integer", which could mean that regardless of the decimal part, it's rounded up. So maybe the function should return the ceiling of the calculated value.
+
+But without examples, it's hard to know. Let's proceed with the formula and then apply the ceiling function. Wait, but let's check the problem's sample input. For example, if the wind speed is 4 km/h and temperature is 10°C, what is the wind chill?
+
+Let me compute that using the formula. Let's plug in v=4 and t=10.
+
+First, compute v^0.16. Let's calculate 4^0.16. Let me compute that. 4^0.16 = e^(0.16 * ln(4)) ≈ e^(0.16 * 1.386294) ≈ e^(0.2218) ≈ 1.248. So approximately 1.248.
+
+Then, the formula is:
+
+13.12 + 0.6215 * 10 - 11.37 * 1.248 + 0.3965 * 10 * 1.248
+
+Let me compute each term:
+
+0.6215 * 10 = 6.215
+
+-11.37 * 1.248 ≈ -14.18 (approx)
+
+0.3965 * 10 * 1.248 ≈ 0.3965 * 12.48 ≈ 4.945
+
+So adding up:
+
+13.12 + 6.215 = 19.335
+
+19.335 -14.18 = 5.155
+
+5.155 + 4.945 = 10.1
+
+So the calculated value is 10.1, which would round to 10. So the function would return 10. But if the problem says to round to the next integer, then 10.1 would be rounded to 11? But that's not the case.
+
+Alternatively, perhaps the formula is different. Maybe I should check the exact formula again.
+
+Alternatively, perhaps the problem is using the formula from the National Weather Service's wind chill index, which is the same as the one for Fahrenheit but adjusted for Celsius. Wait, but the formula for the wind chill index in Celsius is:
+
+wind_chill = 13.12 + 0.6215 * t - 11.37 * (v^0.16) + 0.3965 * t * (v^0.16)
+
+So that's the formula. Let's compute that for the example. Let's re-calculate.
+
+v=4, t=10.
+
+v^0.16 is 4^0.16 ≈ 1.248.
+
+So:
+
+13.12 + 0.6215 * 10 = 13.12 + 6.215 = 19.335
+
+-11.37 * 1.248 ≈ -14.18
+
++0.3965 * 10 * 1.248 = 4.945.
+
+So total is 19.335 -14.18 +4.945 = 10.1.
+
+So the wind chill is 10.1. Now, the problem says to return it rounded to the next integer. So if it's 10.1, the next integer is 11? Or is it rounded to the nearest integer? If the problem says to round to the next integer, perhaps it's the ceiling function. So 10.1 would be 11, 10.0 would be 10. But that's not the standard way. Alternatively, perhaps the problem is referring to rounding to the nearest integer, with 0.5 rounded up. So 10.1 rounds to 10, 10.5 rounds to 11, etc. But how to implement that.
+
+But the problem says to return the value rounded to the next integer. So perhaps the function should return the ceiling of the calculated value. For example, if the value is 10.0, it's 10, but if it's 10.1, it's 11. But that would mean that even 10.0 is rounded up. That doesn't make sense. Alternatively, perhaps the problem wants the value rounded to the nearest integer, and if the decimal is exactly 0.5, it's rounded up. So for example, 10.5 rounds to 11, but 10.4 rounds to 10. But the wording is unclear.
+
+Alternatively, perhaps the problem is referring to the standard wind chill calculation, which rounds to the nearest integer. So, the function should calculate the formula and then round to the nearest integer. For example, 10.1 would be 10, 10.5 would be 11, and 10.6 would be 11.
+
+But the problem says "rounded to the next integer", which is a bit ambiguous. However, given that the problem says to return the value rounded to the next integer, perhaps the correct way is to use the ceiling function. So, for example, 10.0 would be 10, 10.1 would be 11, etc. But how to implement that in C++.
+
+But then, how to handle negative numbers? For example, if the temperature is negative, the wind chill could be negative. For example, if the calculation gives -5.1, the next integer is -5, but the ceiling of -5.1 is -5. So that's correct. So perhaps the function should return the ceiling of the calculated value.
+
+Alternatively, perhaps the problem is expecting the standard rounding to the nearest integer, which is done with the round function in C++. But the problem says "rounded to the next integer", which is different.
+
+Hmm. This is a problem. Without examples, it's hard to determine. However, perhaps the problem is referring to the standard wind chill calculation, which uses the formula and rounds to the nearest integer. So, in that case, the function would calculate the formula and then round to the nearest integer.
+
+But how to implement that. Let me think. In C++, the round function rounds to the nearest integer. So, for example, round(10.1) is 10, round(10.5) is 11, etc. But the problem says "rounded to the next integer". So perhaps the function should use the ceil function. For example, ceil(10.1) is 11, ceil(10.0) is 10, and ceil(10.5) is 11.
+
+But how to determine which one the problem wants. Since the problem says "rounded to the next integer", perhaps the intended meaning is to use the ceiling function. However, I'm not sure. Let me think again.
+
+Wait, the problem says "rounded to the next integer", which could mean that if the decimal part is zero, it's the same integer. Otherwise, it's the next higher integer. For example, 10.0 is 10, 10.1 is 11, 10.9 is 11, etc. So that would be the ceiling function. So the function should return the ceiling of the calculated value.
+
+But then, how to implement that. Let's think about the formula. So the function would compute the formula, and then apply the ceiling function.
+
+So, in C++, the math.h library has the ceil function. So, for example, ceil(10.1) is 11. So the function would calculate the formula, then apply ceil.
+
+But then, what about the case where the calculation is exactly an integer? For example, 10.0. The ceiling is 10.0, which is the same as the original value. So that's correct.
+
+But the problem says to return the value rounded to the next integer. So perhaps the problem is referring to rounding up, regardless of the decimal part. So, the function should return the ceiling of the calculation.
+
+So, the steps are:
+
+1. Compute the wind chill formula using v and t.
+
+2. Apply the ceiling function to the result.
+
+But wait, what about the formula's calculation? Let me think about the formula again. The formula is:
+
+wind_chill = 13.12 + 0.6215 * t - 11.37 * (v^0.16) + 0.3965 * t * (v^0.16)
+
+But since v and t are long integers, we need to compute this formula accurately. However, in C++, using floating-point operations may lead to precision issues, but since the problem says to return the rounded value, perhaps that's acceptable.
+
+So, the code would be:
+
+long wind_chill(long v, long t) {
+    double v_pow = pow(v, 0.16);
+    double wc = 13.12 + 0.6215 * t - 11.37 * v_pow + 0.3965 * t * v_pow;
+    return ceil(wc);
+}
+
+Wait, but the problem says to return the value rounded to the next integer. So the function returns the ceiling of the calculated value.
+
+But wait, what about when the calculation is exactly an integer? For example, if the calculation is 10.0, then the ceiling is 10.0, which is the same as the original value. So that's correct.
+
+But let me test with the example where v=4 and t=10. The calculation gives 10.1. So the ceiling is 11. So the function returns 11. But according to the standard wind chill calculation, the wind chill would be 10.1, which is rounded to 10. So this is a discrepancy. So perhaps the problem is using a different formula or rounding method.
+
+Alternatively, perhaps the formula is different. Let me check the formula again. Maybe I made a mistake in the formula.
+
+Wait, the formula for wind chill index in Celsius using km/h is:
+
+wind_chill = 13.12 + 0.6215 * t - 11.37 * (v^0.16) + 0.3965 * t * (v^0.16)
+
+Yes. So for v=4, t=10, the calculation gives 10.1. So the wind chill is 10.1. But according to the National Weather Service, the wind chill index is rounded to the nearest integer. So 10.1 would be rounded to 10.
+
+But the problem says to return the value rounded to the next integer. So perhaps the problem is referring to the ceiling function. So the example would return 11. But I'm not sure. However, since the problem says to return the value rounded to the next integer, perhaps the correct approach is to use the ceiling function.
+
+But then, how to handle the calculation. So the code would be:
+
+#include <cmath>
+
+long wind_chill(long v, long t) {
+    double v_pow = std::pow(v, 0.16);
+    double wc = 13.12 + 0.6215 * t - 11.37 * v_pow + 0.3965 * t * v_pow;
+    return std::ceil(wc);
+}
+
+But wait, the problem includes <bits/stdc++.h>, which is not standard, but the user provided that. So the code can use that. But the function signature is as given.
+
+But there's a problem with the calculation of v^0.16. Because for v=0, this would be 0. But the problem says v is a long, which could be zero. However, wind speed is typically positive, but the function may need to handle it.
+
+But the problem says nothing about constraints on v and t. So assuming that v and t are valid inputs.
+
+Now, the problem says to return the value rounded to the next integer. So the code above would do that.
+
+But what about when the calculation is negative? For example, if the calculation is -5.1, the ceiling would be -5. So that's correct.
+
+But let's think about the formula again. The formula might have a different exponent. For example, perhaps the exponent is 0.16 or 0.17? Let me check the exact formula.
+
+Wait, according to the National Weather Service, the formula for wind chill in Fahrenheit is:
+
+wind_chill = 35.74 + 0.6215 * T - 35.75 * (V^0.16) + 0.4275 * T * (V^0.16)
+
+But that's for mph. For km/h, the formula is different. However, I'm not sure about the exact formula for km/h. Maybe the exponent is the same, but the coefficients are different.
+
+Alternatively, perhaps the formula for metric units is:
+
+wind_chill = 13.12 + 0.6215 * t - 11.37 * (v^0.16) + 0.3965 * t * (v^0.16)
+
+Yes, which is what I used earlier. So the code is correct.
+
+But then, the code uses the pow function. However, for large values of v, the pow function may have precision issues. But given that the problem says to return the rounded value, perhaps it's acceptable.
+
+So the final code would be:
+
+#include<assert.h>
+#include<bits/stdc++.h>
+// Write a function to calculate the wind chill index rounded to the next integer given the wind velocity in km/h and a temperature in celsius.
+long wind_chill(long v, long t) {
+    double v_pow = std::pow(v, 0.16);
+    double wc = 13.12 + 0.6215 * t - 11.37 * v_pow + 0.3965 * t * v_pow;
+    return std::ceil(wc);
+}
+
+Wait, but the problem says to return the value rounded to the next integer. So, for example, if the calculation is 10.0, the function returns 10.0, which is correct. But if the calculation is 10.0, the code returns 10.0, which is correct.
+
+But in C++, the return type is long, so the function returns an integer. So the code uses std::ceil, which returns a double, and then cast to long. Wait, but the code returns std::ceil(wc), which is a double. So the code would need to cast it to long. However, the code is written as:
+
+return std::ceil(wc);
+
+But that would return a double. However, the function is declared to return a long. So this would be a problem. For example, if the calculation is 10.0, the ceil returns 10.0 as a double, which when converted to long is 10. So that's okay. However, in C++, the implicit conversion from double to long is allowed, but it's better to cast it explicitly.
+
+So the code should be:
+
+return static_cast<long>(std::ceil(wc));
+
+But the problem says to return the value rounded to the next integer. So the code should return the integer part of the ceiling function. So the function would return the integer value of the ceiling of the calculated wind chill.
+
+So, the code should be:
+
+long wind_chill(long v, long t) {
+    double v_pow = std::pow(v, 0.16);
+    double wc = 13.12 + 0.6215 * t - 11.37 * v_pow + 0.3965 * t * v_pow;
+    return static_cast<long>(std::ceil(wc));
+}
+
+But the problem says to return the value rounded to the next integer. So this code would do that.
+
+But wait, what if the calculated value is something like 10.9999999999? The ceil would be 11.0, which when cast to long is 11. So that's correct.
+
+So the code should include the static_cast to convert the double to long.
+
+But in the problem statement, the user provided the header files. The code uses <bits/stdc++.h>, which includes <cmath>, so the std::pow and std::ceil functions are available.
+
+So putting it all together, the function is:
+
+#include<assert.h>
+#include<bits/stdc++.h>
+// Write a function to calculate the wind chill index rounded to the next integer given the wind velocity in km/h and a temperature in celsius.
+long wind_chill(long v, long t) {
+    double v_pow = std::pow(v, 0.16);
+    double wc = 13.12 + 0.6215 * t - 11.37 * v_pow + 0.3965 * t * v_pow;
+    return static_cast<long>(std::ceil(wc));
+}
+
+But wait, the problem says to return the value rounded to the next integer. So this code would do that. But what if the calculation is exactly an integer? For example, if the calculation is 10.0, then the code returns 10. So that's correct.
+
+But I'm not sure if the formula is correct. However, given the problem's instructions, this is the best approach.
+</think>

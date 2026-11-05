@@ -1,0 +1,29 @@
+<think>
+Okay, I need to translate the given Python function to C++17. Let's look at the Python code. The function hexagonal_num takes an integer n and returns n multiplied by (2n - 1). The C++ function must have the signature long hexagonal_num(long n). 
+
+First, the Python function is straightforward. The calculation is n*(2n-1). In C++, the same formula should work. But I need to make sure that the data types are correct. The parameters and return type are long, which in C++ is typically a 64-bit integer, but the exact behavior might depend on the compiler. However, since the Python function uses int, which in Python is arbitrary precision, but the C++ function uses long, which is a fixed size. However, the problem says to use the signature exactly as given.
+
+So the C++ function would be:
+
+long hexagonal_num(long n) {
+    return n * (2 * n - 1);
+}
+
+Wait, that's all? The Python function is just a single line. So the C++ version is the same. But I need to make sure that the operations are done correctly. For example, in C++, the multiplication and subtraction are done in the same way. Since n is a long, the expression 2 * n - 1 would be computed correctly. 
+
+But wait, what about overflow? The problem says that the C++ function must behave exactly like the Python function for every input. Python's integers can be arbitrarily large, but C++'s long is typically 64 bits. However, the problem states that the C++ function must use the given signature, so we can't change that. So the function is correct as per the given signature. 
+
+Therefore, the correct translation is the C++ function that returns n*(2n-1) as a long. So the code is as simple as that. No edge cases here since the formula is straightforward. So the final code block would be:
+
+long hexagonal_num(long n) {
+    return n * (2 * n - 1);
+}
+
+I need to make sure that there are no typos. The function name is hexagonal_num, the parameter is long n, and the return type is long. The calculation is exactly the same. So this should be the correct translation.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+from typing import List, Dict, Tuple
+
+def hexagonal_num(n: int) -> int:
+    return n * (2 * n - 1)

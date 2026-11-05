@@ -13,7 +13,8 @@ QUOTE = 0.9  # §6.3: similarity at or above this is a quotation
 REWRITE = 0.6  # initial; tuned on the development set
 
 TRANSLATION_KINDS = ("B", "BO")
-_PY_FENCE = re.compile(r"```([^\n`]*)\n(.*?)```", re.DOTALL)
+# Fences start their line: the translation prompt also says "in one ```cpp code block" in prose.
+_PY_FENCE = re.compile(r"^```([^\n`]*)\n(.*?)^```[ \t]*$", re.DOTALL | re.MULTILINE)
 
 
 def _strip_comment(line: str) -> str:

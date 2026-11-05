@@ -125,3 +125,18 @@ A single run's C0 pass@1 can therefore move by 6–10 points on a sample of this
 Wall seconds per attempt exist only for pilot-02, because pilot-01's calls predate the `started_at` field.
 
 **Decision.** The main run uses 3 runs (design doc §7). Where prompts are unchanged, run-to-run spread is small, and the bootstrap resamples tasks, so the 474 tasks narrow the intervals more than extra runs would. Each run is about 16 hours of wall time (13.4 GPU-hours of LLM time), so 3 runs take about 49 hours. On the 512-task set (2026-10-28), that becomes about 18 hours per run (14.5 GPU-hours), and about 53 hours for 3 runs.
+
+## Python-draft detector: prompt parsing (2026-11-04)
+
+Found when drawing the first labeling sample, before the main run and before any hand labels. The detector never found the Python in a translation prompt. The prompt's sentence "in one \`\`\`cpp code block" looks like a fence opener, so the fence pattern paired the wrong fences and missed the ```` ```python ```` block. This happened on all 240 thinking-mode translation calls in pilot-01 and pilot-02 (run 2). With nothing to compare against, every line of Python counted as new, so **quoting the prompt counted as drafting**. The tests missed it because their prompt did not contain that sentence.
+
+The fix requires a fence to start its line, and the tests now use `prompts/translate_py_cpp.txt`. Traces flagged, before and after, with the rules not yet tuned and no hand labels:
+
+| Run | B | B-oracle |
+| :--- | :--- | :--- |
+| pilot-01 | 7/60 → 0/60 | 13/60 → 2/60 |
+| pilot-02 (run 2) | 7/60 → 1/60 | 12/60 → 1/60 |
+
+In total, 39 of 240 traces became 4 of 240. The main run's generation, evaluation and analysis don't use the detector, and calls record their prompts, so no other result changes. `runs/pilot-01/detections.jsonl` predated the fix and is kept as `detections-before-prompt-fix.jsonl`, because `study detect` would otherwise treat those calls as done.
+
+**Consequence for validation (§6.3).** Flagged traces are much rarer than the sampler's 50% share assumed, so the development set can't be half flagged, and precision will rest on few traces.

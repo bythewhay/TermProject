@@ -1,0 +1,54 @@
+<think>
+Okay, I need to translate this Python function into C++17. Let me look at the Python code first. The function correct_bracketing takes a string of brackets and returns True if they are correctly balanced. The approach is to track the depth: increment on '(', decrement on ')'. If depth goes negative, return False. At the end, check if depth is zero.
+
+So in C++, the function signature is given as bool correct_bracketing(std::string brackets). I need to make sure the logic is the same.
+
+Let me think about the steps. Initialize depth to 0. Loop through each character in the string. For each character, check if it's '(', then increment depth. Else, decrement. Then check if depth is negative; if so, return false. After processing all characters, return whether depth is zero.
+
+In C++, the loop can be a range-based for loop. So for (char b : brackets). Then the same conditions. But wait, in C++, the string is passed by value, which is okay here. The function is supposed to behave exactly like Python, so the same logic applies.
+
+Wait, the Python code uses a for loop over the characters. So in C++, the same approach. Let me code that.
+
+So the function starts with int depth = 0; Then for each char in brackets: if (b == '(') depth++; else depth--; Then check if depth < 0, return false. At the end, return depth == 0.
+
+But in C++, the function is inside a namespace? Well, the user didn't specify, but the code should just have the function. So the code block should have the function with the given signature.
+
+Wait, the user says to return the complete C++ function (signature and body) in one code block. So the code should be:
+
+bool correct_bracketing(std::string brackets) {
+    int depth = 0;
+    for (char b : brackets) {
+        if (b == '(') {
+            depth++;
+        } else {
+            depth--;
+        }
+        if (depth < 0) {
+            return false;
+        }
+    }
+    return depth == 0;
+}
+
+Wait, but in C++, the string is passed by value. But that's okay. The function is supposed to take a string, so the code is correct.
+
+Wait, the Python code uses a string, and in C++ the function parameter is std::string. So that's correct.
+
+I need to make sure that the C++ code uses C++17 features. The code here uses range-based for loops, which are available in C++11 and later, so C++17 is fine. So the code should be correct.
+
+So the code block is as written above. Let me check for any possible errors. For example, what if the input is empty? Then depth is zero, returns true. Which is correct. If there's a single ')', depth becomes -1, returns false. All cases handled.
+
+Yes, this should be the correct translation.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+def correct_bracketing(brackets: str) -> bool:
+    depth = 0
+    for b in brackets:
+        if b == '(':
+            depth += 1
+        else:
+            depth -= 1
+        if depth < 0:
+            return False
+    return depth == 0
