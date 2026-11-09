@@ -95,6 +95,31 @@ def test_adapted_py2many_style_function_passes_the_harness(sandbox, cfg):
 
 
 @pytest.mark.sandbox
+def test_py2many_flags_find_cppitertools(sandbox, cfg):
+    # py2many writes `#include <cppitertools/range.hpp>` for range(); the image clones the repo to
+    # /opt/include/cppitertools, so the headers sit one directory further down
+    gen = ("#include <cppitertools/range.hpp>\n#include <vector>\ninline int total(std::vector<int>& xs) {\n"
+           "int s = 0;\nfor(auto i : iter::range(xs.size())) {\ns += xs[i];\n}\nreturn s;\n}\n")
+    sig = "long total(std::vector<long> xs)"
+    tests = "}\nint main() {\n    auto candidate = ::total;\n    assert(candidate((std::vector<long>({(long)1, (long)2, (long)3}))) == (6));\n}\n"
+    tu = assemble_adapted(gen, "total", sig, cpp_harness(HP.format(sig=sig), tests))
+    out = evaluate_cpp(sandbox, cfg, tu, cfg["cpp"]["py2many_flags"], gen)
+    assert (out.outcome, out.standalone_compiles) == ("pass", True), out.log
+
+
+@pytest.mark.sandbox
+def test_real_py2many_range_loop_end_to_end(sandbox, cfg):
+    """py2many 0.9 on HumanEval_31_is_prime's reference loops over iter::range; with the
+    cppitertools include path right, its C++ passes the harness."""
+    task = next(t for t in load_tasks(Path("data/raw")) if t.task_id == "HumanEval_31_is_prime")
+    tr = transpile(sandbox, cfg, task.reference_python, task.entry_point)
+    assert tr.status == "ok" and "#include <cppitertools/range.hpp>" in tr.code
+    tu = assemble_adapted(tr.code, task.entry_point, task.cpp_signature, cpp_harness(task.cpp_prompt, task.cpp_tests))
+    out = evaluate_cpp(sandbox, cfg, tu, cfg["cpp"]["py2many_flags"], tr.code)
+    assert (out.outcome, out.standalone_compiles) == ("pass", True), out.log
+
+
+@pytest.mark.sandbox
 def test_entry_point_named_like_a_std_algorithm(sandbox, cfg):
     # py2many-style body calls std::count inside a function named count (fails under a #define rename)
     gen = "#include <algorithm>\n#include <vector>\ninline int count(std::vector<bool>& xs) {\nreturn std::count(xs.begin(), xs.end(), true);\n}\n"

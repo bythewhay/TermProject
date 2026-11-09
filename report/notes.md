@@ -170,3 +170,25 @@ Tuning fixed a comprehension pattern that spanned sentences of prose and added `
 **Labels changed after seeing the detector.** Nicholas then removed the `new-inline` note from those 3 traces, deferring to the detector, since the guide says fragments like these don't get the note. The detector and the notes now agree on all 50 traces, but that agreement is not independent, so the table above keeps the numbers from before the change. `has_draft` labels were not affected by this.
 
 These numbers come from the traces the rules were tuned on, at trace level, so they aren't a result. `inline_new` is best read as a lower bound, and inline counts stay exploratory. The held-out set gives the first independent check.
+
+## Harness error: cppitertools include path (found after the main run, 2026-11-09)
+
+**Finding.** py2many's C++ for a `range()` loop includes `<cppitertools/range.hpp>`. The sandbox image clones the cppitertools repository to `/opt/include/cppitertools`, so the header is at `/opt/include/cppitertools/cppitertools/range.hpp`, but `configs/experiment.yaml` passed `-I/opt/include`, one directory too high. Every A and A-oracle program that uses cppitertools failed to compile with `cppitertools/range.hpp: No such file or directory`. C0, B and B-oracle are written by the model and never include it. Found while explaining A's low pass@1: it was the most common first compile error for A and A-oracle.
+
+**Exposure.**
+
+| Run | Programs failing on the include, of A and A-oracle's | A baseline | A few-shot | A thinking | A-oracle |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| main run 1 | 335 of 2048 | 84 | 78 | 78 | 95 |
+| main run 2 | 350 of 2048 | 89 | 79 | 87 | 95 |
+| main run 3 | 359 of 2048 | 96 | 84 | 84 | 95 |
+| pilot-01 | 33 of 240 | 9 | 8 | 6 | 10 |
+| pilot-02 (run 2) | 30 of 240 | 7 | 7 | 6 | 10 |
+
+None of run 1's 201 A and A-oracle passes uses cppitertools. **The pilots missed it:** the error was in both pilots' records, but py2many's output is expected to fail to compile for reasons of its own (missing headers, Python builtins), so it was taken for one of those. No test compiled py2many output that uses cppitertools.
+
+**Check.** In the sandbox image, a two-line program including `<cppitertools/range.hpp>` fails with `-I/opt/include` and compiles with `-I/opt/include/cppitertools`. Run 1's 335 affected programs, recompiled on their own (`-fsyntax-only`) with the corrected flag: 152 compile (A baseline 38, few-shot 40, thinking 31, A-oracle 43), and 183 fail on py2many's own errors (e.g. `None` or `Union` not declared, a missing `;`). Whether the 152 pass the tests is known only after re-evaluation.
+
+**Change.** `py2many_flags` is `-I/opt/include/cppitertools`. Two sandbox tests cover it: a py2many-style program using `iter::range` passes the adapted harness and compiles on its own, and py2many's real output for `HumanEval_31_is_prime`'s reference passes end to end. Generation is unaffected, so only evaluation is redone (`study evaluate --redo` on each main run, then `study analyze`). The records from before the fix are committed and kept as `evals.<timestamp>.jsonl`.
+
+**Open: compile times for the re-evaluated programs.** Analysis takes compile and test times from a key's original evaluation (Decision 20). For these programs, the original compile time is the 0.02 s it took to fail on the `#include` (run 1 median), against a 0.57 s median for A and A-oracle programs that compile and pass. Kept as is, A and A-oracle would be undercharged by about 0.55 s for each affected program.
