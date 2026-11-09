@@ -1,0 +1,5 @@
+input,configuration,transpiles,ok,support rate,rejections by reason
+S1,baseline,1536,1074,0.69921875,crash: 1; failed: 461
+S1,few-shot,1536,1059,0.689453125,crash: 7; failed: 470
+S1,thinking,1529,1042,0.6814911706998038,failed: 484; no_target_function: 3
+reference,-,1536,1059,0.689453125,failed: 477

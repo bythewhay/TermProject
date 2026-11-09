@@ -1,0 +1,14 @@
+condition,configuration,compile errors,"standalone compiles, adapted TU fails",standalone also fails,not diagnosed
+A,baseline,908,3,905,0
+A,few-shot,855,5,850,0
+A,thinking,852,2,850,0
+A_oracle,-,858,6,852,0
+B,baseline,800,0,0,800
+B,few-shot,211,0,0,211
+B,thinking,415,0,0,415
+B_oracle,baseline,768,0,0,768
+B_oracle,few-shot,239,0,0,239
+B_oracle,thinking,460,0,0,460
+C0,baseline,100,0,0,100
+C0,few-shot,98,0,0,98
+C0,thinking,98,0,0,98

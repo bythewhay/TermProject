@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "/home/nswhay/source/TermProject/.venv/bin/python3",
+    "-m",
+    "transpile_study.cli",
+    "start",
+    "--config",
+    "configs/experiment.yaml",
+    "--run-id",
+    "main",
+    "--runs",
+    "1,2,3",
+    "--foreground"
+  ],
+  "pid": 10669,
+  "status": "finished",
+  "step": "analyze",
+  "started_at": "2026-11-06T20:23:21.937+00:00",
+  "config_sha256": "f8297988660dfe72d08a5b7b73eb5e448958e073142873ec047a537a0e179094",
+  "git_commit": "cdbc15b5ae97178d793e5429e20af3336f292dc1",
+  "error": null,
+  "updated_at": "2026-11-09T01:03:31.200+00:00"
+}

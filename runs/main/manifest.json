@@ -1,0 +1,542 @@
+{
+  "runs": {
+    "1": {
+      "started_at": "2026-11-06T20:23:29.145+00:00",
+      "sandbox": {
+        "image_id": "sha256:e2946a6619796e2172dcf82fd2dba8af917febd75a348efbf609f939ce9207bb",
+        "versions": {
+          "g++": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+          "python3": "Python 3.12.3",
+          "py2many": "0.9",
+          "righttyper": "righttyper, version 0.1.0"
+        }
+      },
+      "git_commit": "cdbc15b5ae97178d793e5429e20af3336f292dc1",
+      "config": {
+        "model": "qwen3-8b",
+        "llama_bin": "~/.local/bin/llama",
+        "llama_version": "version: 0.7.0-dev (build 11706, commit f74e2fa6a)",
+        "server": {
+          "host": "127.0.0.1",
+          "port": 8091,
+          "ctx_size": 20480,
+          "n_gpu_layers": "all",
+          "flash_attn": "on",
+          "cache_type": "f16",
+          "startup_timeout_s": 300
+        },
+        "runs": 3,
+        "max_tokens": 16384,
+        "seed": 680,
+        "configurations": {
+          "baseline": {
+            "thinking": false,
+            "few_shot": false
+          },
+          "few-shot": {
+            "thinking": false,
+            "few_shot": true
+          },
+          "thinking": {
+            "thinking": true,
+            "few_shot": false
+          }
+        },
+        "sampling": {
+          "thinking": {
+            "temperature": 0.6,
+            "top_p": 0.95,
+            "top_k": 20,
+            "min_p": 0.0
+          },
+          "non_thinking": {
+            "temperature": 0.7,
+            "top_p": 0.8,
+            "top_k": 20,
+            "min_p": 0.0
+          }
+        },
+        "prompts": {
+          "system": "prompts/system.txt",
+          "direct_cpp": "prompts/direct_cpp.txt",
+          "stage1_python": "prompts/stage1_python.txt",
+          "translate_py_cpp": "prompts/translate_py_cpp.txt"
+        },
+        "dataset": {
+          "raw_dir": "data/raw",
+          "tasks_file": "data/tasks/tasks.jsonl",
+          "few_shot_source": "prompts/fewshot/examples.yaml",
+          "few_shot_file": "data/tasks/fewshot.jsonl",
+          "exclusions_file": "data/tasks/exclusions.csv",
+          "corrections_file": "data/tasks/corrections.csv",
+          "summary_file": "data/tasks/summary.json",
+          "harness_validation_file": "data/tasks/harness_validation.csv",
+          "reference_check_file": "data/tasks/reference_check.csv",
+          "reference_corrections": "corrections/references_corrected.yaml",
+          "humaneval_x_corrections": "corrections/humaneval_x_corrected.yaml"
+        },
+        "sandbox": {
+          "engine": "docker",
+          "image": "transpile-study-sandbox:latest",
+          "network": "none",
+          "memory": "2g",
+          "cpus": 1,
+          "pids_limit": 256,
+          "output_limit_bytes": 65536,
+          "max_file_bytes": 16777216,
+          "dataset_workers": 8,
+          "evaluate_workers": 1,
+          "timeouts_s": {
+            "python_tests": 10,
+            "righttyper": 30,
+            "transpile": 60,
+            "compile": 60,
+            "cpp_tests": 10
+          }
+        },
+        "cpp": {
+          "compiler": "g++",
+          "flags": [
+            "-std=c++17",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-omit-frame-pointer",
+            "-Wall",
+            "-Wextra"
+          ],
+          "py2many_flags": [
+            "-I/opt/include"
+          ],
+          "run_env": {
+            "ASAN_OPTIONS": "detect_leaks=1",
+            "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
+          },
+          "adapter_diagnostic": true
+        },
+        "righttyper": {
+          "args": [
+            "--no-sampling",
+            "--use-top-pct",
+            "100"
+          ]
+        },
+        "py2many": {
+          "args": [
+            "--cpp",
+            "--ignore-formatter-errors"
+          ]
+        },
+        "analysis": {
+          "bootstrap": 2000,
+          "seed": 680,
+          "caps": [
+            2048,
+            4096,
+            8192
+          ]
+        }
+      },
+      "model": {
+        "name": "qwen3-8b",
+        "path": "~/models/Qwen3-8B-Q4_K_M/Qwen3-8B-Q4_K_M.gguf",
+        "hf_repo": "Qwen/Qwen3-8B-GGUF",
+        "hf_file": "Qwen3-8B-Q4_K_M.gguf",
+        "revision": "7c41481f57cb95916b40956ab2f0b139b296d974",
+        "sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+        "quantization": "Q4_K_M",
+        "engine": "llama.cpp",
+        "resolved_path": "/home/nswhay/models/Qwen3-8B-Q4_K_M/Qwen3-8B-Q4_K_M.gguf"
+      },
+      "llama_version": "version: 0.7.0-dev (build 11706, commit f74e2fa6a)\nbuilt with Clang 19.1.7 for Linux x86_64",
+      "gpu_idle": {
+        "name": "NVIDIA GeForce RTX 3080",
+        "driver_version": "595.99.02",
+        "memory.used": 355.0,
+        "memory.total": 10240.0,
+        "temperature.gpu": 44.0,
+        "clocks.sm": 210.0,
+        "power.draw": 27.3
+      },
+      "sessions": [
+        {
+          "started_at": "2026-11-06T20:23:29.145+00:00",
+          "git_commit": "cdbc15b5ae97178d793e5429e20af3336f292dc1",
+          "image_id": "sha256:e2946a6619796e2172dcf82fd2dba8af917febd75a348efbf609f939ce9207bb",
+          "llama_version": "version: 0.7.0-dev (build 11706, commit f74e2fa6a)\nbuilt with Clang 19.1.7 for Linux x86_64",
+          "model_sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785"
+        }
+      ],
+      "gpu_server_loaded": [
+        {
+          "name": "NVIDIA GeForce RTX 3080",
+          "driver_version": "595.99.02",
+          "memory.used": 8075.0,
+          "memory.total": 10240.0,
+          "temperature.gpu": 47.0,
+          "clocks.sm": 1950.0,
+          "power.draw": 89.1
+        }
+      ]
+    },
+    "2": {
+      "started_at": "2026-11-07T13:46:37.125+00:00",
+      "sandbox": {
+        "image_id": "sha256:e2946a6619796e2172dcf82fd2dba8af917febd75a348efbf609f939ce9207bb",
+        "versions": {
+          "g++": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+          "python3": "Python 3.12.3",
+          "py2many": "0.9",
+          "righttyper": "righttyper, version 0.1.0"
+        }
+      },
+      "git_commit": "cdbc15b5ae97178d793e5429e20af3336f292dc1",
+      "config": {
+        "model": "qwen3-8b",
+        "llama_bin": "~/.local/bin/llama",
+        "llama_version": "version: 0.7.0-dev (build 11706, commit f74e2fa6a)",
+        "server": {
+          "host": "127.0.0.1",
+          "port": 8091,
+          "ctx_size": 20480,
+          "n_gpu_layers": "all",
+          "flash_attn": "on",
+          "cache_type": "f16",
+          "startup_timeout_s": 300
+        },
+        "runs": 3,
+        "max_tokens": 16384,
+        "seed": 680,
+        "configurations": {
+          "baseline": {
+            "thinking": false,
+            "few_shot": false
+          },
+          "few-shot": {
+            "thinking": false,
+            "few_shot": true
+          },
+          "thinking": {
+            "thinking": true,
+            "few_shot": false
+          }
+        },
+        "sampling": {
+          "thinking": {
+            "temperature": 0.6,
+            "top_p": 0.95,
+            "top_k": 20,
+            "min_p": 0.0
+          },
+          "non_thinking": {
+            "temperature": 0.7,
+            "top_p": 0.8,
+            "top_k": 20,
+            "min_p": 0.0
+          }
+        },
+        "prompts": {
+          "system": "prompts/system.txt",
+          "direct_cpp": "prompts/direct_cpp.txt",
+          "stage1_python": "prompts/stage1_python.txt",
+          "translate_py_cpp": "prompts/translate_py_cpp.txt"
+        },
+        "dataset": {
+          "raw_dir": "data/raw",
+          "tasks_file": "data/tasks/tasks.jsonl",
+          "few_shot_source": "prompts/fewshot/examples.yaml",
+          "few_shot_file": "data/tasks/fewshot.jsonl",
+          "exclusions_file": "data/tasks/exclusions.csv",
+          "corrections_file": "data/tasks/corrections.csv",
+          "summary_file": "data/tasks/summary.json",
+          "harness_validation_file": "data/tasks/harness_validation.csv",
+          "reference_check_file": "data/tasks/reference_check.csv",
+          "reference_corrections": "corrections/references_corrected.yaml",
+          "humaneval_x_corrections": "corrections/humaneval_x_corrected.yaml"
+        },
+        "sandbox": {
+          "engine": "docker",
+          "image": "transpile-study-sandbox:latest",
+          "network": "none",
+          "memory": "2g",
+          "cpus": 1,
+          "pids_limit": 256,
+          "output_limit_bytes": 65536,
+          "max_file_bytes": 16777216,
+          "dataset_workers": 8,
+          "evaluate_workers": 1,
+          "timeouts_s": {
+            "python_tests": 10,
+            "righttyper": 30,
+            "transpile": 60,
+            "compile": 60,
+            "cpp_tests": 10
+          }
+        },
+        "cpp": {
+          "compiler": "g++",
+          "flags": [
+            "-std=c++17",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-omit-frame-pointer",
+            "-Wall",
+            "-Wextra"
+          ],
+          "py2many_flags": [
+            "-I/opt/include"
+          ],
+          "run_env": {
+            "ASAN_OPTIONS": "detect_leaks=1",
+            "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
+          },
+          "adapter_diagnostic": true
+        },
+        "righttyper": {
+          "args": [
+            "--no-sampling",
+            "--use-top-pct",
+            "100"
+          ]
+        },
+        "py2many": {
+          "args": [
+            "--cpp",
+            "--ignore-formatter-errors"
+          ]
+        },
+        "analysis": {
+          "bootstrap": 2000,
+          "seed": 680,
+          "caps": [
+            2048,
+            4096,
+            8192
+          ]
+        }
+      },
+      "model": {
+        "name": "qwen3-8b",
+        "path": "~/models/Qwen3-8B-Q4_K_M/Qwen3-8B-Q4_K_M.gguf",
+        "hf_repo": "Qwen/Qwen3-8B-GGUF",
+        "hf_file": "Qwen3-8B-Q4_K_M.gguf",
+        "revision": "7c41481f57cb95916b40956ab2f0b139b296d974",
+        "sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+        "quantization": "Q4_K_M",
+        "engine": "llama.cpp",
+        "resolved_path": "/home/nswhay/models/Qwen3-8B-Q4_K_M/Qwen3-8B-Q4_K_M.gguf"
+      },
+      "llama_version": "version: 0.7.0-dev (build 11706, commit f74e2fa6a)\nbuilt with Clang 19.1.7 for Linux x86_64",
+      "gpu_idle": {
+        "name": "NVIDIA GeForce RTX 3080",
+        "driver_version": "595.99.02",
+        "memory.used": 227.0,
+        "memory.total": 10240.0,
+        "temperature.gpu": 38.0,
+        "clocks.sm": 210.0,
+        "power.draw": 16.75
+      },
+      "sessions": [
+        {
+          "started_at": "2026-11-07T13:46:37.125+00:00",
+          "git_commit": "cdbc15b5ae97178d793e5429e20af3336f292dc1",
+          "image_id": "sha256:e2946a6619796e2172dcf82fd2dba8af917febd75a348efbf609f939ce9207bb",
+          "llama_version": "version: 0.7.0-dev (build 11706, commit f74e2fa6a)\nbuilt with Clang 19.1.7 for Linux x86_64",
+          "model_sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785"
+        }
+      ],
+      "gpu_server_loaded": [
+        {
+          "name": "NVIDIA GeForce RTX 3080",
+          "driver_version": "595.99.02",
+          "memory.used": 7947.0,
+          "memory.total": 10240.0,
+          "temperature.gpu": 42.0,
+          "clocks.sm": 1965.0,
+          "power.draw": 72.83
+        }
+      ]
+    },
+    "3": {
+      "started_at": "2026-11-08T07:26:04.781+00:00",
+      "sandbox": {
+        "image_id": "sha256:e2946a6619796e2172dcf82fd2dba8af917febd75a348efbf609f939ce9207bb",
+        "versions": {
+          "g++": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+          "python3": "Python 3.12.3",
+          "py2many": "0.9",
+          "righttyper": "righttyper, version 0.1.0"
+        }
+      },
+      "git_commit": "cdbc15b5ae97178d793e5429e20af3336f292dc1",
+      "config": {
+        "model": "qwen3-8b",
+        "llama_bin": "~/.local/bin/llama",
+        "llama_version": "version: 0.7.0-dev (build 11706, commit f74e2fa6a)",
+        "server": {
+          "host": "127.0.0.1",
+          "port": 8091,
+          "ctx_size": 20480,
+          "n_gpu_layers": "all",
+          "flash_attn": "on",
+          "cache_type": "f16",
+          "startup_timeout_s": 300
+        },
+        "runs": 3,
+        "max_tokens": 16384,
+        "seed": 680,
+        "configurations": {
+          "baseline": {
+            "thinking": false,
+            "few_shot": false
+          },
+          "few-shot": {
+            "thinking": false,
+            "few_shot": true
+          },
+          "thinking": {
+            "thinking": true,
+            "few_shot": false
+          }
+        },
+        "sampling": {
+          "thinking": {
+            "temperature": 0.6,
+            "top_p": 0.95,
+            "top_k": 20,
+            "min_p": 0.0
+          },
+          "non_thinking": {
+            "temperature": 0.7,
+            "top_p": 0.8,
+            "top_k": 20,
+            "min_p": 0.0
+          }
+        },
+        "prompts": {
+          "system": "prompts/system.txt",
+          "direct_cpp": "prompts/direct_cpp.txt",
+          "stage1_python": "prompts/stage1_python.txt",
+          "translate_py_cpp": "prompts/translate_py_cpp.txt"
+        },
+        "dataset": {
+          "raw_dir": "data/raw",
+          "tasks_file": "data/tasks/tasks.jsonl",
+          "few_shot_source": "prompts/fewshot/examples.yaml",
+          "few_shot_file": "data/tasks/fewshot.jsonl",
+          "exclusions_file": "data/tasks/exclusions.csv",
+          "corrections_file": "data/tasks/corrections.csv",
+          "summary_file": "data/tasks/summary.json",
+          "harness_validation_file": "data/tasks/harness_validation.csv",
+          "reference_check_file": "data/tasks/reference_check.csv",
+          "reference_corrections": "corrections/references_corrected.yaml",
+          "humaneval_x_corrections": "corrections/humaneval_x_corrected.yaml"
+        },
+        "sandbox": {
+          "engine": "docker",
+          "image": "transpile-study-sandbox:latest",
+          "network": "none",
+          "memory": "2g",
+          "cpus": 1,
+          "pids_limit": 256,
+          "output_limit_bytes": 65536,
+          "max_file_bytes": 16777216,
+          "dataset_workers": 8,
+          "evaluate_workers": 1,
+          "timeouts_s": {
+            "python_tests": 10,
+            "righttyper": 30,
+            "transpile": 60,
+            "compile": 60,
+            "cpp_tests": 10
+          }
+        },
+        "cpp": {
+          "compiler": "g++",
+          "flags": [
+            "-std=c++17",
+            "-O1",
+            "-g",
+            "-fsanitize=address,undefined",
+            "-fno-omit-frame-pointer",
+            "-Wall",
+            "-Wextra"
+          ],
+          "py2many_flags": [
+            "-I/opt/include"
+          ],
+          "run_env": {
+            "ASAN_OPTIONS": "detect_leaks=1",
+            "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
+          },
+          "adapter_diagnostic": true
+        },
+        "righttyper": {
+          "args": [
+            "--no-sampling",
+            "--use-top-pct",
+            "100"
+          ]
+        },
+        "py2many": {
+          "args": [
+            "--cpp",
+            "--ignore-formatter-errors"
+          ]
+        },
+        "analysis": {
+          "bootstrap": 2000,
+          "seed": 680,
+          "caps": [
+            2048,
+            4096,
+            8192
+          ]
+        }
+      },
+      "model": {
+        "name": "qwen3-8b",
+        "path": "~/models/Qwen3-8B-Q4_K_M/Qwen3-8B-Q4_K_M.gguf",
+        "hf_repo": "Qwen/Qwen3-8B-GGUF",
+        "hf_file": "Qwen3-8B-Q4_K_M.gguf",
+        "revision": "7c41481f57cb95916b40956ab2f0b139b296d974",
+        "sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+        "quantization": "Q4_K_M",
+        "engine": "llama.cpp",
+        "resolved_path": "/home/nswhay/models/Qwen3-8B-Q4_K_M/Qwen3-8B-Q4_K_M.gguf"
+      },
+      "llama_version": "version: 0.7.0-dev (build 11706, commit f74e2fa6a)\nbuilt with Clang 19.1.7 for Linux x86_64",
+      "gpu_idle": {
+        "name": "NVIDIA GeForce RTX 3080",
+        "driver_version": "595.99.02",
+        "memory.used": 227.0,
+        "memory.total": 10240.0,
+        "temperature.gpu": 31.0,
+        "clocks.sm": 210.0,
+        "power.draw": 7.18
+      },
+      "sessions": [
+        {
+          "started_at": "2026-11-08T07:26:04.781+00:00",
+          "git_commit": "cdbc15b5ae97178d793e5429e20af3336f292dc1",
+          "image_id": "sha256:e2946a6619796e2172dcf82fd2dba8af917febd75a348efbf609f939ce9207bb",
+          "llama_version": "version: 0.7.0-dev (build 11706, commit f74e2fa6a)\nbuilt with Clang 19.1.7 for Linux x86_64",
+          "model_sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785"
+        }
+      ],
+      "gpu_server_loaded": [
+        {
+          "name": "NVIDIA GeForce RTX 3080",
+          "driver_version": "595.99.02",
+          "memory.used": 7947.0,
+          "memory.total": 10240.0,
+          "temperature.gpu": 34.0,
+          "clocks.sm": 1980.0,
+          "power.draw": 45.79
+        }
+      ]
+    }
+  },
+  "model_sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785"
+}
