@@ -1,0 +1,119 @@
+<think>
+Okay, I need to complete the C++17 function called are_equivalent that checks if the sum of the divisors of two integers are the same. Let me think about how to approach this.
+
+First, the function signature is given, so I can't change that. The task is to compute the sum of divisors for both numbers and compare them. But wait, what exactly counts as a divisor here? Typically, divisors are positive integers that divide the number exactly. So for a number like 6, the divisors are 1, 2, 3, 6. The sum would be 1+2+3+6=12.
+
+So the first step is to create a helper function that calculates the sum of divisors for a given number. Let's think about how to implement that efficiently.
+
+For a given number n, to find all divisors, we can iterate from 1 to sqrt(n). For each i that divides n, add both i and n/i to the sum, but make sure not to double count when i is the square root. Wait, but for the sum, maybe it's easier to loop from 1 to n and check if i divides n. However, that would be O(n) time, which might be slow for large numbers. But given that the problem is in C++ and the inputs are long integers, maybe the numbers aren't too big. Or maybe there's a smarter way.
+
+Alternatively, for each number, iterate up to sqrt(n), and for each divisor i, add i and n/i. But need to handle the case where i and n/i are the same (like when n is a perfect square). Let me think about that.
+
+For example, for n=6, the sqrt is ~2.45. So i would be 1 and 2. For i=1, 6/1=6. So add 1 and 6. For i=2, 6/2=3. So add 2 and 3. The sum would be 1+6+2+3 = 12, which is correct. But if n is a square, say 4, then i=2 would be sqrt(4). So adding 2 once, not twice. So the helper function would need to handle that.
+
+So the helper function could be something like:
+
+long sum_of_divisors(long n) {
+    long sum = 0;
+    for (long i = 1; i * i <= n; ++i) {
+        if (n % i == 0) {
+            sum += i;
+            if (i != n / i) {
+                sum += n / i;
+            }
+        }
+    }
+    return sum;
+}
+
+Wait, but what if n is 0? Oh, but the problem says integers. Wait, the function parameters are long, which can be negative. But divisors are positive. So for negative numbers, do we consider their absolute value? For example, if num1 is -6, its divisors would be the same as 6, since divisors are positive. So the sum would be the same as for 6. So the function should take the absolute value of the input numbers before calculating the sum.
+
+Ah, right! Because divisors are positive integers. So regardless of whether the input is positive or negative, we should take the absolute value. So in the helper function, we need to take the absolute value of n first.
+
+So the helper function would be:
+
+long sum_of_divisors(long n) {
+    n = std::abs(n);
+    long sum = 0;
+    for (long i = 1; i * i <= n; ++i) {
+        if (n % i == 0) {
+            sum += i;
+            if (i != n / i) {
+                sum += n / i;
+            }
+        }
+    }
+    return sum;
+}
+
+But wait, what about when n is 0? Well, the problem says integers, but 0's divisors are all integers, which is not possible. But the problem probably assumes that the inputs are non-zero. However, the function is supposed to handle any long integers. So what's the sum of divisors for 0? Well, since 0 divided by any non-zero number is 0, but divisors are numbers that divide n exactly. So for 0, any non-zero integer is a divisor. But that's not possible to sum. So perhaps the function should handle n=0 as a special case. However, the problem statement says "two integers", but maybe the test cases don't include zero. However, the problem says "sum of the divisors", so perhaps the function should handle that. But given that the problem says "two integers", maybe the function should handle n=0. Let's think.
+
+If num1 is 0, then the sum of its divisors would be all integers, which is undefined. But since the problem is to compare the sum of divisors of two integers, perhaps the function should return false if either number is zero. Or maybe the problem assumes that the numbers are positive. However, the problem says "two integers", which can be negative. So perhaps the function should take the absolute value of the numbers, as discussed earlier.
+
+But for n=0, the sum is undefined. So the helper function would need to handle that. However, the problem may not include such cases, but to be safe, perhaps we should handle n=0. But how?
+
+Wait, the problem says "sum of the divisors of two integers". For example, if num1 is 0, then the sum of its divisors is undefined. However, perhaps the problem assumes that the numbers are positive. But the function parameters are long, which can be negative. So perhaps the function should take the absolute value of the numbers. So for any number, we take its absolute value before calculating the sum.
+
+So in the helper function, first take the absolute value of n. Then proceed as before. But what if n is 0? Then, the absolute value is 0. Then, the loop would run from i=1 to i*i <=0, which is impossible. So the loop doesn't run. The sum remains 0. But that's not correct. So for n=0, the sum of divisors is undefined. However, the problem may not include such cases. But the function is supposed to return a bool. So perhaps the function will have to handle n=0. But how?
+
+Well, perhaps the problem expects that the numbers are positive. But the function parameters are long, so perhaps the function should handle any integer. However, the problem says "sum of the divisors", which for zero is undefined. So perhaps the function should return false when either number is zero. But the problem says "two integers", which can be zero. But perhaps the problem expects that the numbers are non-zero. However, given that the problem is to write the function, perhaps we should assume that the numbers are non-zero. But the function may need to handle zero. But how?
+
+Alternatively, perhaps the problem considers that the sum of divisors for zero is zero. But that's not correct. However, since the problem may not have test cases for that, perhaps the code can proceed under the assumption that the numbers are non-zero. So proceed with the helper function as before, taking the absolute value of the input.
+
+So, the helper function sum_of_divisors would take the absolute value of n, then compute the sum of its divisors. Then, the function are_equivalent would compare the sum of divisors of num1 and num2.
+
+So the code would be:
+
+bool are_equivalent(long num1, long num2) {
+    return sum_of_divisors(num1) == sum_of_divisors(num2);
+}
+
+But the helper function sum_of_divisors is not defined. So the code needs to include that helper function.
+
+But in the given code, the user has included #include<assert.h> and #include<bits/stdc++.h>, which is a non-standard header, but perhaps that's acceptable. However, in C++17, the standard headers are required. But the user's code includes that.
+
+So the complete code would be:
+
+#include<assert.h>
+#include<bits/stdc++.h>
+
+bool are_equivalent(long num1, long num2) {
+    // Helper function to compute sum of divisors
+    auto sum_of_divisors = [](long n) {
+        n = std::abs(n);
+        long sum = 0;
+        for (long i = 1; i * i <= n; ++i) {
+            if (n % i == 0) {
+                sum += i;
+                if (i != n / i) {
+                    sum += n / i;
+                }
+            }
+        }
+        return sum;
+    };
+    return sum_of_divisors(num1) == sum_of_divisors(num2);
+}
+
+Wait, but the helper function is a lambda inside the function. That's allowed. But in C++17, lambdas can be used like that.
+
+But what about when num1 or num2 is zero? For example, if num1 is 0, then sum_of_divisors(0) would be 0, since the loop doesn't run. But that's incorrect. However, perhaps the problem assumes that the numbers are non-zero. So the code would work for non-zero numbers.
+
+But let's test some examples.
+
+Example 1: num1 = 6, num2 = 6. Sum of divisors is 12. So returns true.
+
+Example 2: num1 = 6, num2 = 12. Sum for 6 is 12, for 12 is 1+2+3+4+6+12= 28. So returns false.
+
+Another example: num1 = -6, num2 = 6. The sum would be same (12), so returns true.
+
+So the code should work.
+
+But the code uses the std::abs function. However, for long integers, the std::abs is available in <cstdlib>, but the code includes <bits/stdc++.h> which includes <cstdlib> and other headers. So that's okay.
+
+So the code is correct. So the final code is as written above.
+
+But the user's code includes #include<bits/stdc++.h>, which is a non-standard header, but perhaps that's acceptable.
+
+So the complete function is as follows.
+</think>

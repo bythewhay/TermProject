@@ -1,0 +1,104 @@
+<think>
+Okay, I need to complete the C++17 function called cube_nums. The function takes a vector of long integers and returns a vector of long integers. The task is to find the cubes of each individual element in the input vector.
+
+First, let me think about the steps required. The function's signature is already given: std::vector<long> cube_nums(std::vector<long> nums). So I need to write the body of this function.
+
+The input is a vector called nums. For each element in nums, I need to compute its cube and store it in a new vector. Then return that new vector.
+
+So, the approach is straightforward. Iterate through each element in the input vector, calculate the cube (element * element * element), and push it into the result vector.
+
+Wait, but in C++, when you pass a vector to a function, it's passed by value, so the function has its own copy. But that's fine here. The function will process the input vector and create a new vector with the cubes.
+
+Let me think about the code structure. The function starts with the given parameters. So inside the function, I'll create a new vector, say result. Then loop through each element in nums, compute the cube, and add it to result.
+
+So, code steps:
+
+1. Create an empty vector<long> result.
+2. Iterate over each element in nums:
+   for (long num : nums) {
+       result.push_back(num * num * num);
+   }
+3. Return result.
+
+Wait, but in C++17, there are some features like structured bindings, but maybe that's not necessary here. The code should be simple.
+
+But wait, the function is supposed to return a vector of longs. So the code would be:
+
+std::vector<long> cube_nums(std::vector<long> nums) {
+    std::vector<long> result;
+    for (long num : nums) {
+        result.push_back(num * num * num);
+    }
+    return result;
+}
+
+Wait, but maybe using a range-based for loop is okay here. But what about the efficiency? Since the input is a vector, and we're processing each element, this should be efficient.
+
+Alternatively, we can use transform from the algorithm header. But since the problem says to keep the function signature exactly as given, and not include any other code, perhaps the simplest way is to use a loop.
+
+Wait, but the problem says to include the complete function, including the signature. So the code block should include the entire function, from the opening { to the closing }.
+
+So putting it all together, the function would be:
+
+#include<assert.h>
+#include<bits/stdc++.h>
+// Write a function to find cubes of individual elements in a vector.
+std::vector<long> cube_nums(std::vector<long> nums) {
+    std::vector<long> result;
+    for (long num : nums) {
+        result.push_back(num * num * num);
+    }
+    return result;
+}
+
+Wait, but the includes are already present. The user provided the includes, so the code block should include them. But the user's code block starts with #include<assert.h> and #include<bits/stdc++.h>, so the function is part of that.
+
+But the user's code is:
+
+#include<assert.h>
+#include<bits/stdc++.h>
+// Write a function to find cubes of individual elements in a vector.
+std::vector<long> cube_nums(std::vector<long> nums) {
+// ... complete the function here ...
+
+So the code block needs to include the entire function, including the includes. So the code block should have the includes, the comment, the function signature, and the body.
+
+But the user's instruction says to return the complete function (signature and body) in one code block. So the code block should start with the includes, the comment, the function signature, and the body.
+
+Wait, the user's code starts with those includes and the comment. So the answer should be the entire code from the includes up to the closing } of the function.
+
+So the code block would be:
+
+#include<assert.h>
+#include<bits/stdc++.h>
+// Write a function to find cubes of individual elements in a vector.
+std::vector<long> cube_nums(std::vector<long> nums) {
+    std::vector<long> result;
+    for (long num : nums) {
+        result.push_back(num * num * num);
+    }
+    return result;
+}
+
+But wait, the user's code already has the includes and the function signature. So the answer is to complete the function body. So the code block should include the entire function, including the includes and the function signature, but the user's code already has those. So the code block should be the entire function, including the includes and the function body.
+
+But the user's code is:
+
+#include<assert.h>
+#include<bits/stdc++.h>
+// Write a function to find cubes of individual elements in a vector.
+std::vector<long> cube_nums(std::vector<long> nums) {
+// ... the rest of the function ...
+
+So the answer should be the code block that includes the includes, the comment, the function signature, and the body.
+
+Therefore, the code block would be as written above. But I need to make sure that the code is correct.
+
+Another thing: the function is supposed to return a vector of longs. The code correctly creates a result vector and returns it.
+
+Testing for edge cases: empty vector? The loop won't run, so result is empty. That's correct.
+
+What about negative numbers? The cube of a negative number is negative, which is handled correctly.
+
+So the code should work.
+</think>

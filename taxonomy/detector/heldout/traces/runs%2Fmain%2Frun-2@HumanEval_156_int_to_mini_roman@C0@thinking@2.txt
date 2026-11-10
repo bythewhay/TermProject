@@ -1,0 +1,113 @@
+<think>
+Okay, I need to write a C++ function called int_to_mini_roman that converts a number to a lowercase Roman numeral. Let's think about how to approach this.
+
+First, I remember that Roman numerals are formed by combining symbols and adding their values. But there are specific subtractive combinations like IV for 4, IX for 9, etc. So I need to create a mapping of values to their corresponding Roman numerals.
+
+The problem says the input is between 1 and 1000. So I need to cover all numbers in that range. The examples given are 19 (xix), 152 (clii), 426 (cdxxvi). Let's see how those work.
+
+The standard approach is to create a list of value-symbol pairs, ordered from highest to lowest. Then, for each value, subtract as many times as possible from the number and append the corresponding symbols to the result.
+
+Wait, but the standard approach uses a list like [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1]. Each of these has their own symbols. For example, 1000 is 'M', 900 is 'CM', 500 is 'D', 400 is 'CD', etc.
+
+So I can create a vector of pairs where each pair is (value, symbol). Then, iterate through this vector, subtracting the value from the number as many times as possible, appending the symbol each time.
+
+Wait, but in the examples, the output is lowercase. So the symbols should be lowercase letters. For example, 'x' for 10, 'v' for 5, 'i' for 1. So the symbols should be lowercase.
+
+So the list of pairs should be:
+
+{
+{1000, "m"},
+{900, "cm"},
+{500, "d"},
+{400, "cd"},
+{100, "c"},
+{90, "xc"},
+{50, "l"},
+{40, "xl"},
+{10, "x"},
+{9, "ix"},
+{5, "v"},
+{4, "iv"},
+{1, "i"}
+}
+
+Wait, but the problem says to return lowercase. So the symbols are all lowercase. So the list should have those lowercase strings.
+
+So the approach is to create this list, then loop through each entry. For each value, while the number is greater than or equal to the value, append the symbol and subtract the value.
+
+Wait, but in the example, 19 is xix. Let's see: 19 is 10 + 9. So 10 is 'x', then 9 is 'ix', so combined as 'xix'. So the code would subtract 10, append 'x', then subtract 9, append 'ix'.
+
+So the code would need to loop through each pair in the list, and for each, while the number is >= value, append the symbol and subtract the value. But wait, the order is important. The list must be ordered from highest to lowest. So the code can process each pair in order.
+
+So the steps for the function:
+
+1. Create a vector of pairs (value, symbol) in the correct order.
+2. Initialize an empty string to hold the result.
+3. Iterate through each pair in the vector:
+   a. While the number is >= current value:
+      i. Append the symbol to the result.
+      ii. Subtract the value from the number.
+4. Return the result.
+
+But wait, the code needs to handle the case where the number is exactly the value. For example, 1000 would be 'm'.
+
+Now, in C++, the function is given as std::string int_to_mini_roman(long number). So the function takes a long, but the problem says the input is between 1 and 1000, which is within the range of long.
+
+So the code would look like:
+
+Create the vector of pairs. Then loop through each pair, appending the symbols as needed.
+
+So the code would be:
+
+std::string int_to_mini_roman(long number) {
+    std::vector<std::pair<long, std::string>> roman_numerals = {
+        {1000, "m"},
+        {900, "cm"},
+        {500, "d"},
+        {400, "cd"},
+        {100, "c"},
+        {90, "xc"},
+        {50, "l"},
+        {40, "xl"},
+        {10, "x"},
+        {9, "ix"},
+        {5, "v"},
+        {4, "iv"},
+        {1, "i"}
+    };
+    std::string result;
+    for (const auto& [value, symbol] : roman_numerals) {
+        while (number >= value) {
+            result += symbol;
+            number -= value;
+        }
+    }
+    return result;
+}
+
+Wait, but in C++17, structured bindings are allowed. So the loop can be written with auto& [value, symbol].
+
+But I need to make sure that the vector is correctly initialized. Also, the symbols are all lowercase, which matches the problem's requirement.
+
+Testing the examples:
+
+For 19: 19 >= 10? yes. Append 'x', subtract 10 → 9. Then 9 >= 9? yes. Append 'ix', subtract 9 → 0. So result is 'xix'.
+
+For 152: 152 >= 100 → append 'c', subtract 100 → 52. Then 52 >= 50 → append 'l', subtract 50 → 2. Then 2 >= 1 → append 'i' twice. So 'clii'.
+
+Wait, but the code would process 100, then 50, then 10, 9, etc. Wait, 152 is 100 + 50 + 2. So 100 → 'c', 50 → 'l', then 2 is 1+1 → 'ii'. So the result is 'clii', which matches the example.
+
+For 426: 400 is 'cd', 20 is 'xx', 6 is 'vi'. So 426 → 'cdxxvi'.
+
+Yes, the code would process 400 (cd), then 20 → 10 (x) and 10 (x) again, then 6 → 5 (v) and 1 (i). Wait, but 426 is 400 + 20 + 6. So after 400 (cd), number is 26. Then 26 is processed: 10 (x) → 16, then another 10 (x) → 6, then 5 (v) → 1, then 1 (i). So the result is 'cdxxvi'.
+
+Yes, which matches the example.
+
+So the code should work.
+
+Now, the code needs to be written in C++17. The includes are given as #include<assert.h> and #include<bits/stdc++.h>. But in C++17, the standard headers are included. But the code uses std::vector, std::pair, etc. So the code should be okay.
+
+But the function is supposed to return the correct string. So the code should be correct.
+
+So the final code is as written above.
+</think>

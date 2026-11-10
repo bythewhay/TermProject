@@ -1,0 +1,109 @@
+<think>
+Okay, I need to translate the given Python function to C++17. Let's start by understanding what the Python code does. The function count_Primes_nums takes an integer n and returns the count of prime numbers less than n. 
+
+In the Python code, they iterate through each number from 0 to n-1. For each number, if it's less than or equal to 1, they skip it. Otherwise, they check if it's divisible by any number from 2 to num-1. If it is, they break the loop and don't count it. If not, they increment the counter.
+
+So the C++ function needs to do the same. The signature is given as long count_Primes_nums(long n). Let's think about the steps.
+
+First, the C++ function will have a variable 'ctr' initialized to 0. Then loop from 2 to n-1 (since in Python, range(n) goes from 0 to n-1, but the code skips numbers <=1). Wait, in Python, for num in range(n) means numbers from 0 to n-1. So the loop in C++ should be for (long num = 2; num < n; ++num) ?
+
+Wait, let me check. For example, if n is 10, the Python code loops num from 0 to 9. Then skips 0 and 1. So in C++, the loop should run from 2 to n-1. So the loop condition would be num < n, starting at 2.
+
+Wait, but in the Python code, the loop is for num in range(n): which is 0 to n-1. So in C++, we can loop from 2 to n-1. So the loop would be for (long num = 2; num < n; ++num). That's correct.
+
+Then, for each num, check if it's a prime. How to do that? The Python code checks for i in range(2, num) and if num % i == 0, breaks. Otherwise, increments the counter.
+
+In C++, for each num, we need to check if it's a prime. So for each num, start i from 2 to sqrt(num), but the original Python code checks up to num-1. Wait, the original code checks i in range(2, num), which is from 2 to num-1. So in C++, for (long i = 2; i < num; ++i). But that's inefficient. However, the problem says the C++ function must behave exactly like the Python function, so we can't optimize the loop. So we have to check up to num-1.
+
+Wait, but for the code to behave exactly like Python, we need to replicate the same logic. So even though checking up to sqrt(num) is more efficient, the Python code checks up to num-1, so we must do the same in C++.
+
+So for each num, we loop i from 2 to num-1. If any i divides num, then it's not a prime. So in C++, the code would be:
+
+for (long num = 2; num < n; ++num) {
+    bool is_prime = true;
+    for (long i = 2; i < num; ++i) {
+        if (num % i == 0) {
+            is_prime = false;
+            break;
+        }
+    }
+    if (is_prime) {
+        ctr++;
+    }
+}
+
+Wait, but in Python, the code uses a for-else loop. The else clause is executed only if the loop didn't break. So in C++, we can use a flag. So the Python code is equivalent to:
+
+for num in ...:
+    if num <=1: continue
+    for i in ...:
+        if num % i ==0: break
+    else:
+        ctr +=1
+
+So in C++, the code would be similar. So for each num, check if it's <=1. If so, skip. Else, check for divisors. If any divisor is found, then not prime. Else, increment counter.
+
+So the C++ code would be:
+
+long count_Primes_nums(long n) {
+    long ctr = 0;
+    for (long num = 2; num < n; ++num) {
+        bool is_prime = true;
+        for (long i = 2; i < num; ++i) {
+            if (num % i == 0) {
+                is_prime = false;
+                break;
+            }
+        }
+        if (is_prime) {
+            ctr++;
+        }
+    }
+    return ctr;
+}
+
+Wait, but what if n is less than 2? Like n=0 or 1? Then the loop doesn't run, and returns 0. Which is correct. Because for n=2, the loop runs for num=2, but since i starts at 2 and i < num (2 < 2 is false), the inner loop doesn't run. So is_prime remains true, so ctr increments by 1. So for n=2, returns 1, which is correct. So the code seems correct.
+
+But wait, in the Python code, the loop is for num in range(n). So if n is 0, the loop doesn't run. So the code returns 0, which is correct.
+
+So the C++ code should handle all cases correctly. So that's the translation. Let me check for some test cases.
+
+Test case 1: n=2. The loop runs for num=2. The inner loop is i from 2 to 1 (since i < 2). So the inner loop doesn't run. So is_prime is true. ctr becomes 1. So returns 1. Correct.
+
+Test case 2: n=3. The loop runs for num=2 and 3? Wait, no. Because num < n. So for n=3, num runs from 2 to 2 (since 2 < 3 is true, 3 <3 is false). So num=2. Check if it's prime. Yes. So ctr is 1. Then returns 1. Correct.
+
+Another test case: n=10. The primes less than 10 are 2,3,5,7. So the function should return 4. Let's see. The code loops num from 2 to 9.
+
+For num=2: inner loop i from 2 to 1 (no iterations). is_prime is true. ctr=1.
+
+num=3: i runs from 2 to 2 (i=2). 3%2 is 1, so no break. So is_prime true. ctr=2.
+
+num=4: i=2. 4%2=0. So is_prime false. Not counted.
+
+num=5: i runs 2,3. 5%2 is 1, 5%3 is 2. So is_prime true. ctr=3.
+
+num=6: i=2. 6%2=0. Not counted.
+
+num=7: i runs 2,3,4,5,6. 7%2=1, 7%3=1, etc. So is_prime true. ctr=4.
+
+num=8: i=2. 8%2=0. Not counted.
+
+num=9: i=2. 9%2=1. Then i=3. 9%3=0. So is_prime false. So total is 4. Correct.
+
+So the code works. So the C++ function is as written.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+from typing import List, Dict, Tuple
+
+def count_Primes_nums(n: int) -> int:
+    ctr = 0
+    for num in range(n):
+        if num <= 1:
+            continue
+        for i in range(2, num):
+            if num % i == 0:
+                break
+        else:
+            ctr += 1
+    return ctr

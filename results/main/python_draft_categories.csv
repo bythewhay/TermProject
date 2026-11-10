@@ -1,0 +1,4 @@
+kind,config,traces,quotation_regions,edited_copy_regions,new_draft_regions,edited_copy_tokens,new_draft_tokens,inline_referenced,inline_new,inline_ambiguous,traces_with_inline_new
+C0,thinking,1536,0,0,27,0,815,1487,116,21639,50
+B,thinking,1529,143,21,14,933,343,11739,2897,9139,262
+BO,thinking,1536,363,43,27,1713,622,14855,2171,10663,356

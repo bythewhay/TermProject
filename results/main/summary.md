@@ -596,3 +596,33 @@ Calls longer than the cap are cut there and fail; cost is recharged at the call'
 | 8192 | thinking | B | 0.6003 | 307/306/309 | 7924 | 7343 | 67.32 | 0.02045 |
 | 8192 | thinking | A_oracle | 0.1953 | 100/100/100 | 0 | 0 | 4.357 | 0 |
 | 8192 | thinking | B_oracle | 0.6615 | 336/332/348 | 4207 | 3921 | 36.9 | 0.01432 |
+
+## Python drafts
+
+Thinking-mode C0 traces (RQ1) and B and B_oracle (BO) traces (RQ2) per configuration: the share with a Python draft, and draft tokens as a share of reasoning tokens (§6.3). Pooled over runs.
+
+| question | kind | config | traces | drafted | draft_rate | draft_tokens | reasoning_tokens | token_share |
+|---|---|---|---|---|---|---|---|---|
+| RQ1 | C0 | thinking | 1536 | 20 | 0.01302 | 815 | 4211161 | 0.0001935 |
+| RQ2 | B | thinking | 1529 | 25 | 0.01635 | 1276 | 3559183 | 0.0003585 |
+| RQ2 | BO | thinking | 1536 | 52 | 0.03385 | 2335 | 3862721 | 0.0006045 |
+
+### Drafted vs not drafted, within task
+
+Tasks with both drafted and non-drafted runs of the same kind and configuration: mean reasoning tokens and pass rate, each averaged per task first and then over tasks.
+
+| kind | config | tasks | tokens_drafted | tokens_not_drafted | pass_drafted | pass_not_drafted |
+|---|---|---|---|---|---|---|
+| C0 | thinking | 17 | 4031 | 3028 | 0.7647 | 0.7941 |
+| B | thinking | 21 | 5714 | 3610 | 0.5238 | 0.5476 |
+| BO | thinking | 41 | 4749 | 3960 | 0.6707 | 0.6341 |
+
+### Region categories and inline Python
+
+A quotation only copies the prompt and is not a draft. An edited copy is mostly copied with some lines changed, and a new draft copies nothing; both are drafts. Inline counts are exploratory and never make a trace a draft: a fragment in the prompt is referenced, clear Python elsewhere is new, and a fragment valid in both languages is ambiguous.
+
+| kind | config | traces | quotation_regions | edited_copy_regions | new_draft_regions | edited_copy_tokens | new_draft_tokens | inline_referenced | inline_new | inline_ambiguous | traces_with_inline_new |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| C0 | thinking | 1536 | 0 | 0 | 27 | 0 | 815 | 1487 | 116 | 21639 | 50 |
+| B | thinking | 1529 | 143 | 21 | 14 | 933 | 343 | 11739 | 2897 | 9139 | 262 |
+| BO | thinking | 1536 | 363 | 43 | 27 | 1713 | 622 | 14855 | 2171 | 10663 | 356 |

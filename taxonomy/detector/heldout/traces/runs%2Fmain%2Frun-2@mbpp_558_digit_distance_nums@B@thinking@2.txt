@@ -1,0 +1,492 @@
+<think>
+Okay, I need to translate this Python function into C++17. Let me look at the Python code first. The function digit_distance_nums takes two integers n1 and n2 and returns the sum of the absolute differences of their digits. Oh right, and the C++ function must have the signature long digit_distance_nums(long n1, long n2). 
+
+First, I need to handle converting the numbers to strings. In Python, str(n1) is straightforward. In C++, converting a long to a string can be done using std::to_string. But wait, what about leading zeros? The Python code uses zfill to pad the shorter string with leading zeros. For example, if one number has fewer digits, the other is padded with leading zeros. So for n1=123 and n2=45, the strings become '123' and '045', then each digit is compared.
+
+So in C++, I need to pad the numbers with leading zeros to make their lengths equal. How to do that? Let's think. The max length is the maximum of the lengths of the two numbers. Then, for each number, we need to pad leading zeros so that their length equals max_len. For example, if n1 is 45 (length 2) and n2 is 123 (length 3), then n1's string becomes '045' and n2's is '123'.
+
+So first, convert n1 and n2 to strings. Then calculate the max length. Then pad each string with leading zeros. Then iterate over each character, convert them to integers, subtract, take absolute value, sum all.
+
+Wait, but in C++, the to_string function will convert the number to its string representation without leading zeros. So for example, 045 would be stored as "45" if n1 is 45. Wait no, wait, the original Python code uses zfill, which pads with leading zeros. So for example, if the original numbers are 45 and 123, then s1 is '45' and s2 is '123'. The max_len is 3. So s1_padded is '045' and s2_padded is '123'. Then each digit is compared: 0 vs 1, 4 vs 2, 5 vs 3. The sum would be 1 + 2 + 2 = 5.
+
+So in C++, the same logic applies. So for each number, we need to convert to a string, then pad with leading zeros to reach max_len. How to do that?
+
+In C++, the string padding can be done by creating a string of length max_len, then filling the front with zeros. For example, for a number's string s, the padded string would be std::string(max_len - s.length(), '0') + s. Wait, but that would pad leading zeros. For example, if s is "45" and max_len is 3, then the padding is "0" + "45" → "045".
+
+Yes. So for each number, convert to string, then create a new string by adding leading zeros to make the length equal to max_len.
+
+So steps for C++:
+
+1. Convert n1 and n2 to strings. Using std::to_string.
+
+2. Compute max_len as the maximum of the lengths of the two strings.
+
+3. Pad each string with leading zeros to make their length equal to max_len.
+
+4. Iterate over each character in the padded strings, compute the absolute difference of their digits, sum all.
+
+Now, implement that in C++.
+
+But wait, in C++, the function parameters are long n1 and n2. But when converting to string, the numbers can be negative? Wait, the original Python code uses str(n1) which would include the negative sign. However, the problem says that the C++ function must behave exactly like the Python function for every input. So what about negative numbers?
+
+Wait, the Python code converts n1 and n2 to strings. For example, if n1 is -123, then s1 is "-123". Then, when padding, the zfill would add leading zeros, but the negative sign is part of the string. Wait, but the original Python code uses zfill, which pads with zeros on the left. For example, if the string is "-123", then zfill(5) would be "-00123"? Or does zfill not affect the negative sign?
+
+Wait, let me test. Let's say s = "-123". Then s.zfill(5) would be "-00123"? Because zfill pads with leading zeros, but the negative sign is at the beginning. So for example, "-123".zfill(5) would be "-00123" (length 5). Let me check in Python:
+
+>>> "-123".zfill(5)
+'-00123'
+
+Yes. So the negative sign is preserved, and the rest is padded with leading zeros.
+
+So in the C++ code, when converting n1 and n2 to strings, if they are negative, the string will include the '-' sign. Then, when padding with leading zeros, the '-' will remain in the first position, and the rest of the digits are padded with zeros. For example, if n1 is -45 and n2 is 123, then s1 is "-45", s2 is "123". max_len is 3. So s1_padded is "-045" (since len("-45") is 3, so no padding needed? Wait, no. Wait, the original Python code uses s1.zfill(max_len). Let me think. For example, if the original s1 is "-45" (length 3), and max_len is 3, then zfill(3) would not change it. But if the max_len is 4, then zfill would add a leading zero. So for s1 "-45", max_len is 4, then s1_padded would be "-045".
+
+So in the C++ code, when converting to string, we need to include the negative sign, then pad with leading zeros. So the code for padding would be:
+
+std::string s1 = std::to_string(n1);
+std::string s2 = std::to_string(n2);
+int max_len = std::max(s1.length(), s2.length());
+std::string s1_padded = std::string(max_len - s1.length(), '0') + s1;
+std::string s2_padded = std::string(max_len - s2.length(), '0') + s2;
+
+Wait, but that would add leading zeros. For example, if s1 is "-45" and max_len is 4, then the padding is 1 zero, so the new string is "0" + "-45" → "0-45"? Wait, that's not correct. Because the original s1 is "-45", which has length 3. So max_len is 4. So the code would create a string of length (max_len - s1.length()) = 1, filled with '0's, then concatenated with s1. So the padded string would be "0" + "-45" → "0-45". But that's not correct. Because the original zfill in Python would pad the string with leading zeros, but the negative sign is part of the string. So for example, "-45".zfill(4) would be "-045". So the code in C++ would need to pad leading zeros, but the negative sign is part of the string. So the code above is incorrect. Because when the original string has a negative sign, the padding is added before the negative sign, which is not correct.
+
+Wait, this is a problem. Let me think again. For example, if s1 is "-45", and we want to pad it to a length of 4. The original zfill in Python would add a leading zero before the negative sign? Or after?
+
+Wait, in Python, the zfill() method pads the string on the left with zeros. So for example, "-123".zfill(5) would be "-00123". So the negative sign is at the beginning, and the padding is added to the left of the negative sign. Wait, no. Let me check:
+
+In Python:
+
+s = "-123"
+print(s.zfill(5))  # Output: '-00123'
+
+So the original string is "-123". The length is 4. zfill(5) adds one leading zero. So the result is "-00123". So the negative sign is at the beginning, and the padding is added after the negative sign. Wait, no, the original string is "-123", which is 4 characters. zfill(5) adds one zero at the beginning, making it "-0123"? Wait, no. Wait, the zfill method pads the string on the left with zeros. So for example, "123".zfill(5) is "00123". So for "-123".zfill(5), the result is "-00123". So the negative sign is in the first position, and the rest of the string is padded with zeros on the left. So the code in C++ would need to pad the string with leading zeros, but the negative sign is part of the string. So the code that adds leading zeros to the string would be incorrect if the string starts with a '-'.
+
+Wait, in the code I thought of earlier, for s1_padded = std::string(max_len - s1.length(), '0') + s1. For example, if s1 is "-45" (length 3) and max_len is 4, then the code would create a string of length 1 (max_len - s1.length() is 1) filled with '0's, then concatenated with s1. So the result is "0" + "-45" → "0-45". But the correct padding would be "-045". So the code is wrong. Because the padding is being added before the negative sign, but in Python it's added after the negative sign.
+
+Ah, this is a problem. So the code in C++ would not handle negative numbers correctly. How to fix this?
+
+The problem is that the original Python code uses zfill, which pads the string with leading zeros, but the negative sign is part of the string. So for example, "-45" becomes "-045" when padded to length 3. Wait, no. Let me think again. If the original string is "-45", which has length 3. If the max_len is 3, then no padding is needed. If the max_len is 4, then the zfill would add one zero to the left of the negative sign. Wait, no. Let me think again.
+
+Let me take an example. For the string "-45", which is 3 characters. If we call zfill(4), then the result is "-045". So the negative sign is at the beginning, and the rest of the digits are padded with leading zeros. So the code in C++ needs to pad the string with leading zeros, but the negative sign is part of the string. So the code should not add zeros before the negative sign. So how to do that?
+
+Wait, the problem is that the code I wrote (std::string(max_len - s1.length(), '0') + s1) would add zeros before the entire string, including the negative sign. So for example, if the string is "-45" and we need to pad to length 4, the code would create "0" + "-45" → "0-45", which is not correct. The correct padding is "-045". So the code needs to add the zeros after the negative sign, not before.
+
+So how to do that? The original code in Python pads the string with leading zeros, but the negative sign is part of the string. So the padding is applied to the entire string, including the negative sign. So in C++, the way to do that is to pad the string with leading zeros, but ensuring that the negative sign is not part of the padding. Wait, but how can we do that?
+
+Wait, perhaps the problem is that the code in Python's zfill is not adding zeros to the left of the negative sign. Wait, in Python, the zfill method pads the string on the left with zeros. So for the string "-123", zfill(5) would add two zeros to the left of the negative sign? No. Wait, the string "-123" is 4 characters. zfill(5) adds one zero to the left, making it "-0123"? No, wait, the zfill method pads the string on the left with zeros. So "-123".zfill(5) would be "-0123"? Or "-00123"?
+
+Wait, let me check with actual code. Let me think. Let's take the string "-123" and call zfill(5). The original length is 4. The desired length is 5. So we need to add one zero to the left. So the result would be "-0123"? But that's length 5. But that's not correct. Wait, but when you call zfill on a string that starts with a negative sign, it pads the string on the left with zeros. So "-123".zfill(5) would be "-0123" (length 5). But then, the code in the Python function would compare the digits of the padded strings. For example, if n1 is -123 and n2 is 45, then s1_padded is "-0123" (assuming max_len is 4?), wait, no. Let me think again.
+
+Wait, the original Python code for n1=-123 and n2=45:
+
+s1 is "-123", s2 is "45". max_len is max(4, 2) = 4. s1_padded = s1.zfill(4) → "-123" (since len is 4, no padding). s2_padded = s2.zfill(4) → "0045". Then the digits are compared: '-1' vs '0', '2' vs '0', '3' vs '4'? Wait, no. Wait, the code loops through each character in the padded strings. So for s1_padded "-123" (length 4) and s2_padded "0045" (length 4). So the digits would be:
+
+s1_padded[0] is '-', s2_padded[0] is '0' → but the code is converting each character to int. Oh wait, in the Python code, the code does int(s1_padded[i]) - int(s2_padded[i]). But if the character is '-', then converting it to int would throw an error. But the original Python code must be handling this correctly. Wait, but the Python code is not handling negative numbers. Wait, the original Python function is supposed to compute the digit distance. But if the numbers are negative, the code would have a '-' in the string, and when converting to int, that would be invalid. So perhaps the original Python code is intended for non-negative numbers? But the problem says that the C++ function must behave exactly like the Python function for every input. So perhaps the original Python code is designed for non-negative numbers, but the code may have errors when dealing with negatives. But the user provided the Python code as is, so I must replicate its behavior exactly.
+
+Wait, but in the original Python code, when n1 is negative, then s1 is a string with a '-', and when you do int(s1_padded[i]) for the first character, which is '-', that would throw a ValueError. So the Python code as written would not handle negative numbers. But the problem says that the C++ function must behave exactly like the Python function for every input. So perhaps the original Python code is intended for non-negative numbers. But the user's code may have an error. However, since the user provided the code, I need to replicate it exactly.
+
+Wait, but the problem says that the C++ function must behave exactly like the Python function for every input. So the Python code may have errors, but the C++ code must replicate that. So perhaps the original Python code is intended for non-negative numbers. But the code as written would fail for negative numbers, but perhaps the user expects that the function is designed for non-negative numbers.
+
+Wait, but the original function's parameters are int, and the code may have been intended for non-negative numbers. However, the problem says that the C++ function must behave exactly like the Python function for every input. So perhaps the original Python code is intended for non-negative numbers, and the user's code may have an error. But given that the user provided the code, I need to replicate it.
+
+But perhaps the original code is intended to work for non-negative numbers. Let me think again. Let me look at the original code:
+
+def digit_distance_nums(n1: int, n2: int) -> int:
+    s1 = str(n1)
+    s2 = str(n2)
+    max_len = max(len(s1), len(s2))
+    s1_padded = s1.zfill(max_len)
+    s2_padded = s2.zfill(max_len)
+    total = 0
+    for i in range(max_len):
+        total += abs(int(s1_padded[i]) - int(s2_padded[i]))
+    return total
+
+So for example, if n1 is -123 and n2 is 45, then s1 is "-123", s2 is "45". max_len is 4. s1_padded is "-123".zfill(4) → "-123" (since len is 4). s2_padded is "45".zfill(4) → "0045". Then, the loop would iterate over each character. For i=0, s1_padded[0] is '-', which when converted to int would throw an error. So the Python code would crash for negative numbers. So the original code is not handling negative numbers. But the problem says that the C++ function must behave exactly like the Python function for every input. So perhaps the original Python code is intended for non-negative numbers, and the user expects that the C++ code handles the same, but perhaps the code is supposed to work for non-negative numbers. However, the problem says to translate it exactly, so perhaps the code is intended for non-negative numbers, and the user expects that the C++ code handles that.
+
+But how to handle the negative numbers in the C++ code? Well, the user's Python code is flawed for negative numbers. But the C++ code must replicate the Python code's behavior. So if the Python code is called with negative numbers, the C++ code must also crash, or return an error. But the problem says that the C++ function must behave exactly like the Python function for every input. So the C++ code must replicate the Python code's behavior, which includes the error when negative numbers are present.
+
+But how to handle that in C++? Well, perhaps the code is intended for non-negative numbers, and the user's Python code is for non-negative numbers. But the problem says that the C++ function must behave exactly like the Python function for every input. So perhaps the code is supposed to handle negative numbers, but the original code has a bug. However, the user's code may have a bug, but the C++ code must replicate it.
+
+But perhaps the original code is intended for non-negative numbers, and the user's code does not handle negatives. But the problem says that the C++ function must behave exactly like the Python function for every input. So the C++ code must replicate the Python code's behavior, which may include errors for negative numbers. However, the C++ code is supposed to be correct, but the Python code has a bug. So perhaps the user's Python code is intended for non-negative numbers, and the C++ code should handle that.
+
+But the problem says to translate the Python code exactly. So the C++ code must replicate the Python code's behavior. So the code must handle negative numbers as per the Python code. But the Python code would crash for negative numbers, but the C++ code must replicate that.
+
+But how to handle that in C++? Well, the C++ code can proceed as per the Python code, but when converting the characters to int, if the character is '-', then it would cause an error. So the C++ code would need to handle that. But the problem states that the C++ function must behave exactly like the Python function for every input. So perhaps the C++ code is supposed to handle the same, but the Python code may have errors for negative numbers. But the user's code may not have any tests for that.
+
+Alternatively, perhaps the original Python code is intended for non-negative numbers, and the C++ code should handle that. So the code should not handle negative numbers, but the problem says that the C++ function must behave exactly like the Python function for every input. So the code must handle negative numbers as per the Python code.
+
+But this seems complicated. However, the original code may not have any tests for negative numbers. So perhaps the user's code is intended for non-negative numbers, and the C++ code should handle that. Let's proceed under the assumption that the code is intended for non-negative numbers, and the negative case is not considered. So the C++ code can convert the numbers to strings, pad with leading zeros, then compare each digit.
+
+So, back to the code. For the C++ code, the padding for the strings. For example, if the string is "45" and max_len is 3, then the padded string is "045". How to do that in C++?
+
+The code I thought of earlier would be:
+
+std::string s1_padded = std::string(max_len - s1.length(), '0') + s1;
+
+But this would add leading zeros before the entire string, including the negative sign. So for example, if s1 is "-45", then adding leading zeros would create "0-45" instead of "-045". Which is incorrect.
+
+So the problem is that the code is adding zeros before the entire string, including the negative sign. But in Python, the zfill pads the string with leading zeros after the negative sign. So how to replicate that in C++?
+
+The solution is to pad the string with leading zeros, but the negative sign is part of the string. So for example, the string "-45" has length 3. To pad to length 4, we need to add one zero after the negative sign. So the padded string is "-045". How to achieve that?
+
+Ah, the code should not add zeros before the entire string. Instead, the code should add zeros to the right of the negative sign. So for example, the original string is "-45", and we need to pad to length 4. The code should add one zero to the end of the string, making it "-450"? No, that's not correct. Wait, no. The zfill in Python pads on the left. So for "-45".zfill(4), the result is "-045". So the negative sign is at the beginning, and the rest of the string is padded with leading zeros. So the code should add zeros to the left of the digits, but after the negative sign.
+
+So the code needs to pad the digits part of the string with leading zeros, not the entire string. So for example, if the string is "-45", then the digits part is "45". To pad it to length 3, we need to add one zero before "45", making it "045", then the entire string becomes "-045".
+
+So the solution is to split the string into the sign and the digits. For example, if the string starts with '-', then the sign is '-', and the digits are the rest of the string. Then, pad the digits with leading zeros to make their length equal to max_len minus 1 (since the sign takes one character). Then, combine the sign with the padded digits.
+
+So for example:
+
+Original string: "-45" (length 3)
+max_len is 4.
+
+sign is '-', digits are "45".
+new_digits_length = max_len - 1 = 3 (since max_len is 4, and the sign takes 1 character)
+pad the digits with leading zeros to make their length 3 (since "45" is length 2, so pad with 1 zero: "045")
+then the padded string is sign + padded_digits → "-045".
+
+This would replicate the Python behavior.
+
+So the code in C++ would need to handle the sign. So here's the plan:
+
+For each string (s1 and s2), check if it starts with '-'. If it does, then the sign is '-', and the digits are the rest of the string. Otherwise, the sign is empty, and the digits are the entire string.
+
+Then, compute the required length for the digits: max_len_digits = max_len - (sign_length). Since sign_length is 1 if the string starts with '-', else 0.
+
+Then, pad the digits with leading zeros to make their length equal to max_len_digits. Then, combine the sign with the padded digits.
+
+So for example:
+
+s = "-45"
+sign = '-'
+digits = "45"
+max_len = 4
+max_len_digits = 4 - 1 = 3
+pad digits to length 3 → "045"
+padded_s = sign + "045" → "-045"
+
+For s = "45", sign is empty, digits is "45", max_len is 3 → max_len_digits is 3, so pad digits to 3 → "45" (no change), padded_s is "45".
+
+So this approach would correctly pad the digits with leading zeros after the sign.
+
+So, the steps in C++ would be:
+
+For a given string s:
+
+- Check if it starts with '-'.
+
+- If yes, sign is '-', digits is s.substr(1).
+
+- Else, sign is empty, digits is s.
+
+Then, compute the required length for the digits: max_len_digits = max_len - (sign_length). Since sign_length is 1 if sign is '-', else 0.
+
+Then, pad the digits with leading zeros to make their length equal to max_len_digits.
+
+Then, the padded string is sign + padded_digits.
+
+So, for the code:
+
+std::string s1 = std::to_string(n1);
+std::string s2 = std::to_string(n2);
+int max_len = std::max(s1.length(), s2.length());
+
+// Process s1
+std::string s1_padded;
+if (s1[0] == '-') {
+    std::string sign = "-";
+    std::string digits = s1.substr(1);
+    int required_digits_len = max_len - 1;
+    std::string padded_digits = std::string(required_digits_len - digits.length(), '0') + digits;
+    s1_padded = sign + padded_digits;
+} else {
+    std::string digits = s1;
+    int required_digits_len = max_len;
+    std::string padded_digits = std::string(required_digits_len - digits.length(), '0') + digits;
+    s1_padded = padded_digits;
+}
+
+// Similarly for s2.
+
+But this is complicated. However, this is necessary to replicate the Python behavior.
+
+So, in the C++ code, for each of the two strings, we need to process the sign and digits.
+
+So, the code for padding would be:
+
+For s1:
+
+std::string s1 = std::to_string(n1);
+std::string s2 = std::to_string(n2);
+int max_len = std::max(s1.length(), s2.length());
+
+std::string s1_padded;
+std::string s2_padded;
+
+// Process s1
+if (s1[0] == '-') {
+    std::string sign = "-";
+    std::string digits = s1.substr(1);
+    int required_digits_len = max_len - 1;
+    int pad_len = required_digits_len - digits.length();
+    std::string padded_digits = std::string(pad_len, '0') + digits;
+    s1_padded = sign + padded_digits;
+} else {
+    std::string digits = s1;
+    int required_digits_len = max_len;
+    int pad_len = required_digits_len - digits.length();
+    std::string padded_digits = std::string(pad_len, '0') + digits;
+    s1_padded = padded_digits;
+}
+
+// Process s2 similarly.
+
+Once the padded strings are created, then iterate over each character, convert to int, subtract, take absolute value, sum.
+
+But this code is quite involved. However, this is necessary to replicate the Python behavior.
+
+Now, the code for the C++ function:
+
+long digit_distance_nums(long n1, long n2) {
+    std::string s1 = std::to_string(n1);
+    std::string s2 = std::to_string(n2);
+    int max_len = std::max(s1.length(), s2.length());
+
+    std::string s1_padded;
+    std::string s2_padded;
+
+    // Process s1
+    if (s1[0] == '-') {
+        std::string sign = "-";
+        std::string digits = s1.substr(1);
+        int required_digits_len = max_len - 1;
+        int pad_len = required_digits_len - digits.length();
+        std::string padded_digits = std::string(pad_len, '0') + digits;
+        s1_padded = sign + padded_digits;
+    } else {
+        std::string digits = s1;
+        int required_digits_len = max_len;
+        int pad_len = required_digits_len - digits.length();
+        std::string padded_digits = std::string(pad_len, '0') + digits;
+        s1_padded = padded_digits;
+    }
+
+    // Process s2
+    if (s2[0] == '-') {
+        std::string sign = "-";
+        std::string digits = s2.substr(1);
+        int required_digits_len = max_len - 1;
+        int pad_len = required_digits_len - digits.length();
+        std::string padded_digits = std::string(pad_len, '0') + digits;
+        s2_padded = sign + padded_digits;
+    } else {
+        std::string digits = s2;
+        int required_digits_len = max_len;
+        int pad_len = required_digits_len - digits.length();
+        std::string padded_digits = std::string(pad_len, '0') + digits;
+        s2_padded = padded_digits;
+    }
+
+    long total = 0;
+    for (int i = 0; i < max_len; ++i) {
+        char c1 = s1_padded[i];
+        char c2 = s2_padded[i];
+        int d1 = c1 - '0';
+        int d2 = c2 - '0';
+        total += std::abs(d1 - d2);
+    }
+    return total;
+}
+
+Wait, but this code will crash if the strings are of different lengths. Wait, no. Because we have padded both to max_len. So for example, if s1_padded is "-045" (length 4), and s2_padded is "0045" (length 4), then the loop runs for 4 iterations.
+
+But what about when the strings are of different lengths? For example, n1 is 123 (length 3), n2 is 45 (length 2). max_len is 3. s2_padded is "045", and s1_padded is "123". So the loop runs for 3 iterations.
+
+Yes. So the code should work.
+
+But what about when the strings are of different lengths? For example, s1 is "123" (length 3), s2 is "45" (length 2). max_len is 3. s2_padded is "045" (length 3). So the loop runs for 3 iterations.
+
+So the code seems correct.
+
+Now, testing for negative numbers. For example, n1 = -123, n2 = 45. s1 is "-123" (length 4), s2 is "45" (length 2). max_len is 4. Process s1: sign is '-', digits is "123". required_digits_len = 4 -1 = 3. digits length is 3. pad_len = 0. padded_digits is "123". s1_padded is "-123". s2_padded is processed: since it doesn't start with '-', digits is "45", required_digits_len is 4. pad_len is 4 - 2 = 2. padded_digits is "00" + "45" → "0045". Then, the loop runs for 4 iterations.
+
+i=0: c1 is '-', which is not a digit. So when converting to d1 = c1 - '0', which is '-', which is not a digit. So this would cause an error. But in the Python code, this would also cause an error. So the C++ code would crash for negative numbers, just like the Python code.
+
+But the problem says that the C++ function must behave exactly like the Python function for every input. So this code is correct.
+
+So the code is as written above.
+
+Now, the code must be written as a single C++ function with the given signature. Also, the function must return a long, which in C++ is the same as int, but for 64-bit systems, it's better to use long. However, the Python function returns an int, but the C++ function returns a long.
+
+But the original Python function returns an int, but the C++ function is supposed to return a long. So the code is correct.
+
+Now, checking for possible errors. For example, when the strings are of length 0? Well, n1 and n2 are longs, so their string representations can't be empty. So the code is safe.
+
+Another case: n1 = 0, n2 = 0. s1 is "0", s2 is "0". max_len is 1. padded strings are "0" and "0". sum is 0.
+
+Another case: n1 = 123, n2 = 45. max_len is 3. s1_padded is "123", s2_padded is "045". sum is |1-0| + |2-4| + |3-5| = 1 + 2 + 2 = 5.
+
+So the code would return 5.
+
+So the code seems correct.
+
+Now, the final code must be written as a single C++ function with the given signature, using C++17. The code must not include any other functions or tests.
+
+So the final code is:
+
+#include <string>
+#include <cmath>
+
+long digit_distance_nums(long n1, long n2) {
+    std::string s1 = std::to_string(n1);
+    std::string s2 = std::to_string(n2);
+    int max_len = std::max(s1.length(), s2.length());
+
+    std::string s1_padded;
+    std::string s2_padded;
+
+    // Process s1
+    if (s1[0] == '-') {
+        std::string sign = "-";
+        std::string digits = s1.substr(1);
+        int required_digits_len = max_len - 1;
+        int pad_len = required_digits_len - digits.length();
+        std::string padded_digits = std::string(pad_len, '0') + digits;
+        s1_padded = sign + padded_digits;
+    } else {
+        std::string digits = s1;
+        int required_digits_len = max_len;
+        int pad_len = required_digits_len - digits.length();
+        std::string padded_digits = std::string(pad_len, '0') + digits;
+        s1_padded = padded_digits;
+    }
+
+    // Process s2
+    if (s2[0] == '-') {
+        std::string sign = "-";
+        std::string digits = s2.substr(1);
+        int required_digits_len = max_len - 1;
+        int pad_len = required_digits_len - digits.length();
+        std::string padded_digits = std::string(pad_len, '0') + digits;
+        s2_padded = sign + padded_digits;
+    } else {
+        std::string digits = s2;
+        int required_digits_len = max_len;
+        int pad_len = required_digits_len - digits.length();
+        std::string padded_digits = std::string(pad_len, '0') + digits;
+        s2_padded = padded_digits;
+    }
+
+    long total = 0;
+    for (int i = 0; i < max_len; ++i) {
+        char c1 = s1_padded[i];
+        char c2 = s2_padded[i];
+        int d1 = c1 - '0';
+        int d2 = c2 - '0';
+        total += std::abs(d1 - d2);
+    }
+    return total;
+}
+
+But wait, in C++, the 'std::abs' function for integers is in <cstdlib>, so we need to include that. However, the code may not include it. So the code should include <cstdlib> for std::abs.
+
+But the user's code may not include any headers. However, the code must be self-contained. So the code must include the necessary headers.
+
+But the problem says to return the complete C++ function (signature and body) in one code block. So the headers must be included in the code block.
+
+But the user's code may not have included any headers. So the code must include the necessary headers.
+
+But the problem says that the user wants the complete C++ function, including the necessary headers. So the code must include the headers.
+
+So the code should have:
+
+#include <string>
+#include <cmath>
+#include <cstdlib>
+
+But wait, std::abs for integers is in <cstdlib>, and for floating points in <cmath>. So for integers, we need to include <cstdlib>.
+
+So the code must include those headers.
+
+But the user's code may not have included them, but the C++ code must be complete.
+
+So the final code must include those headers.
+
+So the final code is:
+
+#include <string>
+#include <cmath>
+#include <cstdlib>
+
+long digit_distance_nums(long n1, long n2) {
+    std::string s1 = std::to_string(n1);
+    std::string s2 = std::to_string(n2);
+    int max_len = std::max(s1.length(), s2.length());
+
+    std::string s1_padded;
+    std::string s2_padded;
+
+    // Process s1
+    if (s1[0] == '-') {
+        std::string sign = "-";
+        std::string digits = s1.substr(1);
+        int required_digits_len = max_len - 1;
+        int pad_len = required_digits_len - digits.length();
+        std::string padded_digits = std::string(pad_len, '0') + digits;
+        s1_padded = sign + padded_digits;
+    } else {
+        std::string digits = s1;
+        int required_digits_len = max_len;
+        int pad_len = required_digits_len - digits.length();
+        std::string padded_digits = std::string(pad_len, '0') + digits;
+        s1_padded = padded_digits;
+    }
+
+    // Process s2
+    if (s2[0] == '-') {
+        std::string sign = "-";
+        std::string digits = s2.substr(1);
+        int required_digits_len = max_len - 1;
+        int pad_len = required_digits_len - digits.length();
+        std::string padded_digits = std::string(pad_len, '0') + digits;
+        s2_padded = sign + padded_digits;
+    } else {
+        std::string digits = s2;
+        int required_digits_len = max_len;
+        int pad_len = required_digits_len - digits.length();
+        std::string padded_digits = std::string(pad_len, '0') + digits;
+        s2_padded = padded_digits;
+    }
+
+    long total = 0;
+    for (int i = 0; i < max_len; ++i) {
+        char c1 = s1_padded[i];
+        char c2 = s2_padded[i];
+        int d1 = c1 - '0';
+        int d2 = c2 - '0';
+        total += std::abs(d1 - d2);
+    }
+    return total;
+}
+
+But in the code, the headers are included. However, the user's problem says to return the complete C++ function, which includes the necessary headers. So the code is correct.
+
+Now, the code must be written as a single code block, with the function signature and body. The code should not have any other text, just the code block.
+
+So the final answer is the code block as written above.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+from typing import List, Dict, Tuple
+
+def digit_distance_nums(n1: int, n2: int) -> int:
+    s1 = str(n1)
+    s2 = str(n2)
+    max_len = max(len(s1), len(s2))
+    s1_padded = s1.zfill(max_len)
+    s2_padded = s2.zfill(max_len)
+    total = 0
+    for i in range(max_len):
+        total += abs(int(s1_padded[i]) - int(s2_padded[i]))
+    return total

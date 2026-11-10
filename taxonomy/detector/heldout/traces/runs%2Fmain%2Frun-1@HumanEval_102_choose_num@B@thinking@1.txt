@@ -1,0 +1,79 @@
+<think>
+Okay, let's see. I need to translate this Python function into C++17 with the given signature. The function is called choose_num and takes two longs, returns a long. The Python code checks if x is greater than y, returns -1. Then finds the maximum even number less than or equal to y. If that max_even is >= x, return it, else -1.
+
+So first, the C++ function must have the same logic. Let's break down the steps.
+
+In Python, the first condition is if x > y: return -1. So in C++, same thing. Then, compute max_even. In Python, it's y if y is even else y-1. So in C++, we can do something similar. For example, check if y is even. If y % 2 == 0, then max_even is y. Else, y-1.
+
+Then, check if max_even >= x. If yes, return max_even. Else, return -1.
+
+Wait, but what if y is even and x is less than or equal to y? Then return y. Otherwise, if y is odd, check if y-1 is >=x. Otherwise, return -1.
+
+So translating that into C++.
+
+The function signature is given as long choose_num(long x, long y). So the parameters are x and y, both longs.
+
+So the steps in C++:
+
+Check if x > y. If so, return -1.
+
+Else, compute max_even. How to do that? Let's see. For y, if it's even, then max_even is y. Else, subtract 1. So in C++, that would be:
+
+long max_even = (y % 2 == 0) ? y : y - 1;
+
+Then, check if max_even >= x. If yes, return max_even. Else, return -1.
+
+Wait, but what if y is even and x is greater than y? Wait, no. Because the first condition checks if x > y. So if we get to the max_even part, x is <= y. So max_even is <= y. So if x is <= y, then max_even could be >=x or not. For example, if x is 3 and y is 4. Then max_even is 4, which is >=3. So return 4. But if x is 5 and y is 4, but since x > y, the first condition would have triggered. So in the case where x <= y, then max_even is the largest even <= y. So if that is >=x, return it. Else, return -1.
+
+Wait, but if x is 3 and y is 5. Then max_even is 4. Which is >=3, so return 4. If x is 5 and y is 5, then max_even is 4 (since 5 is odd). 4 is less than x (5), so return -1.
+
+So the logic is correct.
+
+So the C++ code would be:
+
+long choose_num(long x, long y) {
+    if (x > y) {
+        return -1;
+    }
+    long max_even = (y % 2 == 0) ? y : y - 1;
+    if (max_even >= x) {
+        return max_even;
+    } else {
+        return -1;
+    }
+}
+
+Wait, but what if y is 0? Well, the code handles that. For example, if y is 0, which is even, then max_even is 0. If x is 0, then returns 0. If x is 1, then returns -1.
+
+But the original Python code uses integers, but in C++ we're using long. But the problem says that the C++ function must behave exactly like the Python function for every input. So the types are compatible.
+
+So this code should work. Let me check some test cases.
+
+Test case 1: x=2, y=5. Python code: y is 5, which is odd. So max_even is 4. 4 >=2 → return 4. C++ code does the same.
+
+Test case 2: x=5, y=5. y is odd, max_even is 4. 4 <5 → return -1. Correct.
+
+Test case 3: x=3, y=4. max_even is 4. 4 >=3 → return 4.
+
+Test case 4: x=4, y=4. max_even is 4, returns 4.
+
+Test case 5: x=5, y=4. x>y → return -1.
+
+Test case 6: x=1, y=1. max_even is 0 (since 1 is odd). 0 >=1? No. So returns -1. Wait, but in Python, if x=1 and y=1, then the code returns -1. Because max_even is 0, which is less than x (1). So yes, correct.
+
+Another case: x=0, y=0. max_even is 0. 0 >=0 → return 0.
+
+So the code seems to handle all cases correctly.
+
+So the C++ function should be as written.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+def choose_num(x: int, y: int) -> int:
+    if x > y:
+        return -1
+    max_even = y if y % 2 == 0 else y - 1
+    if max_even >= x:
+        return max_even
+    else:
+        return -1

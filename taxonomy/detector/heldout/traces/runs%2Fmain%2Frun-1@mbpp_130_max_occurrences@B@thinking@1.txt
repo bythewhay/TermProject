@@ -1,0 +1,213 @@
+<think>
+Okay, let's see. I need to translate this Python function to C++17. The Python function uses the Counter from collections to count occurrences of each number in the list and then returns the most common one. The C++ function must have the signature long max_occurrences(std::vector<long> nums). 
+
+First, in C++, I need to count the occurrences. How to do that? Well, maybe using a std::map or std::unordered_map to keep track of counts. Since the Python code uses Counter, which is a dictionary-like structure, the C++ equivalent would be a map where the key is the number and the value is the count.
+
+So, the steps would be:
+
+1. Iterate through each number in the input vector.
+2. For each number, increment its count in the map.
+3. After processing all numbers, find the key with the maximum value.
+4. Return that key.
+
+Wait, but how to find the maximum? In Python, Counter's most_common(1) gives the most common element. So in C++, I need to find the element with the highest count. 
+
+So, for each entry in the map, compare the counts and track the maximum. Alternatively, I can iterate through all elements and keep track of the maximum count and the corresponding number.
+
+Let me think about the steps in code:
+
+Initialize a map, say std::map<long, long> counts; or maybe std::unordered_map for better performance. But since the order doesn't matter for counting, unordered_map is probably better. But since the Python code uses Counter, which is a dictionary, maybe unordered_map is the way to go.
+
+Wait, but in C++, the order of elements in the map isn't important here. So, for each number in nums, we can increment the count in the map. Then, after building the map, we need to find the key with the maximum value.
+
+So, for the loop:
+
+for (long num : nums) {
+    counts[num]++;
+}
+
+Then, to find the maximum, we can iterate through all elements in the map. Let's say we have a variable max_count initialized to 0, and max_num as the number. Then for each pair in counts, if the count is greater than max_count, update max_count and max_num.
+
+Wait, but what if there are multiple numbers with the same maximum count? The Python code returns the first one in the most_common(1) list. But in C++, when using a map, the order of elements is based on the key. However, since the problem says that the C++ function must behave exactly like the Python function for every input, we need to make sure that the same number is returned as in Python.
+
+Wait, but in Python, the Counter's most_common(1) returns the first element with the highest count. However, if there are multiple elements with the same count, it's possible that the one with the smallest key comes first? Or does it depend on the order of insertion? Wait, in Python 3.7+, the Counter's elements are ordered by insertion, but for the most_common, it's ordered by count, and if counts are equal, the order is arbitrary? Or does it depend on the order of insertion?
+
+Actually, the most_common() method returns elements ordered by their counts, and if counts are equal, the order is arbitrary. However, in the Python code, the function returns the first element of the most_common(1), which is the one with the highest count. If there are multiple elements with the same count, the Python code would return the one that comes first in the iteration order of the Counter. But since the Counter is a subclass of dict, which in Python 3.7+ is insertion-ordered, the first occurrence in the list would be the one that was first inserted. However, in the case where multiple elements have the same count, the Python code's return value could vary based on the order of insertion.
+
+But the problem says the C++ function must behave exactly like the Python function for every input. So, how to replicate that behavior?
+
+In the Python code, the Counter is created by iterating through the nums list. So, the first occurrence of a number in the list would be the one that is inserted first into the Counter. So, if two numbers have the same count, the one that appeared first in the list would be the one that comes first in the Counter's keys, and thus would be the one returned by most_common(1).
+
+So, in C++, to replicate this, when there are multiple elements with the same maximum count, we need to return the one that was first encountered in the input list.
+
+Wait, but how can we track that? Because when building the counts map, the first occurrence of each number is the one that's inserted into the map. So, if two numbers have the same count, the one that was first encountered in the list would be the one that was inserted first into the map. So, when iterating through the map's elements, the order of the elements in the map is not necessarily the same as the order of first occurrence in the input list. Because maps in C++ (like std::map) are ordered by key, and std::unordered_map does not maintain order. So, if we use a std::map, the keys are ordered in ascending order. But the original order of first occurrence is not preserved. So, if we use a std::map, then for elements with the same count, the one with the smaller key would be first. Which may not match the Python behavior.
+
+But the problem requires that the C++ function behaves exactly like the Python function. So, how can we replicate the same behavior?
+
+Alternatively, perhaps the Python code's Counter's most_common(1) returns the first element in the list of elements with the highest count, based on the order in which they were first encountered. So, in the Python code, if two elements have the same count, the one that was first encountered in the list is the one that comes first in the most_common list.
+
+So, to replicate that, in C++, when we have multiple elements with the same maximum count, we need to return the one that was first encountered in the input list.
+
+So, how to track that? Let's think: during the counting process, for each number in nums, we can track the first occurrence of each number. Then, when we have multiple elements with the same maximum count, we need to choose the one that was first encountered.
+
+But how to do that?
+
+Alternatively, during the counting process, we can track the maximum count and the corresponding number. If a new number has the same count as the current maximum, we check if it was encountered earlier than the current max number. Wait, but how to track the order of first occurrence.
+
+Alternatively, perhaps we can iterate through the nums list again, and for each number, check if it's the one with the maximum count. But if there are multiple elements with the same count, the first one in the list would be the one that is selected.
+
+Wait, but how to find that. Let's think of the steps:
+
+1. Count the occurrences of each number. So, for each number in nums, we have their counts.
+
+2. Find the maximum count.
+
+3. Among all numbers with that count, find the one that appears first in the original nums list.
+
+So, for example, if nums is [3, 1, 3, 2, 2], the counts are 3:2, 1:1, 2:2. The maximum count is 2. The numbers with that count are 3 and 2. The first occurrence of 3 is index 0, and the first occurrence of 2 is index 3. So the first one in the list is 3. So the result would be 3.
+
+So, in this case, the correct answer is the first occurrence of the numbers with the maximum count.
+
+So, how to implement this in C++?
+
+First, we need to find all numbers with the maximum count. Then, among those, find the one that appeared first in the original list.
+
+So, steps:
+
+- Create a map to count occurrences.
+
+- Find the maximum count.
+
+- Iterate through the original nums list, and for each number, check if its count is equal to the maximum count. The first such number encountered is the one to return.
+
+Wait, that's a good approach. Because if we iterate through the original nums list, and for each number, check if its count is equal to the maximum count. The first such number in the list is the one that was first encountered in the list among those with maximum count.
+
+So, this approach would replicate the Python behavior.
+
+So, the steps in code:
+
+1. Count the occurrences of each number in nums, using a map.
+
+2. Find the maximum count.
+
+3. Iterate through the nums list again, and for each number, if its count is equal to the maximum count, return it immediately. Because the first such number in the list is the one that was first encountered.
+
+So, this would handle the case where multiple numbers have the same maximum count, and return the one that appears first in the original list.
+
+So, in code:
+
+First, create the counts map.
+
+Then, find the max count.
+
+Then, loop through each number in nums:
+
+for (long num : nums) {
+    if (counts[num] == max_count) {
+        return num;
+    }
+}
+
+But wait, this would return the first occurrence of a number with max count. So that's correct.
+
+So, the code in C++ would be:
+
+long max_occurrences(std::vector<long> nums) {
+    std::unordered_map<long, long> counts;
+    for (long num : nums) {
+        counts[num]++;
+    }
+
+    long max_count = 0;
+    for (const auto& pair : counts) {
+        if (pair.second > max_count) {
+            max_count = pair.second;
+        }
+    }
+
+    for (long num : nums) {
+        if (counts[num] == max_count) {
+            return num;
+        }
+    }
+
+    return 0; // This line is just a fallback, but since nums is non-empty, it should never reach here.
+}
+
+Wait, but what if the nums vector is empty? The problem says that the function is supposed to return a long. But the Python code would have an empty list, but in that case, the function would return the first element of the most_common(1), which would be an empty list. However, in Python, if the list is empty, Counter would be empty, and most_common(1) would return an empty list, so the code would raise an error. But the original Python code may not handle that. However, the problem statement says that the C++ function must behave exactly like the Python function for every input. So, if the input is empty, what does the Python code return?
+
+Wait, in the Python code, the function is supposed to return an int. But if the input is empty, the Counter would be empty, and counts.most_common(1) would return an empty list. So, the code would return the first element of an empty list, which would raise an IndexError. However, the original problem's Python code may not have that case, but the C++ function must handle it. However, the problem statement does not specify, but the function signature is long, which in C++ is a 64-bit integer. So, perhaps the function is expected to return a valid value for all inputs. However, the problem may not have such test cases. But since the user hasn't mentioned it, perhaps we can assume that the input is non-empty. But in the C++ code, the function must return a value regardless. So, the code may need to handle empty input. However, the original Python code would raise an error if the input is empty. But since the problem says that the C++ function must behave exactly like the Python function, but in C++ it's not possible to raise an error. So, perhaps the function is expected to return something, but the problem may not have such test cases. So, perhaps we can assume that the input is non-empty. But the code must be written to handle all cases.
+
+But the problem says that the C++ function must behave exactly like the Python function for every input. So, if the input is empty, what would the Python code do? Let's think. The function in Python is called with nums as a list. If nums is empty, then Counter(nums) is empty. Then counts.most_common(1) returns an empty list. So, the code would return counts.most_common(1)[0][0], which would raise an IndexError. But the problem says that the C++ function must behave exactly like the Python function. However, in C++, the function must return a long. So, perhaps the problem assumes that the input is non-empty. However, the code as written would return 0 in the case of empty input, but that's not correct. But perhaps the problem's test cases do not include empty input. So, perhaps the code can proceed as written.
+
+But for the purpose of this problem, perhaps we can proceed under the assumption that the input is non-empty. So, the code as written would work.
+
+So, the code:
+
+In the first loop, we count the occurrences.
+
+Then, find the max count.
+
+Then, iterate through the original nums list again, and return the first number with that count.
+
+So, the code in C++ would be:
+
+#include <vector>
+#include <unordered_map>
+
+long max_occurrences(std::vector<long> nums) {
+    std::unordered_map<long, long> counts;
+    for (long num : nums) {
+        counts[num]++;
+    }
+
+    long max_count = 0;
+    for (const auto& pair : counts) {
+        if (pair.second > max_count) {
+            max_count = pair.second;
+        }
+    }
+
+    for (long num : nums) {
+        if (counts[num] == max_count) {
+            return num;
+        }
+    }
+
+    return 0; // This line is a fallback, but should not be reached if nums is non-empty.
+}
+
+But wait, in C++, the function signature is long max_occurrences(std::vector<long> nums). The code is correct.
+
+Wait, but the function is passed a vector by value. So, the code is correct.
+
+But in the Python code, the function returns the first element with the maximum count. So, this code should replicate that.
+
+Testing with an example:
+
+Sample input: [3, 1, 3, 2, 2]
+
+counts would be 3:2, 1:1, 2:2. max_count is 2. Then, iterating through nums:
+
+First element is 3, counts[3] is 2, which equals max_count, so return 3. Which is correct.
+
+Another example: [1, 2, 2, 3, 3, 3]. The counts are 1:1, 2:2, 3:3. max_count is 3. The first occurrence of 3 is at index 4. So the code returns 3.
+
+Another example where multiple elements have same max count. For example, nums = [2, 1, 2, 1]. The counts are 2:2, 1:2. max_count is 2. The first occurrence of 2 is index 0, and first occurrence of 1 is index 1. So the code returns 2.
+
+Which is the same as the Python code's behavior.
+
+So, this code should work.
+
+Now, the code uses std::unordered_map, which is allowed in C++17. The code is correct.
+
+So, the final code is as written.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+from typing import List, Dict, Tuple
+from collections import Counter
+
+def max_occurrences(nums: List[int]) -> int:
+    counts = Counter(nums)
+    return counts.most_common(1)[0][0]

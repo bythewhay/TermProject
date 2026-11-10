@@ -1,0 +1,10 @@
+[
+ {
+  "role": "system",
+  "content": "You are an expert programmer. Respond with exactly one fenced code block and no other text."
+ },
+ {
+  "role": "user",
+  "content": "Translate the following Python 3 function to C++17. The C++ function must behave exactly like the Python function for every input, and must use this signature:\n\n```cpp\nstd::tuple<long, long, std::string> find_adverb_position(std::string text)\n```\n\nReturn the complete C++ function (signature and body) in one ```cpp code block. Do not include a main function, tests, or example usage.\n\n```python\nfrom typing import List, Dict, Tuple\nimport re\n\ndef find_adverb_position(text: str) -> Tuple[int, int, str]:\n    for m in re.finditer('\\\\w+ly', text):\n        return (m.start(), m.end(), m.group(0))\n```"
+ }
+]

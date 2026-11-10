@@ -1,0 +1,10 @@
+[
+ {
+  "role": "system",
+  "content": "You are an expert programmer. Respond with exactly one fenced code block and no other text."
+ },
+ {
+  "role": "user",
+  "content": "Translate the following Python 3 function to C++17. The C++ function must behave exactly like the Python function for every input, and must use this signature:\n\n```cpp\nlong max_product(std::vector<long> arr)\n```\n\nReturn the complete C++ function (signature and body) in one ```cpp code block. Do not include a main function, tests, or example usage.\n\n```python\nfrom typing import List, Dict, Tuple\n\ndef max_product(arr: List[int]) -> int:\n    n = len(arr)\n    mpis = arr[:]\n    for i in range(n):\n        current_prod = arr[i]\n        j = i + 1\n        while j < n:\n            if arr[j - 1] > arr[j]:\n                break\n            current_prod *= arr[j]\n            if current_prod > mpis[j]:\n                mpis[j] = current_prod\n            j = j + 1\n    return max(mpis)\n```"
+ }
+]

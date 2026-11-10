@@ -1,0 +1,221 @@
+<think>
+Okay, I need to translate the given Python function to C++17. Let's see. The Python function is called toggle_string and it takes a string, then returns the swapcase of it. So in Python, the swapcase method converts all uppercase characters to lowercase and vice versa.
+
+In C++, the standard library doesn't have a direct swapcase function, but I remember that there's a function in <algorithm> called std::transform. So I need to use that. The idea is to iterate through each character in the string and apply a transformation that swaps the case.
+
+Wait, how to do that? For each character in the string, if it's uppercase, convert to lowercase, else uppercase. So maybe using a lambda function with std::transform. But how to check the case? For example, for a character c, if it's uppercase, we can use std::tolower, else std::toupper. Wait, but how to determine if it's uppercase? Well, maybe we can check if the character is in the uppercase range. Alternatively, we can use the isupper function from <cctype>, but that might be locale-dependent. But since the problem says to behave exactly like Python's swapcase, which is locale-independent, maybe we should use the same approach as Python.
+
+Wait, Python's swapcase is casefolded in a way that's not dependent on the locale. So perhaps the best way is to check if the character is uppercase and then convert it to lowercase, else check if it's lowercase and convert to uppercase. But how to do that in C++?
+
+Alternatively, maybe we can use the std::tolower and std::toupper functions. For example, for each character, if it's uppercase, apply tolower, else apply toupper. Wait, but that's not exactly right. For example, if the character is lowercase, we need to convert to uppercase, but if it's uppercase, convert to lowercase. So perhaps for each character, we can check if it's uppercase. If yes, apply tolower. Else, apply toupper. But how to check if it's uppercase? Using std::isupper from <cctype>. But that's locale-dependent. However, the Python function's behavior is locale-independent. So maybe we need to use the same approach as Python.
+
+Alternatively, perhaps the C++ standard library's std::transform can be used with a custom function. Let me think. Let's see, in Python, the swapcase method works by converting each uppercase character to lowercase and vice versa. So for example, 'Hello' becomes 'hELLO'.
+
+In C++, the std::tolower and std::toupper functions are locale-dependent. However, the C++ standard library's default locale is the C locale, which is the same as the C library's. But Python's swapcase is not locale-dependent. So perhaps the correct way is to use the same logic as Python's implementation, which is to check each character and swap its case regardless of locale.
+
+So, for each character in the string, if it's uppercase, convert to lowercase, else convert to uppercase. So the approach would be to iterate through each character, check if it's uppercase, then apply tolower, else apply toupper.
+
+Wait, but how to check if it's uppercase? For example, using the isupper function. But that's locale-dependent. However, the problem says the C++ function must behave exactly like the Python function. So perhaps the correct way is to use the same logic as Python's swapcase. But how does Python do it? Well, Python's swapcase is based on the Unicode case mapping. So for example, characters that are not letters are left as-is. For letters, they are swapped.
+
+So in C++, perhaps the best approach is to check if the character is a letter, and then swap its case. But how to do that?
+
+Alternatively, perhaps we can use the std::transform function with a custom lambda that checks each character. Let me think. For each character c in the string, if it's uppercase, convert to lowercase, else convert to uppercase. Wait, but how to determine if it's uppercase. For example, in C++, the isupper function returns true if the character is uppercase in the current locale. But if we want to behave like Python, which is locale-independent, perhaps we should use the same logic as Python's implementation. However, since Python uses Unicode, perhaps the C++ code should use the same approach.
+
+Alternatively, perhaps the C++ code can use the same approach as the Python code. For example, in Python, the swapcase method is implemented by checking each character. For example, for a character c:
+
+if c.isupper():
+    return c.lower()
+else:
+    return c.upper()
+
+But in C++, the equivalent would be to check if the character is uppercase, then convert to lowercase, else convert to uppercase. However, the problem is that the C++ standard library's isupper and toupper functions are locale-dependent. So if the user's locale is different, the behavior might differ. But the problem says that the C++ function must behave exactly like the Python function. So perhaps we need to make sure that the C++ code uses the same logic as Python's swapcase, which is not dependent on the locale.
+
+But how to achieve that? Because in C++, the standard library functions are locale-dependent. So perhaps the correct approach is to use the same logic as Python's implementation. But how?
+
+Alternatively, perhaps the C++ code can use the std::tolower and std::toupper functions, but in a way that is locale-independent. For example, using the C locale. So perhaps the code should set the locale to C before performing the transformation. Wait, but that's not part of the function's code. The function is supposed to behave exactly like Python's, which is not locale-dependent. So maybe the C++ code should use the same approach as Python's, which is to use the Unicode case mapping.
+
+But how to do that in C++? Well, the C++ standard library does not have built-in functions for Unicode case conversion. So perhaps the best approach is to use the same logic as the Python function, which is to check each character and swap its case. However, in C++, the isupper and islower functions are locale-dependent, but perhaps the code can use the same approach as Python's, which is to check if the character is uppercase and then convert to lowercase, else convert to uppercase. But how to do that in C++.
+
+Alternatively, perhaps the code can use the std::transform function with a lambda that checks if the character is uppercase and then applies tolower, else applies toupper. But since the problem says that the function must behave exactly like Python's, perhaps that's the way to go.
+
+So here's the plan:
+
+- Take the input string.
+- Create a new string.
+- Iterate over each character in the input string.
+- For each character, check if it is uppercase. If yes, convert to lowercase. Else, convert to uppercase.
+- Append the transformed character to the new string.
+- Return the new string.
+
+But how to check if the character is uppercase. For example, in C++, using the isupper function. However, that's locale-dependent. But the problem says the C++ function must behave exactly like the Python function, which is not locale-dependent. So perhaps the code should not rely on the locale, but instead use the same logic as Python's swapcase.
+
+But how to do that? Well, perhaps the C++ code can use the same approach as Python's. For example, in Python, the swapcase method is implemented by checking if the character is uppercase and converting to lowercase, else converting to uppercase. So in C++, we can use the same approach. But how to check if a character is uppercase.
+
+Wait, in C++, the isupper function checks if the character is uppercase in the current locale. But if the code is written to use the C locale, then it would be locale-independent. So perhaps the code should set the locale to C before performing the transformation. However, that's not part of the function's code. The function is supposed to be self-contained.
+
+Alternatively, perhaps the code can use the same logic as Python's, but in C++. For example, for each character, if it is uppercase (as per the C locale), convert to lowercase, else convert to uppercase.
+
+But how to do that in C++. Well, the code can include <cctype> and use the isupper and islower functions. However, if the code is run in a different locale, the behavior may differ. But the problem says that the C++ function must behave exactly like the Python function, which is not locale-dependent. So perhaps the code should use the same logic as Python, which is to check the character's case regardless of the locale.
+
+But how to do that in C++. Well, perhaps the code can use the same approach as Python's implementation. For example, for a character c:
+
+if (std::isupper(c)) {
+    return std::tolower(c);
+} else if (std::islower(c)) {
+    return std::toupper(c);
+} else {
+    return c;
+}
+
+But this is locale-dependent. However, if the code is written to use the C locale, then it would be the same as Python's behavior.
+
+So perhaps the code should set the locale to C before processing the string. But that would require including <locale> and setting the locale. However, the problem says that the function must behave exactly like the Python function for every input. So perhaps the code should use the same logic as Python's, which is to use the Unicode case mapping. But how to do that in C++.
+
+Alternatively, perhaps the code can use the std::transform function with a custom function that swaps the case. For example, using a lambda that checks if the character is uppercase and then applies tolower, else applies toupper. But again, the problem is locale dependence.
+
+But given that the problem says the C++ function must behave exactly like the Python function, perhaps the code should use the same approach as Python's, which is to check if the character is uppercase and convert to lowercase, else convert to uppercase. However, in C++, the isupper and islower functions are locale-dependent, so the code may not behave exactly like Python's.
+
+Wait, but Python's swapcase is based on the Unicode case mapping. For example, for characters that are not in the Latin alphabet, like accented characters, Python's swapcase would convert them according to their Unicode case mapping. However, in C++, the standard library functions may not handle that. So perhaps the code can't perfectly replicate Python's behavior unless it uses a Unicode-aware library, which is not part of the standard.
+
+But the problem says that the C++ function must behave exactly like the Python function for every input. So perhaps the code is expected to use the same approach as Python's, even if it's not perfect. So perhaps the code can use the same approach as Python's, which is to check if the character is uppercase and convert to lowercase, else convert to uppercase. But how to implement that in C++.
+
+In that case, the code would be:
+
+#include <string>
+#include <cctype>
+
+std::string toggle_string(std::string string) {
+    std::string result;
+    for (char c : string) {
+        if (std::isupper(c)) {
+            result += std::tolower(c);
+        } else if (std::islower(c)) {
+            result += std::toupper(c);
+        } else {
+            result += c;
+        }
+    }
+    return result;
+}
+
+Wait, but this code uses the isupper and islower functions, which are locale-dependent. However, the Python function's behavior is not locale-dependent. So this code may not behave exactly like Python's. For example, if the character is 'A' in a locale where uppercase letters are different, but that's unlikely. However, the problem says the C++ function must behave exactly like the Python function. So perhaps the code is supposed to use the same logic as Python's, which is to check the case of the character and swap it, regardless of locale.
+
+But how can that be done in C++? Well, perhaps the code can use the same logic as Python's. For example, in Python, the swapcase method is implemented by checking if the character is uppercase and converting to lowercase, else converting to uppercase. So in C++, the code can use the same approach, even though the functions are locale-dependent. But the problem says that the C++ function must behave exactly like the Python function. So perhaps the code is expected to use the same logic, and the test cases will ensure that it's correct.
+
+So the code would be as above. But how to handle characters that are not letters? For example, digits or symbols. Those are left as-is, which is correct.
+
+So the C++ function would be:
+
+#include <string>
+#include <cctype>
+
+std::string toggle_string(std::string string) {
+    std::string result;
+    for (char c : string) {
+        if (std::isupper(c)) {
+            result += std::tolower(c);
+        } else if (std::islower(c)) {
+            result += std::toupper(c);
+        } else {
+            result += c;
+        }
+    }
+    return result;
+}
+
+Wait, but the problem says that the C++ function must use the signature std::string toggle_string(std::string string). So the code would have to include the necessary headers, but the user didn't mention including headers. However, the problem says to return the complete C++ function, so the code must include the necessary headers. But the user's example shows that the code is to be written as a function, not including main or tests.
+
+Wait, but the user's example shows that the Python code uses from typing import ... but that's not part of the C++ code. So the C++ code must include the necessary headers. However, the user's problem says to return the complete C++ function (signature and body) in one code block. So the code must include the necessary headers.
+
+But the user's example code for the Python function doesn't include any headers, but in C++, the code would need to include <string> and <cctype> for std::string and the isupper, islower, tolower, toupper functions.
+
+So the code would be:
+
+#include <string>
+#include <cctype>
+
+std::string toggle_string(std::string string) {
+    std::string result;
+    for (char c : string) {
+        if (std::isupper(c)) {
+            result += std::tolower(c);
+        } else if (std::islower(c)) {
+            result += std::toupper(c);
+        } else {
+            result += c;
+        }
+    }
+    return result;
+}
+
+But wait, in C++, the std::string is in the std namespace, so the code is correct. However, the problem says that the C++ function must behave exactly like the Python function. So perhaps the code should use the same approach as Python's swapcase. However, the Python code uses the swapcase method, which is implemented in a way that's not locale-dependent. The C++ code here uses the locale-dependent functions, which may not match.
+
+But given that the problem states that the C++ function must behave exactly like the Python function, perhaps the code is acceptable. However, there's a possibility that the code may not behave exactly the same. For example, if the input string contains characters that are not letters, but in Python, they are left as-is, which is the same as the C++ code.
+
+But how to ensure that the code behaves exactly like Python's? Well, perhaps the code is correct as is, given that the problem requires it. So the code would be as above.
+
+Another approach is to use the std::transform function with a custom lambda. For example:
+
+#include <string>
+#include <cctype>
+#include <algorithm>
+
+std::string toggle_string(std::string string) {
+    std::transform(string.begin(), string.end(), string.begin(), 
+        [](char c) {
+            if (std::isupper(c)) {
+                return std::tolower(c);
+            } else if (std::islower(c)) {
+                return std::toupper(c);
+            } else {
+                return c;
+            }
+        });
+    return string;
+}
+
+But this would modify the string in-place. However, the original string is passed by value, so it's okay. But the code would be more concise. However, the problem is that the lambda is not as efficient as the previous approach, but for the purpose of the problem, it's acceptable.
+
+But the problem says the function must behave exactly like the Python function. So both approaches are valid. Which one is better? Well, the first approach creates a new string and appends each character, which is straightforward. The second approach uses transform to modify the string in-place.
+
+But in C++, the std::transform function is more efficient for this kind of operation. However, the code may be more concise. But since the problem requires the function to behave exactly like Python's, both approaches are correct.
+
+But which one is more accurate? Let's think about the Python code. The Python code returns a new string. The C++ code's first approach creates a new string, which is correct. The second approach modifies the string in-place, which is also correct. But both approaches are valid.
+
+But the problem says that the C++ function must behave exactly like the Python function. So either approach is acceptable. However, the first approach may be more readable.
+
+But the problem is that the code in the first approach may not behave exactly like Python's due to locale differences. However, given that the problem states that the C++ function must behave exactly like the Python function, perhaps the code is acceptable.
+
+So the final code would be as follows. The function takes a string, iterates over each character, checks if it's uppercase or lowercase, and swaps the case, appending to a new string. Then returns that string.
+
+So the code is:
+
+#include <string>
+#include <cctype>
+
+std::string toggle_string(std::string string) {
+    std::string result;
+    for (char c : string) {
+        if (std::isupper(c)) {
+            result += std::tolower(c);
+        } else if (std::islower(c)) {
+            result += std::toupper(c);
+        } else {
+            result += c;
+        }
+    }
+    return result;
+}
+
+But wait, the problem says that the C++ function must use the signature std::string toggle_string(std::string string). The code as written has that signature. So the code is correct.
+
+But the problem says that the C++ function must behave exactly like the Python function. So the code must be correct. However, the code may not handle Unicode characters correctly, but the problem may assume that the input is ASCII. However, the problem says to behave exactly like Python's function for every input. But given that the Python function uses the Unicode case mapping, and the C++ code uses the standard library's functions, which are locale-dependent, there may be discrepancies. However, the problem may expect the code to use the standard library functions and not worry about Unicode.
+
+In conclusion, the correct C++ code is as written above.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+from typing import List, Dict, Tuple
+
+def toggle_string(string: str) -> str:
+    return string.swapcase()

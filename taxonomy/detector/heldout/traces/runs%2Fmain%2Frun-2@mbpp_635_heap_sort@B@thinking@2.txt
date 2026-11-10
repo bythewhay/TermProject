@@ -1,0 +1,309 @@
+<think>
+Okay, I need to translate the given Python heap sort function into C++17. Let me start by understanding the Python code thoroughly.
+
+The Python function heap_sort takes a list of integers and returns a sorted list. It uses a helper function heapify. The heapify function is called twice: first to build the max heap from the bottom up, and then to repeatedly extract the maximum element and place it at the end of the array.
+
+So the C++ function must have the same signature: std::vector<long> heap_sort(std::vector<long> iterable). The function should modify the input vector in place, but since vectors are passed by value in the function signature, the original vector is copied. Wait, the Python code converts the iterable to a list, so in C++, the function takes a vector by value, which is a copy. So the C++ function will work on a copy, which is correct.
+
+Now, the C++ code needs to replicate the same logic. Let me think about the steps:
+
+1. The heapify function in Python is recursive. In C++, recursion is possible, but for efficiency, maybe an iterative approach is better. However, the problem says to translate exactly, so I should replicate the structure. However, the Python code uses recursion for heapify, so the C++ version should use recursion as well, unless there's a reason not to. But since the problem says to behave exactly like the Python function, I need to make sure that the recursion is handled the same way.
+
+Wait, the Python code's heapify function is called with arr, n, i. So in C++, the heapify function should take the array (vector), n, and i. But in C++, passing a vector by reference is more efficient. However, since the Python code is modifying the list in place, the C++ function should modify the vector in place. So in C++, the heapify function will take the vector by reference, and the parameters n and i.
+
+Wait, the Python code's heapify is a nested function inside heap_sort. So in C++, the heapify function should be a nested function inside heap_sort. But C++ does not support nested functions. So I need to implement heapify as a helper function inside heap_sort, but since C++ doesn't allow nested functions, I have to make it a separate function, but perhaps inside the heap_sort function as a lambda or a helper function. Wait, no. In C++, you can't have nested functions. So the helper function heapify must be declared inside the heap_sort function, but that's not possible. So the correct approach is to have heapify as a separate function inside the heap_sort function's scope, but in C++, that's not allowed. Therefore, the heapify function must be a separate function, perhaps declared inside the heap_sort function as a nested function. Wait, no. C++17 allows inline functions, but nested functions are not allowed. So the correct approach is to have heapify as a separate function, but since it's used only within heap_sort, perhaps it's better to make it a static helper function inside the heap_sort function. Wait, no. Alternatively, perhaps the heapify function can be a nested function in C++ by using a lambda, but that's not straightforward. Alternatively, the helper function can be declared inside heap_sort as a nested function. Wait, no, C++ does not support nested functions. So the correct approach is to have heapify as a separate function, perhaps inside the same namespace, but that's not allowed. So the solution is to implement heapify as a separate function, but in the same scope as heap_sort. However, since the problem requires the C++ function to be self-contained, perhaps the helper function is declared inside the heap_sort function, but that's not possible. Therefore, the helper function must be declared outside. However, the problem says that the C++ function must behave exactly like the Python function. So I need to make sure that the helper function is properly implemented.
+
+Wait, but the Python code's heapify is a nested function. So in C++, the helper function must be inside the heap_sort function. But since C++ doesn't allow that, perhaps the helper function is declared inside the heap_sort function as a nested function. Wait, no. So the only way is to have the heapify function as a separate function, but perhaps as a static function inside the heap_sort function. Wait, no. So the correct approach is to implement the helper function as a separate function, but since the problem says that the C++ function must be self-contained, perhaps the helper function is declared inside the heap_sort function as a nested function. But that's not possible in C++. Therefore, the solution is to implement the helper function as a separate function inside the same namespace, but that's acceptable.
+
+Wait, but the problem requires the C++ function to be the complete function (signature and body), so the helper function must be part of the code. Therefore, the C++ code must include the helper function as a nested function. However, since C++ does not allow nested functions, the helper function must be declared outside. But in the problem's example, the user wants the complete C++ function (signature and body) in one code block. Therefore, the helper function must be declared inside the heap_sort function's scope. But how?
+
+Ah, in C++, we can use a lambda function inside heap_sort. However, the heapify function is called recursively, and in C++ lambdas can't be used in that way. Alternatively, perhaps the helper function can be a nested function inside the heap_sort function. Wait, no. So the correct approach is to have the helper function as a separate function inside the same namespace, but since the problem requires the entire code in one code block, including the helper function, the code must include the helper function.
+
+Wait, the user's example shows that the Python code has a helper function. So in the C++ code, the helper function must be declared inside the same scope as the heap_sort function. But in C++, this is not possible. Therefore, the helper function must be declared outside, but the code must include it. Therefore, the C++ code will have the heap_sort function and the heapify function as separate functions.
+
+So the C++ code will have:
+
+std::vector<long> heap_sort(std::vector<long> iterable) {
+    // code here
+}
+
+But the helper function heapify must be declared before heap_sort, or inside the same scope. But since the helper function is used inside heap_sort, it must be declared before.
+
+But the problem requires that the C++ function must be self-contained. So the code block must include the helper function.
+
+So the correct approach is to write the helper function as a separate function inside the same code block.
+
+But the user's example shows that the Python code has the helper function inside the heap_sort function. Therefore, in C++, we need to have the helper function as a separate function, but in the same code block.
+
+So the code block will have the heap_sort function and the heapify function as separate functions.
+
+Now, translating the Python code to C++:
+
+The Python code:
+
+def heap_sort(iterable: List[int]) -> List[int]:
+    def heapify(arr: list[int], n: int, i: int) -> None:
+        # code
+    arr = list(iterable)
+    n = len(arr)
+    for i in range(n // 2 - 1, -1, -1):
+        heapify(arr, n, i)
+    for i in range(n - 1, 0, -1):
+        arr[i], arr[0] = (arr[0], arr[i])
+        heapify(arr, i, 0)
+    return arr
+
+In C++, the heap_sort function will take a vector<long> by value (since the Python code makes a copy). Then, the heapify function is called with the array, n, and i.
+
+So the C++ code:
+
+std::vector<long> heap_sort(std::vector<long> iterable) {
+    // make a copy of the iterable
+    std::vector<long> arr = iterable;
+    int n = arr.size();
+    // build the max heap
+    for (int i = n / 2 - 1; i >= 0; --i) {
+        heapify(arr, n, i);
+    }
+    // extract elements
+    for (int i = n - 1; i > 0; --i) {
+        std::swap(arr[i], arr[0]);
+        heapify(arr, i, 0);
+    }
+    return arr;
+}
+
+But the heapify function must be defined. So the helper function heapify is a separate function.
+
+But in C++, the helper function must be declared before it is used. So the code block must include the heapify function before the heap_sort function. However, the user's problem says that the C++ function must have the signature given, and the code block must include the complete function (signature and body). Therefore, the helper function must be declared inside the same code block, but since C++ requires functions to be declared before use, the helper function must be declared before heap_sort.
+
+Wait, but the problem says that the user wants the entire C++ function (signature and body) in one code block. So the code block must include the heap_sort function and the helper function.
+
+So the code block would look like:
+
+#include <vector>
+using namespace std;
+
+vector<long> heap_sort(vector<long> iterable) {
+    // code
+}
+
+void heapify(vector<long>& arr, int n, int i) {
+    // code
+}
+
+Wait, but the helper function heapify is called inside heap_sort. So the helper function must be declared before heap_sort. Therefore, the code block must have the helper function declared first. However, the user's problem says that the C++ function must have the given signature, and the code block must include the complete function. So the code block must include both the heap_sort function and the helper function.
+
+But the problem's example shows that the Python code's helper function is nested inside the main function. So in C++, the helper function must be declared before the main function. Therefore, the code block must have the helper function declared first.
+
+So the code block would be:
+
+#include <vector>
+using namespace std;
+
+void heapify(vector<long>& arr, int n, int i) {
+    int largest = i;
+    int left = 2 * i + 1;
+    int right = 2 * i + 2;
+    if (left < n && arr[left] > arr[largest]) {
+        largest = left;
+    }
+    if (right < n && arr[right] > arr[largest]) {
+        largest = right;
+    }
+    if (largest != i) {
+        swap(arr[i], arr[largest]);
+        heapify(arr, n, largest);
+    }
+}
+
+vector<long> heap_sort(vector<long> iterable) {
+    vector<long> arr = iterable;
+    int n = arr.size();
+    for (int i = n / 2 - 1; i >= 0; --i) {
+        heapify(arr, n, i);
+    }
+    for (int i = n - 1; i > 0; --i) {
+        swap(arr[i], arr[0]);
+        heapify(arr, i, 0);
+    }
+    return arr;
+}
+
+Wait, but the user's problem says that the C++ function must use the given signature. The given signature is:
+
+std::vector<long> heap_sort(std::vector<long> iterable)
+
+So the code block must have the function signature exactly as given. Also, the helper function is not part of the signature. So the code block must include the helper function as part of the code.
+
+But the user's problem says that the C++ function must be the complete function (signature and body) in one code block. Therefore, the code block must include both the heap_sort function and the helper function.
+
+But in C++, the helper function must be declared before it is used. So the code block must have the helper function declared before the heap_sort function.
+
+Therefore, the code block will have the helper function first, then the heap_sort function.
+
+But the user's problem says that the C++ function must behave exactly like the Python function. So the helper function must be correctly implemented.
+
+Now, translating the Python code:
+
+The Python heapify function:
+
+def heapify(arr, n, i):
+    largest = i
+    left = 2*i +1
+    right = 2*i +2
+    if left < n and arr[left] > arr[largest]:
+        largest = left
+    if right < n and arr[right] > arr[largest]:
+        largest = right
+    if largest != i:
+        arr[i], arr[largest] = arr[largest], arr[i]
+        heapify(arr, n, largest)
+
+In C++, the helper function heapify is:
+
+void heapify(std::vector<long>& arr, int n, int i) {
+    int largest = i;
+    int left = 2 * i + 1;
+    int right = 2 * i + 2;
+    if (left < n && arr[left] > arr[largest]) {
+        largest = left;
+    }
+    if (right < n && arr[right] > arr[largest]) {
+        largest = right;
+    }
+    if (largest != i) {
+        std::swap(arr[i], arr[largest]);
+        heapify(arr, n, largest);
+    }
+}
+
+Yes, that's correct. Now, the main function heap_sort:
+
+In Python, the code creates a copy of the iterable, then builds the heap, then extracts elements.
+
+In C++, the code:
+
+vector<long> heap_sort(vector<long> iterable) {
+    vector<long> arr = iterable;
+    int n = arr.size();
+    for (int i = n / 2 - 1; i >= 0; --i) {
+        heapify(arr, n, i);
+    }
+    for (int i = n - 1; i > 0; --i) {
+        std::swap(arr[i], arr[0]);
+        heapify(arr, i, 0);
+    }
+    return arr;
+}
+
+Wait, the Python code uses for i in range(n // 2 - 1, -1, -1): which in C++ is a loop from n/2 -1 down to 0.
+
+In C++, the loop is:
+
+for (int i = n / 2 - 1; i >= 0; --i)
+
+Yes.
+
+Then, the second loop is for i in range(n-1, 0, -1): which in C++ is:
+
+for (int i = n - 1; i > 0; --i)
+
+Yes.
+
+Now, the Python code uses the swap operation with arr[i], arr[0] = arr[0], arr[i], which is equivalent to swapping them. In C++, we use std::swap(arr[i], arr[0]).
+
+Now, the code should be correct.
+
+But the problem says that the C++ function must use the given signature, which is:
+
+std::vector<long> heap_sort(std::vector<long> iterable)
+
+So the code block must include the helper function and the heap_sort function.
+
+Therefore, the final code block would be:
+
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+void heapify(vector<long>& arr, int n, int i) {
+    int largest = i;
+    int left = 2 * i + 1;
+    int right = 2 * i + 2;
+    if (left < n && arr[left] > arr[largest]) {
+        largest = left;
+    }
+    if (right < n && arr[right] > arr[largest]) {
+        largest = right;
+    }
+    if (largest != i) {
+        swap(arr[i], arr[largest]);
+        heapify(arr, n, largest);
+    }
+}
+
+vector<long> heap_sort(vector<long> iterable) {
+    vector<long> arr = iterable;
+    int n = arr.size();
+    for (int i = n / 2 - 1; i >= 0; --i) {
+        heapify(arr, n, i);
+    }
+    for (int i = n - 1; i > 0; --i) {
+        swap(arr[i], arr[0]);
+        heapify(arr, i, 0);
+    }
+    return arr;
+}
+
+Wait, but the user's code uses 'long' in the C++ function, which is correct. Also, the includes are necessary. However, the user's problem may not require the includes, but since the code is standalone, they are needed.
+
+But the problem says that the user wants the complete C++ function (signature and body) in one code block. So the code must include all necessary includes.
+
+But the problem's initial code block didn't include any includes, but the user's code may need them. So I need to include the necessary headers.
+
+In C++, the vector is in <vector>, and the swap function is in <algorithm> or can be used with the std namespace. However, the code uses std::swap, which is in the <algorithm> header. So the includes are necessary.
+
+Therefore, the code block must include #include <vector> and #include <algorithm>, and use the std namespace.
+
+But the problem says that the user wants the code to be in a single code block. So the code should have the includes.
+
+But the original Python code uses 'List[int]' which is from typing, but in C++ it's handled with vectors.
+
+So the final code block is as above.
+
+Wait, but the problem says that the C++ function must behave exactly like the Python function. So for example, the Python code uses list(iterable), which in C++ is equivalent to copying the vector. The code does that correctly.
+
+Another thing to check: the Python code uses 'range(n // 2 - 1, -1, -1)' which in C++ is handled by the loop from n/2 -1 down to 0.
+
+Also, the Python code uses integer division, which in C++ is handled by the / operator.
+
+So the code should be correct.
+
+Now, the final code block should include all necessary headers and the functions.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+from typing import List, Dict, Tuple
+
+def heap_sort(iterable: List[int]) -> List[int]:
+
+    def heapify(arr: list[int], n: int, i: int) -> None:
+        largest = i
+        left = 2 * i + 1
+        right = 2 * i + 2
+        if left < n and arr[left] > arr[largest]:
+            largest = left
+        if right < n and arr[right] > arr[largest]:
+            largest = right
+        if largest != i:
+            arr[i], arr[largest] = (arr[largest], arr[i])
+            heapify(arr, n, largest)
+    arr = list(iterable)
+    n = len(arr)
+    for i in range(n // 2 - 1, -1, -1):
+        heapify(arr, n, i)
+    for i in range(n - 1, 0, -1):
+        arr[i], arr[0] = (arr[0], arr[i])
+        heapify(arr, i, 0)
+    return arr

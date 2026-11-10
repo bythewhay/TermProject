@@ -1,0 +1,179 @@
+<think>
+Okay, I need to write a C++17 function called int_to_mini_roman that converts a positive integer to its Roman numeral equivalent in lowercase. The input is a long, and the output is a string. The restrictions say the number is between 1 and 1000 inclusive. Let me think about how to approach this.
+
+First, I remember that Roman numerals are made by combining symbols and adding their values. But there are specific subtractive combinations like IV for 4, IX for 9, etc. So I need to create a list of value-symbol pairs that include these cases.
+
+The standard approach is to create a list of pairs where each pair has a value and the corresponding Roman numeral. The list should be ordered from the highest value to the lowest. Then, for each value in the list, subtract as many times as possible from the number and append the corresponding symbols to the result string.
+
+Let me think about the values. The standard Roman numerals are:
+
+M = 1000
+CM = 900
+D = 500
+CD = 400
+C = 100
+XC = 90
+L = 50
+XL = 40
+X = 10
+IX = 9
+V = 5
+IV = 4
+I = 1
+
+Wait, but since the function needs to return lowercase, the symbols should be lowercase. So the symbols would be 'm', 'cm', 'd', etc. Wait, but in the examples given, like 19 is "xix", which is lowercase. So the symbols are lowercase letters.
+
+So the list should be ordered from largest to smallest. Let me create a vector of pairs. For example:
+
+vector<pair<int, string>> romanNumerals = {
+    {1000, "m"},
+    {900, "cm"},
+    {500, "d"},
+    {400, "cd"},
+    {100, "c"},
+    {90, "xc"},
+    {50, "l"},
+    {40, "xl"},
+    {10, "x"},
+    {9, "ix"},
+    {5, "v"},
+    {4, "iv"},
+    {1, "i"}
+};
+
+Wait, but in the examples, 152 is "clii". Let's check that. 152 is 100 + 50 + 2. So C (100), L (50), then II (2). So the code should append 'c', 'l', 'i', 'i' which makes "clii". So the code would loop through each pair, subtract the value from the number, and append the symbol as many times as needed.
+
+So the algorithm is:
+
+Initialize a result string.
+
+For each pair in the list:
+    while the number is >= value:
+        append the symbol to the result
+        subtract the value from the number
+Repeat until the number is 0.
+
+So in code, the function would look like:
+
+std::string int_to_mini_roman(long number) {
+    std::string result;
+    std::vector<std::pair<int, std::string>> romanNumerals = {
+        {1000, "m"},
+        {900, "cm"},
+        {500, "d"},
+        {400, "cd"},
+        {100, "c"},
+        {90, "xc"},
+        {50, "l"},
+        {40, "xl"},
+        {10, "x"},
+        {9, "ix"},
+        {5, "v"},
+        {4, "iv"},
+        {1, "i"}
+    };
+    for (const auto& [value, symbol] : romanNumerals) {
+        while (number >= value) {
+            result += symbol;
+            number -= value;
+        }
+    }
+    return result;
+}
+
+Wait, but the problem says that the function is called int_to_mini_roman and the examples show that 19 becomes "xix". Let's check that. 19 is 10 + 9. So X (10), then IX (9). So the code would add "x" and then "ix", making "xix". Which matches the example.
+
+Another example: 426 is CDXXVI. Let's see: 400 (CD), 20 (XX), 6 (VI). So the code would subtract 400 (CD), then 10 (X), 10 again (X), then 5 (V) and 1 (I). Wait, but the code would process 400 first, then 100? Wait, no. Wait the list is ordered from highest to lowest. So after 400 (CD), the next is 100 (C), but 426 - 400 is 26. Then the code would process 100? No, because 26 is less than 100. Then it would process 90 (XC), but 26 is less than 90. Then 50 (L), 26 is less than 50. Then 40 (XL) which is 40. 26 is less than 40. Then 10 (X). So subtract 10, number becomes 16. Then again subtract 10 (number becomes 6). Then process 9 (IX) which is 9, but 6 is less than 9. Then 5 (V). Subtract 5, number becomes 1. Then subtract 1 (I), so total is CD (400) + X (10) + X (10) + V (5) + I (1) → CDXXVI. Which is correct.
+
+So the code should work.
+
+Wait, but the function is supposed to take a long, but the examples use integers. But the code should handle numbers up to 1000, which is within the range of long.
+
+Now, the code should be written as the function. The given code starts with #include<assert.h> and #include<bits/stdc++.h>. But in C++, the standard headers are <string>, <vector>, <utility> (for pair). However, the code uses std::string, std::vector, and std::pair. The includes provided include <bits/stdc++.h> which is a non-standard header that includes many standard headers. But the user's code includes that, so we can use it.
+
+So the code should be written as:
+
+std::string int_to_mini_roman(long number) {
+    std::string result;
+    std::vector<std::pair<int, std::string>> romanNumerals = {
+        {1000, "m"},
+        {900, "cm"},
+        {500, "d"},
+        {400, "cd"},
+        {100, "c"},
+        {90, "xc"},
+        {50, "l"},
+        {40, "xl"},
+        {10, "x"},
+        {9, "ix"},
+        {5, "v"},
+        {4, "iv"},
+        {1, "i"}
+    };
+    for (const auto& [value, symbol] : romanNumerals) {
+        while (number >= value) {
+            result += symbol;
+            number -= value;
+        }
+    }
+    return result;
+}
+
+Wait, but in C++17, structured bindings are allowed. So the for loop uses 'const auto& [value, symbol] : romanNumerals' which is valid in C++17.
+
+Testing the examples:
+
+For 19: the code would process 10 (X), then 9 (IX). So "xix".
+
+For 152: 100 (C), 50 (L), 1 (I), 1 (I). So "clii".
+
+For 426: 400 (CD), 10 (X), 10 (X), 5 (V), 1 (I). So "cdxxvi".
+
+Yes. So this code should work.
+
+Now, the function signature is as given. The user said to keep the function signature exactly as given. So the code starts with the given lines, then the function body.
+
+So the complete code would be:
+
+#include<assert.h>
+#include<bits/stdc++.h>
+// Given a positive integer, obtain its roman numeral equivalent as a string,
+// and return it in lowercase.
+// Restrictions: 1 <= num <= 1000
+// Examples:
+// >>> int_to_mini_roman((19))
+// ("xix")
+// >>> int_to_mini_roman((152))
+// ("clii")
+// >>> int_to_mini_roman((426))
+// ("cdxxvi")
+std::string int_to_mini_roman(long number) {
+    std::string result;
+    std::vector<std::pair<int, std::string>> romanNumerals = {
+        {1000, "m"},
+        {900, "cm"},
+        {500, "d"},
+        {400, "cd"},
+        {100, "c"},
+        {90, "xc"},
+        {50, "l"},
+        {40, "xl"},
+        {10, "x"},
+        {9, "ix"},
+        {5, "v"},
+        {4, "iv"},
+        {1, "i"}
+    };
+    for (const auto& [value, symbol] : romanNumerals) {
+        while (number >= value) {
+            result += symbol;
+            number -= value;
+        }
+    }
+    return result;
+}
+
+But wait, the user's code has #include<bits/stdc++.h>, which is a non-standard header. However, the user's code includes it, so we can use it. The code uses std::vector, std::pair, etc., which are included via that header.
+
+So the code is correct. Now, the code must be enclosed in a single code block, and no other text. So the answer is the code as written above.
+</think>

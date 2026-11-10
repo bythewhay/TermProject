@@ -1,0 +1,54 @@
+<think>
+Okay, I need to translate this Python function to C++17. Let me look at the Python code first. The function is called get_equal and takes a list of lists of integers. It returns True if all the sublists have the same length as the first one, otherwise False. If the input is empty, it returns True.
+
+So the C++ function signature is given as bool get_equal(std::vector<std::vector<long>> Input). I need to make sure that the C++ function behaves exactly the same.
+
+First, check if the input is empty. In C++, if the vector is empty, return true. Then, get the length of the first sublist. Then loop through the rest of the sublists and check if their lengths match the first. If any doesn't, return false. Otherwise, return true.
+
+Wait, in Python, the first element is Input[0], and then for the rest, Input[1:]. So in C++, the first sublist is Input[0], and then iterate from Input[1] to the end.
+
+But wait, what if the Input vector is empty? The Python code returns True. So in C++, if Input is empty, return true.
+
+Now, in C++, the code would be:
+
+Check if Input is empty. If yes, return true.
+
+Else, get the first_len as the size of Input[0]. Then loop through each list starting from the second element (i=1 to Input.size()-1). For each list, check if its size is not equal to first_len. If any is not, return false. If all are equal, return true.
+
+But wait, in C++, the vector's size is accessed with .size(). So for each sublist in Input, we check their size.
+
+So the code would be:
+
+bool get_equal(std::vector<std::vector<long>> Input) {
+    if (Input.empty()) {
+        return true;
+    }
+    size_t first_len = Input[0].size();
+    for (size_t i = 1; i < Input.size(); ++i) {
+        if (Input[i].size() != first_len) {
+            return false;
+        }
+    }
+    return true;
+}
+
+Wait, but in C++, the vector's size is of type size_t. So the variables should be size_t. Also, the loop starts from 1 to Input.size() - 1. Wait, the loop condition is i < Input.size(), which is correct because in C++, the indices go from 0 to size-1. So for i starting at 1, it will check all elements except the first.
+
+Yes. So this code should mirror the Python function exactly.
+
+Let me check edge cases. If Input is empty, returns true. If there's one sublist, returns true. If all sublists have same length, returns true. If any has different, returns false.
+
+Yes. So this should be correct.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+from typing import List, Dict, Tuple
+
+def get_equal(Input: List[List[int]]) -> bool:
+    if not Input:
+        return True
+    first_len = len(Input[0])
+    for lst in Input[1:]:
+        if len(lst) != first_len:
+            return False
+    return True

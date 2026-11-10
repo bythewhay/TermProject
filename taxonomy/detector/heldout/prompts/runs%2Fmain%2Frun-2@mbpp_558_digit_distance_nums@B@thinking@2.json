@@ -1,0 +1,10 @@
+[
+ {
+  "role": "system",
+  "content": "You are an expert programmer. Respond with exactly one fenced code block and no other text."
+ },
+ {
+  "role": "user",
+  "content": "Translate the following Python 3 function to C++17. The C++ function must behave exactly like the Python function for every input, and must use this signature:\n\n```cpp\nlong digit_distance_nums(long n1, long n2)\n```\n\nReturn the complete C++ function (signature and body) in one ```cpp code block. Do not include a main function, tests, or example usage.\n\n```python\nfrom typing import List, Dict, Tuple\n\ndef digit_distance_nums(n1: int, n2: int) -> int:\n    s1 = str(n1)\n    s2 = str(n2)\n    max_len = max(len(s1), len(s2))\n    s1_padded = s1.zfill(max_len)\n    s2_padded = s2.zfill(max_len)\n    total = 0\n    for i in range(max_len):\n        total += abs(int(s1_padded[i]) - int(s2_padded[i]))\n    return total\n```"
+ }
+]

@@ -1,0 +1,10 @@
+[
+ {
+  "role": "system",
+  "content": "You are an expert programmer. Respond with exactly one fenced code block and no other text."
+ },
+ {
+  "role": "user",
+  "content": "Translate the following Python 3 function to C++17. The C++ function must behave exactly like the Python function for every input, and must use this signature:\n\n```cpp\nbool overlapping(std::vector<long> list1, std::vector<long> list2)\n```\n\nReturn the complete C++ function (signature and body) in one ```cpp code block. Do not include a main function, tests, or example usage.\n\n```python\nfrom typing import List, Dict, Tuple\n\ndef overlapping(list1: List[int], list2: List[int]) -> bool:\n    set2 = set(list2)\n    for num in list1:\n        if num in set2:\n            return True\n    return False\n```"
+ }
+]

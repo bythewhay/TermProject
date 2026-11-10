@@ -1,0 +1,50 @@
+<think>
+Okay, I need to translate the given Python function into C++17 with the specified signature. Let me start by understanding the Python code.
+
+The Python function check_greater takes a list of integers and a number, then returns True if all elements in the list are less than the number. The all() function checks if every element in the generator expression (x < number for x in arr) is True. So, the C++ function must do the same: check if every element in the vector is less than the given number.
+
+The C++ signature is given as bool check_greater(std::vector<long> arr, long number). So the function takes a vector of longs and a long, returns a bool.
+
+In C++, to check all elements, I can loop through each element in the vector and check if any of them is greater than or equal to the number. If any is, return false; otherwise, return true.
+
+Wait, the Python code uses all(), which returns True if all elements satisfy the condition. So in C++, I can iterate through each element and check if x < number. If any element fails, return false. Otherwise, after checking all, return true.
+
+So the steps are:
+
+1. Iterate over each element in the arr vector.
+2. For each element x, check if x >= number. If any such x exists, return false.
+3. If all elements are less than number, return true.
+
+So in code:
+
+Loop through each element in arr:
+   if (x >= number) return false;
+After the loop, return true;
+
+Now, implement this in C++17. The function is called check_greater, takes a vector<long> and a long.
+
+So the code would be:
+
+bool check_greater(std::vector<long> arr, long number) {
+    for (long x : arr) {
+        if (x >= number) {
+            return false;
+        }
+    }
+    return true;
+}
+
+Wait, but in C++, the vector is passed by value, which is okay. The function is supposed to behave exactly like the Python function. So this code should work.
+
+Testing edge cases: empty vector? The Python all() returns True for empty iterables. So in C++, if the vector is empty, the loop doesn't run, returns true. Which matches Python's behavior.
+
+Another case: if the vector has elements all less than number, returns true. If any element is >=, returns false.
+
+Yes, that's correct. So this code should be the correct translation.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+from typing import List, Dict, Tuple
+
+def check_greater(arr: List[int], number: int) -> bool:
+    return all((x < number for x in arr))

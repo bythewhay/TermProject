@@ -1,0 +1,10 @@
+[
+ {
+  "role": "system",
+  "content": "You are an expert programmer. Respond with exactly one fenced code block and no other text."
+ },
+ {
+  "role": "user",
+  "content": "Complete the following C++17 function. Keep the function signature exactly as given.\nReturn the complete function (signature and body) in one ```cpp code block. Do not include a main function, tests, or example usage.\n\n```cpp\n#include<assert.h>\n#include<bits/stdc++.h>\n// Write a function to determine if the sum of the divisors of two integers are the same.\nbool are_equivalent(long num1, long num2) {\n```"
+ }
+]

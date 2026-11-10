@@ -1,0 +1,30 @@
+<think>
+Okay, I need to translate the given Python function to C++17. Let's see. The Python function is called maximum and takes two integers a and b. It returns the larger of the two. The C++ function must have the signature long maximum(long a, long b). 
+
+First, the Python code uses if-else. In C++, the same logic applies. So, the function will check if a is greater than or equal to b. If yes, return a; else return b. 
+
+Wait, the Python function returns an int, but the C++ function is supposed to return a long. Oh, but the original Python code uses int, but the C++ signature uses long. Wait, the user says the C++ function must behave exactly like the Python function for every input. So, the Python function's return type is int, but the C++ function's return type is long. But the user's instruction says the C++ function must use the signature long maximum(long a, long b). So, perhaps the original Python function's return type is int, but the C++ function's return type is long. However, the user's note says the C++ function must behave exactly like the Python function. So, perhaps the Python function's return type is int, but in C++ it's long. But that's okay because the problem says the C++ function must behave exactly like the Python function. So, the return type in C++ is long, but the Python function returns int. Wait, but the Python function's return type is int, but the C++ function's return type is long. However, the user says the C++ function must behave exactly like the Python function. So, perhaps the actual return type is the same, but the C++ function uses long. But in Python, the function returns an int, but the C++ function returns a long. Wait, but the user's instruction says that the C++ function must use the given signature. So the C++ function's return type is long, but the Python function returns int. However, the problem says the C++ function must behave exactly like the Python function for every input. That suggests that the return values must be the same. So, perhaps the Python function's return type is int, but the C++ function's return type is long. But in C++, if the function is supposed to return the same value as the Python function, then the return type in C++ should be the same as Python's. But the user's given signature says long. Hmm, maybe the user made a mistake, but the instruction says to use the given signature. So I have to follow that.
+
+So the Python function returns an int, but the C++ function returns a long. But the problem says the C++ function must behave exactly like the Python function. So perhaps the Python function's return type is int, but the C++ function's return type is long, but the actual value is the same. But that's possible. For example, if the Python function returns 5, the C++ function returns 5 as a long. But in C++, the function's return type is long, but the Python function returns int. So the C++ function's return type is long, but the Python function returns int. However, the user says that the C++ function must behave exactly like the Python function. So perhaps the C++ function's return type is int, but the user's given signature says long. But the user's instruction says to use the given signature. So perhaps the user made a mistake, but I need to follow the given signature. So the C++ function's return type is long, but the Python function's return type is int. But the problem says that the C++ function must behave exactly like the Python function. So perhaps the actual code in C++ should return the same value as the Python function, but the return type is long. But in C++, the function's return type is long, which is compatible with the Python's int if we assume that the values are within the range of long. But the original Python function uses int, but the C++ function uses long. So, perhaps the user intended for the C++ function to return the same value as the Python function, but with a long type. So the code in C++ would be:
+
+long maximum(long a, long b) {
+    if (a >= b) {
+        return a;
+    } else {
+        return b;
+    }
+}
+
+That's straightforward. The logic is the same as the Python function. The Python function uses if a >= b: return a else return b. So the C++ code is the same. The only difference is the return type and parameter types. The Python function uses int, but the C++ function uses long. However, the problem says that the C++ function must behave exactly like the Python function. So the return type in C++ is long, but the Python function returns int. However, in practice, the return value would be the same. For example, if a is 5 and b is 3, the Python function returns 5 (int), and the C++ function returns 5 (long). So the behavior is the same. Therefore, the code is correct. 
+
+So the C++ function is as written. The parameters are long, the return type is long. The logic is the same. So the code is correct.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+from typing import List, Dict, Tuple
+
+def maximum(a: int, b: int) -> int:
+    if a >= b:
+        return a
+    else:
+        return b

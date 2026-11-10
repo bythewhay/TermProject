@@ -1,0 +1,10 @@
+[
+ {
+  "role": "system",
+  "content": "You are an expert programmer. Respond with exactly one fenced code block and no other text."
+ },
+ {
+  "role": "user",
+  "content": "Translate the following Python 3 function to C++17. The C++ function must behave exactly like the Python function for every input, and must use this signature:\n\n```cpp\nlong amicable_numbers_sum(long limit)\n```\n\nReturn the complete C++ function (signature and body) in one ```cpp code block. Do not include a main function, tests, or example usage.\n\n```python\nfrom typing import List, Dict, Tuple\nimport math\n\ndef amicable_numbers_sum(limit: int) -> int:\n\n    def sum_of_proper_divisors(n: int) -> int:\n        if n == 1:\n            return 0\n        total = 1\n        sqrt_n = int(math.sqrt(n))\n        for i in range(2, sqrt_n + 1):\n            if n % i == 0:\n                if i == n // i:\n                    total += i\n                else:\n                    total += i + n // i\n        return total\n    total_sum = 0\n    for n in range(1, limit + 1):\n        m = sum_of_proper_divisors(n)\n        if m > n and m <= limit:\n            if sum_of_proper_divisors(m) == n:\n                total_sum += m\n    return total_sum\n```"
+ }
+]

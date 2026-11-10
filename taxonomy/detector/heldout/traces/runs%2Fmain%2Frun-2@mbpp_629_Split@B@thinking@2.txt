@@ -1,0 +1,91 @@
+<think>
+Okay, I need to translate the given Python function to C++17. Let's see. The Python function takes a list of integers and returns a new list containing only the even numbers from the original list. The C++ function must have the signature std::vector<long> Split(std::vector<long> list). 
+
+First, I should make sure I understand the Python code correctly. The list comprehension [x for x in list if x % 2 == 0] filters even numbers. So in C++, I need to do the same.
+
+In C++, I'll need to iterate through each element in the input vector. For each element, check if it's even. If yes, add it to a new vector. Then return that new vector.
+
+So the steps are: create a new vector, loop through each element in the input list, check if x % 2 == 0, if so, push back to the new vector. Then return that vector.
+
+Wait, the input is a vector<long>, and the output is also a vector<long>. So in C++, the function takes a vector<long> by value, which is fine. 
+
+Now, how to implement this in C++17. Using a range-based for loop would be straightforward. Let's see.
+
+The function will be:
+
+std::vector<long> Split(std::vector<long> list) {
+    std::vector<long> result;
+    for (long x : list) {
+        if (x % 2 == 0) {
+            result.push_back(x);
+        }
+    }
+    return result;
+}
+
+Wait, but in C++, the modulo operator for evenness. Wait, the Python code checks if x % 2 == 0. So same logic applies here. So yes, that condition is correct.
+
+But wait, what about negative numbers? Well, the problem says to behave exactly like the Python function. Since Python's % operator works for negatives, but in C++ the modulo operation for negative numbers might have different behavior. However, the problem says the C++ function must behave exactly like the Python function for every input. So perhaps the input list is guaranteed to have numbers that are even in the same way as Python. But since the problem says to translate exactly, perhaps we should use the same logic. However, the problem says that the C++ function must behave exactly like the Python function for every input. So perhaps the input list is such that the evenness is determined as per Python's logic. But in C++, the modulo operation for negative numbers can have different results. For example, in Python, -3 % 2 is 1, but in C++, -3 % 2 is -1. However, the problem says that the C++ function must behave exactly like the Python function. So perhaps the input list is such that all elements are non-negative? Or maybe the code should check if x is even in the same way as Python. 
+
+Wait, the original Python code uses x % 2 == 0. So in Python, even numbers are those where x % 2 is zero. So for example, 2, 4, etc. But for negative numbers, like -2, -2 % 2 is 0 in Python. So in Python, -2 is even. So the code would include it. But in C++, the modulo operation for negative numbers may differ. For example, in C++, -2 % 2 is 0, but -3 % 2 is -1. So for the C++ code, the condition x % 2 == 0 would also include -2, but not -3. So if the Python code is expecting that, then the C++ code would behave the same. Wait, but in C++17, the modulo operator's result has the same sign as the dividend. So for example, -3 % 2 is -1. So if the original Python code is checking for evenness, then the C++ code's condition x % 2 == 0 would be equivalent. Because in Python, even numbers are those where x % 2 == 0, regardless of sign. So for example, -2 is even. So the C++ code's condition would correctly include those numbers. So the code is correct.
+
+Therefore, the C++ function as written would behave exactly like the Python function. 
+
+So the code is as I wrote earlier. Let me check the syntax again. The function signature is correct. The loop is correct. The return is correct. So the code should be:
+
+#include <vector>
+
+std::vector<long> Split(std::vector<long> list) {
+    std::vector<long> result;
+    for (long x : list) {
+        if (x % 2 == 0) {
+            result.push_back(x);
+        }
+    }
+    return result;
+}
+
+But wait, the problem says to return the complete C++ function (signature and body) in one code block. So the code must include the function definition. However, the user hasn't mentioned including headers. But in C++, the code would need to include <vector> for std::vector. However, the problem says to return the complete function. But the user's example shows that the code block should include the function. But the code as written would require including the header. However, the user didn't mention that. But the problem says to return the complete function. So perhaps the code should include the necessary headers. But the user's example code block for the Python function doesn't have any imports. So maybe the C++ code is supposed to assume that the headers are included. But the problem says to return the complete function. So perhaps the code should include the necessary headers. However, the user's example for the C++ function is given as the signature, so maybe the code should include the necessary headers. But the problem says to return the complete function. But in the code block, the user might expect that the code is self-contained. However, in C++, the code would need to include <vector> and <algorithm>? Wait, no. The code uses std::vector, so the header <vector> is needed. But the user's code block may not include it. However, the problem says to return the complete function. But the user's example code block for the C++ function is only the function signature and body. So perhaps the code should include the necessary headers. But the problem says to return the complete function. So perhaps the code should include the necessary headers. However, the user's example code for the Python function doesn't include any imports. So maybe the C++ code is supposed to assume that the headers are included. But the problem says to return the complete function, which may not include the headers. But the code as written would not compile without the header. 
+
+Wait, the problem says that the C++ function must use the given signature. So the code block should include the function definition. But in C++, the code must include the necessary headers. But the user's example for the Python function doesn't have any imports. So perhaps the code should not include the headers. But that would be incorrect. However, the user's instruction says to return the complete C++ function (signature and body) in one code block. So perhaps the code is written as a standalone function, and the headers are assumed to be included elsewhere. But in practice, the code would need to include the headers. However, the problem may not require that. 
+
+But the user's example for the Python function doesn't have any imports, so maybe the C++ code is expected to not include headers. However, that's not correct. But perhaps the problem expects the code to be written as a function without including headers. However, in reality, the code would need to include <vector> for the std::vector. But perhaps the user expects that the code is written as a standalone function, and the headers are assumed to be included. 
+
+But given that the user's example for the C++ function is the signature, perhaps the code should be written as a function without including headers. However, the code will not compile without the header. But the problem says to return the complete function. So perhaps the code should include the necessary headers. 
+
+But the user's example for the Python function doesn't have any imports, so maybe the C++ code should not include any headers. However, that's not correct. But given the ambiguity, perhaps the code should be written as the function without the headers. However, the code will not compile without the headers. 
+
+But the user's instruction says to return the complete function. So perhaps the code is expected to have the headers. But the user's example code block for the C++ function is only the function signature. So perhaps the code should be written as the function without the headers. 
+
+But in reality, the code would need to include the headers. However, the user's problem says to return the complete function. So perhaps the code should include the headers. 
+
+But the problem says to return the complete C++ function (signature and body) in one code block. So the code should be the function definition. So the code block should include the function definition, but not the headers. However, that's not valid C++. 
+
+But perhaps the user is expecting that the code is written in a way that it's part of a larger program, and the headers are included elsewhere. So the code should be written as the function definition. 
+
+So the code block would be:
+
+std::vector<long> Split(std::vector<long> list) {
+    std::vector<long> result;
+    for (long x : list) {
+        if (x % 2 == 0) {
+            result.push_back(x);
+        }
+    }
+    return result;
+}
+
+But in C++, this code would not compile without the <vector> header. However, the problem says to return the complete function. So perhaps the code is written as a standalone function, and the headers are assumed to be included. 
+
+But the user's example shows that the Python code doesn't have any imports, so perhaps the C++ code is expected to not include headers. 
+
+But given that the problem says to return the complete function, and the code as written is the function, then the code block should be as I wrote earlier. 
+
+So the final answer is the code block as written.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+from typing import List, Dict, Tuple
+
+def Split(list: List[int]) -> List[int]:
+    return [x for x in list if x % 2 == 0]

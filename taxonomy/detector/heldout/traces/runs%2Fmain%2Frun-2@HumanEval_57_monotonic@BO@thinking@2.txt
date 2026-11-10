@@ -1,0 +1,141 @@
+<think>
+Okay, I need to translate this Python function into C++17. Let me first understand what the Python code does. The function checks if a list is monotonic, meaning it's either entirely non-increasing or non-decreasing. The Python code compares the list to its sorted version (ascending) or sorted in reverse (descending). If either match, it returns True.
+
+So in C++, I need to do the same. The function signature is given as bool monotonic(std::vector<long> l). Wait, the Python uses List[int], but the C++ uses vector<long>. So the parameters are similar, but the C++ function takes a vector by value. 
+
+First, I need to sort the vector. But in C++, when you sort, you can use std::sort. So for the ascending case, sort the vector, then compare each element. Wait, but the original vector might be modified. Wait, the Python code compares the original list to the sorted list. So in C++, if I sort the vector, I need to compare it to the original. Wait, but the original is passed by value, so modifying it won't affect the original. Wait, no. Wait, the function takes a vector by value, so the function has its own copy. So when we sort the vector, we can compare the original (the parameter) to the sorted version.
+
+Wait, no. Wait, the parameter is a vector. Let me think. Let's say the input is l. The Python code checks if l equals sorted(l) or sorted(l, reverse=True). So in C++, we can create two copies: one sorted in ascending order and one sorted in descending order. Then compare the original vector to both.
+
+Wait, but the original vector is passed by value. So modifying it inside the function won't affect the caller. So, for example, if we sort the original vector, then compare it to the original, but that would modify the vector. Wait, but the original vector is a copy. So, for example, if we sort the vector, then compare it to the original. Wait, no. Let me think again. Let's say the function is called with a vector l. The function creates a copy of l, sorts it, and compares. Wait, but the original l is a copy. So for example, if we create a sorted copy, then compare the original l to that sorted copy. But that would not be correct. Wait, no. Because the original l is a copy. So, for example, if the original l is [1,2,3], then sorted(l) is [1,2,3], so comparing l to sorted(l) would be true. But if the original l is [3,2,1], then sorted(l) is [1,2,3], so comparing l to sorted(l) would be false. But the sorted in reverse would be [3,2,1], which would match the original. So the Python code checks whether the original list is equal to either the sorted list or the reverse sorted list.
+
+So in C++, the approach would be: create a copy of the input vector, sort it in ascending order, then compare the original vector to this sorted copy. Then create another copy, sort it in descending order, compare the original to that. If either is true, return true.
+
+Wait, but the original vector is a copy. So when we sort the copy, the original remains as it was. So for example, let's say the input is {3,2,1}. The original vector is {3,2,1}. We create a copy, sort it ascending to get {1,2,3}, compare original to sorted copy. That's false. Then create another copy, sort descending to get {3,2,1}, compare original to that. That's true. So return true. So that's correct.
+
+So in C++, the steps are:
+
+1. Create a copy of the input vector (l). Let's call it sorted_asc.
+2. Sort sorted_asc in ascending order.
+3. Compare the original l to sorted_asc. If equal, return true.
+4. Otherwise, create another copy sorted_desc, sort it in descending order.
+5. Compare original l to sorted_desc. If equal, return true.
+6. Else, return false.
+
+But wait, the original l is a copy. So when we sort the sorted_asc, the original l is unchanged. So comparing l to sorted_asc would check if the original is sorted ascending. Similarly for sorted_desc.
+
+So in C++, the code would be:
+
+bool monotonic(std::vector<long> l) {
+    std::vector<long> sorted_asc = l;
+    std::sort(sorted_asc.begin(), sorted_asc.end());
+    if (l == sorted_asc) {
+        return true;
+    }
+    std::vector<long> sorted_desc = l;
+    std::sort(sorted_desc.begin(), sorted_desc.end(), std::greater<long>());
+    return l == sorted_desc;
+}
+
+Wait, but the original l is a copy. So when we sort the sorted_asc, the original l is not modified. So comparing l to sorted_asc would check if the original is equal to the sorted version. So that's correct.
+
+Wait, but in C++, the vector l is a copy of the input. So the original input is not modified. So when we create sorted_asc as a copy of l, then sort it, the original l is still the same as the input. So comparing l to sorted_asc would check if the input is sorted in ascending order. Similarly for sorted_desc.
+
+Yes. So that's correct.
+
+But wait, in the Python code, the original list is compared to the sorted list. So for example, if the original list is already sorted, then l == sorted(l) would be true. So in C++, the same logic applies.
+
+So the code above should work.
+
+But wait, the C++ code uses the vector l, which is a copy of the input. So the code is correct.
+
+But the problem is that in C++, the == operator for vectors compares elements in order. So comparing l to sorted_asc would check if all elements are in the same order. So that's correct.
+
+So the code should work.
+
+Now, the function signature is given as bool monotonic(std::vector<long> l). So the code is correct.
+
+Now, I need to make sure that the C++ code uses C++17 features. For example, the std::sort and std::greater are available.
+
+Wait, in C++17, the standard library functions are available. So the code should be okay.
+
+But for the sorted_desc, we need to sort in descending order. So using std::sort with a comparator of std::greater<long>().
+
+So the code should be:
+
+#include <vector>
+#include <algorithm>
+#include <functional>
+
+bool monotonic(std::vector<long> l) {
+    std::vector<long> sorted_asc = l;
+    std::sort(sorted_asc.begin(), sorted_asc.end());
+    if (l == sorted_asc) {
+        return true;
+    }
+    std::vector<long> sorted_desc = l;
+    std::sort(sorted_desc.begin(), sorted_desc.end(), std::greater<long>());
+    return l == sorted_desc;
+}
+
+Wait, but in C++17, the standard headers are included. But the user didn't mention including headers. However, the code must be self-contained. So the function must include necessary headers. However, the user's instruction says to return the complete C++ function (signature and body) in one code block. So the code must include the necessary headers.
+
+Wait, but the user's code block is the function. So the code must include the headers. But the user's example code for the Python function doesn't include any headers. However, in C++, the code must have the necessary includes. So the code must include <vector>, <algorithm>, and <functional> for std::vector, std::sort, and std::greater.
+
+But the user's code block is the function. So the code block should include those headers. But the user didn't mention including them. Wait, but the problem says that the C++ function must behave exactly like the Python function. So the code must be correct, including necessary includes. However, the user's instruction says to return the complete C++ function (signature and body) in one code block. So perhaps the code should include the headers. But the user's example code for the Python function doesn't include any headers, but that's because it's just the function definition.
+
+Wait, but in C++, the code must have the necessary includes. So the code must include the headers for vector, algorithm, and functional. However, the user's code block is the function. So the code must include those headers. However, in the problem statement, the user says to return the complete C++ function (signature and body) in one code block. So the code must include the necessary headers. But the user's example code for the Python function doesn't include headers, but that's because it's just the function.
+
+But the problem says to return the complete C++ function. So perhaps the code should include the headers. However, the user's example code for the Python function doesn't have any includes. So perhaps the code should not include them, but that's not possible. So the code must include the headers.
+
+Wait, but the code that the user provides is the function. So the code must have the necessary includes. But the user's instruction says to return the complete C++ function (signature and body) in one code block. So the code must include the headers. Therefore, the code should have the includes.
+
+But the user's code block for the Python function doesn't include any headers, but that's because it's just the function definition. However, in C++, the code is not valid without the includes. So the code must include the headers. But the user's problem says to return the complete C++ function. So the code must include the necessary headers.
+
+So the code should have:
+
+#include <vector>
+#include <algorithm>
+#include <functional>
+
+But the user's instruction says to return the complete C++ function (signature and body) in one code block. So the code must include the headers. However, the user's example code for the Python function does not include headers, but that's because it's just the function.
+
+But the problem says that the C++ function must behave exactly like the Python function. So the code must be correct. Therefore, the code must include the necessary headers. So the code block must include those headers.
+
+But the user's instruction says to return the function (signature and body) in one code block. So the code must include the headers. Therefore, the code block should include the necessary headers.
+
+But the user's example code for the Python function doesn't include any headers. However, in C++, the code must include the headers. Therefore, the code must include the headers.
+
+So the final code would be:
+
+#include <vector>
+#include <algorithm>
+#include <functional>
+
+bool monotonic(std::vector<long> l) {
+    std::vector<long> sorted_asc = l;
+    std::sort(sorted_asc.begin(), sorted_asc.end());
+    if (l == sorted_asc) {
+        return true;
+    }
+    std::vector<long> sorted_desc = l;
+    std::sort(sorted_desc.begin(), sorted_desc.end(), std::greater<long>());
+    return l == sorted_desc;
+}
+
+But the user's problem says to return the complete C++ function (signature and body) in one code block. So this code block includes the headers. However, the user's initial example code for the Python function does not include any headers, but that's because it's just the function. So the code is correct.
+
+Another thing to check: the function takes a vector<long> by value. So the code is correct.
+
+Another thing: the comparison between vectors in C++ is element-wise, so the code is correct.
+
+So the code should work as intended.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+from typing import List
+
+def monotonic(l: List[int]) -> bool:
+    if l == sorted(l) or l == sorted(l, reverse=True):
+        return True
+    return False

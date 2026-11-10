@@ -1,0 +1,359 @@
+<think>
+Okay, I need to write a C++17 function called divisor that takes a long integer n and returns the number of divisors it has. Let's think about how to approach this.
+
+First, the function signature is given, so I have to make sure I don't change that. The function is supposed to return the count of divisors of n. Let's recall that the number of divisors can be found by prime factorization. For example, if n is 6, its prime factors are 2^1 * 3^1, so the number of divisors is (1+1)*(1+1) = 4. So the general approach is to find all the prime factors, their exponents, and then multiply (exponent + 1) for each.
+
+But how to compute that efficiently? Let's think about the steps.
+
+First, handle the edge case where n is 0. Wait, but the problem says "given integer"—but divisors of zero are all integers, which is infinite. But since the function returns a long, which is a finite type, maybe the function is intended for positive integers. However, the problem statement doesn't specify. But the sample code includes the include for bits/stdc++.h, which is common in competitive programming. So perhaps the function is intended for positive integers. But the function's parameter is a long, which can be negative. So, how to handle negative numbers?
+
+Well, divisors of a negative number are the same as those of its absolute value. Because if n is negative, then any divisor d of n also divides |n|. So the number of divisors of n is the same as the number of divisors of |n|. So first, we can take the absolute value of n. So the first step is to handle n = 0. But if n is 0, then the number of divisors is infinite. But since the function returns a long, which can't represent that, perhaps the function is intended for n > 0. However, the problem statement doesn't specify. But the original code includes the assert.h, which is for assertions. So maybe the function is supposed to handle positive integers, and perhaps the code will have assertions to check for that.
+
+But the problem says to return the number of divisors of a given integer. So perhaps the function should handle n=0? But since the function returns a long, which can't be infinite, maybe the function is intended for positive integers. However, the problem statement may not specify. So, perhaps the function should handle n=0 by returning 0 or some value. But that's unclear. However, in the given code, the function is called with a long n. Let's assume that n is a positive integer. But the code may need to handle n=0. However, since the problem says "given integer", perhaps n can be zero. But the number of divisors of zero is undefined. So perhaps the function should return 0 in that case. But this is unclear. However, since the problem says to return the number of divisors, perhaps the function is intended for positive integers. So the first step is to take the absolute value of n. So let's proceed under that assumption.
+
+So, the steps:
+
+1. Handle n = 0: return 0 or some value. But since the problem may not require that, perhaps the function is intended for n > 0. Let's proceed assuming n is positive. So, we can take the absolute value of n first.
+
+But wait, the function's parameter is n. So, let's first compute the absolute value of n. Because divisors of a negative number are same as its absolute value.
+
+So, first, compute n_abs = abs(n). Then compute the number of divisors of n_abs.
+
+Now, for n_abs = 0, the number of divisors is infinite. But since the function returns a long, which can't represent that, perhaps the function is intended to handle n_abs > 0. So, perhaps the function will have an assertion that n != 0. But the problem statement may not require that. However, the code includes assert.h. So perhaps the function should have an assertion to check that n is not zero. But the problem statement doesn't mention that, so maybe the function is intended to handle n > 0. Let's proceed under that assumption.
+
+So, the first step is to compute n_abs = abs(n). Then, compute the number of divisors of n_abs.
+
+Now, how to compute the number of divisors efficiently.
+
+The standard approach is to find all the prime factors, count their exponents, and then multiply (exponent + 1) for each.
+
+So, for example, for n_abs = 6, the prime factors are 2^1 * 3^1. The number of divisors is (1+1)*(1+1) = 4.
+
+So, the algorithm steps are:
+
+- Initialize the count to 1.
+
+- For each prime factor p of n_abs, compute its exponent e, then multiply the count by (e + 1).
+
+So, the steps are:
+
+1. Initialize count to 1.
+
+2. For each prime factor p of n_abs, compute the exponent e, then multiply count by (e+1).
+
+But how to find the prime factors?
+
+The standard method is to iterate from 2 to sqrt(n_abs), checking for divisibility. For each divisor, count how many times it divides n_abs, then proceed.
+
+But let's think of the steps:
+
+Initialize the count as 1.
+
+Start with i = 2. While i * i <= n_abs:
+
+- While n_abs is divisible by i, count the exponent (how many times i divides n_abs), then multiply count by (exponent + 1), then divide n_abs by i^exponent.
+
+- Increment i.
+
+After that, if n_abs > 1, then it's a prime factor, so multiply count by 2 (since exponent is 1, so 1+1 = 2).
+
+But wait, the steps for the algorithm:
+
+Let me think of an example. Let's take n_abs = 12.
+
+Prime factors are 2^2 * 3^1.
+
+So, the number of divisors is (2+1)*(1+1) = 6.
+
+Let's see how the algorithm would process this.
+
+Start with i=2.
+
+Check if 2 divides 12. Yes.
+
+Count how many times: 12 / 2 = 6, then 6 / 2 = 3. So exponent is 2. Multiply count by (2+1) = 3. Now count is 3. Then divide n_abs by 2^2, which is 3.
+
+Now i increments to 3. Now i*i is 9, which is greater than 3. So the loop ends. Then check if n_abs > 1 (3 > 1). So multiply count by 2 (since exponent is 1). So count becomes 3 * 2 = 6. Correct.
+
+So the algorithm works.
+
+So the steps for the function:
+
+Initialize count as 1.
+
+Handle the case when n_abs is 0. But assuming n_abs is positive.
+
+Then, for i from 2 to sqrt(n_abs):
+
+Check if i divides n_abs.
+
+If yes, count the exponent of i in n_abs.
+
+Multiply count by (exponent + 1).
+
+Divide n_abs by i^exponent.
+
+Once done, if n_abs > 1, multiply count by 2.
+
+So, the code steps.
+
+But how to implement this in C++.
+
+Let's think about the code.
+
+First, the function is:
+
+long divisor(long n) {
+
+So, first, we take the absolute value of n.
+
+long n_abs = abs(n);
+
+But wait, the function may have to handle n=0. Let's think. For example, if n is 0, then the number of divisors is infinite, but the function returns a long. So perhaps the function is supposed to return 0 in that case. But the problem statement may not require that. However, the code includes assert.h. Maybe the code has an assertion that n is not zero. But the problem statement doesn't mention that, so perhaps we can proceed under the assumption that n is positive. However, the function may need to handle n=0. But since the problem says to return the number of divisors, and for n=0, it's undefined, perhaps the function should return 0. But I'm not sure. But given that the problem may not have such a case, perhaps we can proceed with handling n_abs as the absolute value of n, and then proceed.
+
+But for the code, let's proceed.
+
+So, first, handle n_abs = 0. Let's see.
+
+If n_abs is zero, then the function returns 0. But in that case, the number of divisors is infinite. However, perhaps the function is intended for n>0. So, perhaps the code will have an assertion that n != 0. But the problem statement doesn't mention that. However, the given code includes assert.h. So perhaps the code should include an assert to check that n is not zero. But the problem says to return the number of divisors of a given integer. So, maybe the function is intended to handle n=0. But how?
+
+But since the function returns a long, which is a finite type, perhaps the function is intended for n>0. So, perhaps the code should handle n_abs as the absolute value of n, and then proceed.
+
+So, in code:
+
+long divisor(long n) {
+
+    long n_abs = abs(n);
+
+    if (n_abs == 0) {
+
+        return 0; // or some value, but not sure.
+
+    }
+
+    long count = 1;
+
+    for (long i = 2; i * i <= n_abs; ++i) {
+
+        if (n_abs % i == 0) {
+
+            long exponent = 0;
+
+            while (n_abs % i == 0) {
+
+                exponent++;
+
+                n_abs /= i;
+
+            }
+
+            count *= (exponent + 1);
+
+        }
+
+    }
+
+    if (n_abs > 1) {
+
+        count *= 2;
+
+    }
+
+    return count;
+
+}
+
+Wait, but in the code above, when we process each i, we divide n_abs by i^exponent. So, for example, in the loop for i=2, we check if i divides n_abs, and then count the exponent. Then divide n_abs by i^exponent. So, the code in the loop is:
+
+for (long i = 2; i*i <= n_abs; ++i) {
+
+    if (n_abs % i == 0) {
+
+        long exponent = 0;
+
+        while (n_abs % i == 0) {
+
+            exponent++;
+
+            n_abs /= i;
+
+        }
+
+        count *= (exponent + 1);
+
+    }
+
+}
+
+But wait, the loop is checking i*i <= n_abs. However, after dividing n_abs by i^exponent, the value of n_abs may have changed. So, for example, after processing i=2, the n_abs may be smaller than i*i. So, the loop will continue for higher i's. But the loop condition is checked each time.
+
+Wait, the loop is for (long i = 2; i*i <= n_abs; ++i). So, for example, when i increases, but after processing, n_abs may have been reduced. So the loop will check i*i <= n_abs each time.
+
+But in the code, the loop is not a for loop with a fixed upper bound. So, for example, after processing i=2, the n_abs may be 3, and then i increments to 3. Then i*i is 9, which is larger than 3, so the loop stops. Then, the code checks if n_abs >1, which is true, so multiply count by 2.
+
+So the code should work.
+
+But let's test with n_abs = 6.
+
+Initially, count =1.
+
+i=2: 2*2 =4 <=6. n_abs%2 ==0. exponent=0.
+
+Loop:
+
+n_abs is 6. 6%2=0 → exponent=1, n_abs=3.
+
+Again, 3%2 !=0. So exponent is 1. count *= 1+1 → 2. Now n_abs is 3.
+
+Then i increments to 3. Now i*i is 9, which is larger than 3. So loop ends. Then check if n_abs>1 (3>1 → yes). Multiply count by 2 → 2*2=4. Which is correct.
+
+Another test case: n_abs=4.
+
+count=1.
+
+i=2: 2*2=4 <=4. n_abs%2 ==0.
+
+exponent=0 → loop:
+
+n_abs=4/2=2 → exponent=1.
+
+n_abs=2/2=1 → exponent=2. So count *= 2+1=3. Now count is 3. Then i increments to 3. i*i=9 >1. loop ends. n_abs is 1, so no multiplication. So returns 3. Which is correct (divisors are 1,2,4 → 3 divisors).
+
+Another test case: n_abs=12. The code would process i=2, then i=3.
+
+Initially, count is 1.
+
+i=2: 2*2=4 <=12. 12%2=0 → exponent=0.
+
+Loop:
+
+12/2=6 → exponent=1.
+
+6/2=3 → exponent=2. Now n_abs=3. count *= 2+1=3 → count is 3.
+
+Then i increments to 3. i*i=9 <=3? No. So loop ends. Then check if n_abs>1 (3>1 → yes). Multiply count by 2 → 3*2=6. Which is correct.
+
+So the code seems to work.
+
+But what about n_abs=1? Then, the loop for i=2 starts. i*i=4 >1 → loop doesn't run. Then check if n_abs>1 (1>1 → no). So count remains 1. Which is correct, since 1 has 1 divisor.
+
+Another case: n_abs=2. The loop for i=2: i*i=4>2 → loop doesn't run. Then check if n_abs>1 → yes. Multiply count by 2 → 1*2=2. Which is correct (divisors 1 and 2).
+
+So the code seems to work.
+
+So the code for the function is as follows.
+
+But wait, in the code, when we process i from 2, but what if n_abs is 0? Well, earlier code checks if n_abs is 0 and returns 0.
+
+But the code starts with n_abs = abs(n). So if n is 0, then n_abs is 0. So the code returns 0. But the problem says to return the number of divisors of a given integer. For n=0, the number of divisors is infinite. So returning 0 may not be correct. However, the problem may not require handling that case. So perhaps the code should handle n_abs=0.
+
+But given that the problem may not require that, perhaps the code is intended for n>0. So, the code as written would return 0 for n=0. But perhaps the function should return 0 for n=0. But since the problem statement doesn't specify, perhaps that's acceptable.
+
+So the code as written would handle n=0 by returning 0, but that's not correct. However, given that the problem may not require that, perhaps the code is acceptable.
+
+Now, the code in the function:
+
+But in C++, the abs function for long is available in <cstdlib>, but the code includes <bits/stdc++.h> which includes <cstdlib>, so that's okay.
+
+But in the given code, the includes are:
+
+#include<assert.h>
+#include<bits/stdc++.h>
+
+So, the code includes <bits/stdc++.h>, which is a non-standard header but commonly used in competitive programming. So, the code should be okay.
+
+Now, the code for the function:
+
+long divisor(long n) {
+
+    long n_abs = abs(n);
+
+    if (n_abs == 0) {
+
+        return 0;
+
+    }
+
+    long count = 1;
+
+    for (long i = 2; i * i <= n_abs; ++i) {
+
+        if (n_abs % i == 0) {
+
+            long exponent = 0;
+
+            while (n_abs % i == 0) {
+
+                exponent++;
+
+                n_abs /= i;
+
+            }
+
+            count *= (exponent + 1);
+
+        }
+
+    }
+
+    if (n_abs > 1) {
+
+        count *= 2;
+
+    }
+
+    return count;
+
+}
+
+But wait, in the loop, the condition is i*i <= n_abs. However, after the first iteration, n_abs may have been reduced. For example, if n_abs is 4, then i starts at 2. i*i is 4, which is <=4. So the loop runs. After processing i=2, n_abs becomes 1. Then, the loop increments i to 3. Then i*i is 9, which is larger than 1. So the loop stops. Then, since n_abs is 1, the code does not multiply by 2. So returns 3, which is correct.
+
+But what if the original n_abs is 1? Then, the loop for i=2 is not entered. Then, since n_abs is 1, which is not >1, the code returns 1. Which is correct.
+
+Another test case: n_abs=6. As before, returns 4.
+
+So the code seems correct.
+
+But what about when n_abs is a perfect square? For example, n_abs=9. Then, i=2: 2*2=4 <=9. 9%2 !=0. So loop continues. i=3: 3*3=9 <=9. 9%3 ==0. exponent=0. Then, 9/3=3 → exponent=1. 3/3=1 → exponent=2. So count *= 2+1=3. Then n_abs is 1. Then the loop continues. i increments to 4. 4*4=16>1. So loop stops. Then, n_abs is 1, so no multiplication. So count is 3. Which is correct (divisors are 1,3,9 → 3 divisors).
+
+So the code works.
+
+Now, the code has to be written as the function. So the code is:
+
+#include<assert.h>
+#include<bits/stdc++.h>
+// Write a C++ function to find the number of divisors of a given integer.
+long divisor(long n) {
+    long n_abs = abs(n);
+    if (n_abs == 0) {
+        return 0;
+    }
+    long count = 1;
+    for (long i = 2; i * i <= n_abs; ++i) {
+        if (n_abs % i == 0) {
+            long exponent = 0;
+            while (n_abs % i == 0) {
+                exponent++;
+                n_abs /= i;
+            }
+            count *= (exponent + 1);
+        }
+    }
+    if (n_abs > 1) {
+        count *= 2;
+    }
+    return count;
+}
+
+But wait, the code in the function uses the abs function. In C++, the abs function for long is available in <cstdlib>, which is included via <bits/stdc++.h>, so that's okay.
+
+But the code includes <bits/stdc++.h> which is a non-standard header, but it's allowed here.
+
+So the code is correct.
+
+Another edge case: n = 1 → returns 1. Which is correct.
+
+Another case: n = -6 → n_abs is 6. The code returns 4, which is correct.
+
+So the code should work.
+</think>

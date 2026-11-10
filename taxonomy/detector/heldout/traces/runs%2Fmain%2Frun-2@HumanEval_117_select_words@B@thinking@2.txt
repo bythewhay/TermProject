@@ -1,0 +1,175 @@
+<think>
+Okay, I need to translate the given Python function into C++17. Let me first understand what the Python code does.
+
+The function select_words takes a string s and an integer n. It splits the string into words, then for each word, counts the number of non-vowel characters. If the count equals n, the word is added to the result list. The vowels are a, e, i, o, u, and the check is case-insensitive.
+
+So, in C++, the function signature is given as std::vector<std::string> select_words(std::string s, long n). I need to make sure that the behavior is exactly the same.
+
+First, splitting the string into words. In Python, s.split() splits by whitespace. In C++, I can use std::istringstream to split the string into words. So, I'll create an istringstream object, then extract each word using >>.
+
+Next, for each word, count the non-vowel characters. The vowels are a, e, i, o, u. The Python code checks if the lowercase version of the character is not in vowels. So in C++, I'll have a set containing the vowels. For each character in the word, convert it to lowercase (using tolower from <cctype>), then check if it's not in the vowels set. Increment the count if it's not.
+
+Then, if the count equals n, add the word to the result vector.
+
+Now, handling the parameters. The Python function uses int for n, but the C++ function uses long. Since in C++, long is a different type than int, but in the context of the problem, it's probably okay. However, the parameter is passed as long, so the code should use long for n.
+
+Wait, the Python code uses int for n, but the C++ function signature uses long. The user specified that the C++ function must use that signature, so I have to follow that.
+
+Now, for the code:
+
+Include necessary headers. The code will need <string>, <vector>, <sstream>, <cctype>, and <set> for the vowels.
+
+In the function:
+
+- Create a set of vowels: {'a', 'e', 'i', 'o', 'u'}, but in C++ it's a std::set<char> or maybe a std::unordered_set for faster lookups. However, since the set is small, the difference is negligible. So, create a set with those vowels.
+
+- Split the input string s into words. Use istringstream.
+
+- Iterate over each word, count the non-vowels.
+
+Wait, the Python code uses c.lower() not in vowels. So, in C++, for each character in the word, convert to lowercase, then check if it's not in the vowels set. So, for (char c : word) { ... }
+
+But in C++, the tolower function takes a char and returns the lowercase version. So, for each character, we can do std::tolower(c), then check if it's not in the vowels set.
+
+So, the code:
+
+std::vector<std::string> select_words(std::string s, long n) {
+    std::set<char> vowels = {'a', 'e', 'i', 'o', 'u'};
+    std::istringstream iss(s);
+    std::string word;
+    std::vector<std::string> result;
+    while (iss >> word) {
+        long count = 0;
+        for (char c : word) {
+            if (std::tolower(c) not_in vowels) {
+                count++;
+            }
+        }
+        if (count == n) {
+            result.push_back(word);
+        }
+    }
+    return result;
+}
+
+Wait, but in C++, the 'not_in' is not a keyword. So, the condition is: if (std::tolower(c) is not in vowels). So, the code would be:
+
+if (vowels.find(std::tolower(c)) == vowels.end()) { ... }
+
+So, the code inside the loop for each character:
+
+for (char c : word) {
+    char lower_c = std::tolower(c);
+    if (vowels.find(lower_c) == vowels.end()) {
+        count++;
+    }
+}
+
+Yes. So that's the correct way.
+
+Now, putting it all together.
+
+Also, note that in C++, the parameters are passed by value. So the function takes a std::string s, which is a copy. That's okay.
+
+Now, the code:
+
+#include <string>
+#include <vector>
+#include <sstream>
+#include <cctype>
+#include <set>
+
+std::vector<std::string> select_words(std::string s, long n) {
+    std::set<char> vowels = {'a', 'e', 'i', 'o', 'u'};
+    std::istringstream iss(s);
+    std::string word;
+    std::vector<std::string> result;
+    while (iss >> word) {
+        long count = 0;
+        for (char c : word) {
+            char lower_c = std::tolower(c);
+            if (vowels.find(lower_c) == vowels.end()) {
+                count++;
+            }
+        }
+        if (count == n) {
+            result.push_back(word);
+        }
+    }
+    return result;
+}
+
+Wait, but the function signature in C++ is given as std::vector<std::string> select_words(std::string s, long n). So, the code should not have any includes, but the user probably expects that the code is self-contained. However, the user didn't specify including headers, but since the code is to be written as a standalone function, the headers must be included.
+
+But the user's instruction says to return the complete C++ function (signature and body) in one code block. So, the code must include all necessary headers.
+
+Wait, but the user didn't mention including headers, but the code will need them. So, the code must include the necessary headers. However, the problem says that the user wants the function, not the entire program. So, the code should include the necessary headers.
+
+But the user's example shows that the code is written as a function, so the code must include the headers required for the function to compile.
+
+So, the code must include <string>, <vector>, <sstream>, <cctype>, and <set>.
+
+So, the code block would have those includes. However, the user's instruction says to return the complete C++ function (signature and body) in one code block. So, the code must include all necessary headers.
+
+But the user's example code block in the problem shows that the Python code is given, and the C++ code must be written with the given signature.
+
+So, the final code would be:
+
+#include <string>
+#include <vector>
+#include <sstream>
+#include <cctype>
+#include <set>
+
+std::vector<std::string> select_words(std::string s, long n) {
+    std::set<char> vowels = {'a', 'e', 'i', 'o', 'u'};
+    std::istringstream iss(s);
+    std::string word;
+    std::vector<std::string> result;
+    while (iss >> word) {
+        long count = 0;
+        for (char c : word) {
+            char lower_c = std::tolower(c);
+            if (vowels.find(lower_c) == vowels.end()) {
+                count++;
+            }
+        }
+        if (count == n) {
+            result.push_back(word);
+        }
+    }
+    return result;
+}
+
+But wait, the C++ code uses long for n. In Python, n is an int. But the user's C++ function uses long. So, the code is correct as per the given signature.
+
+Now, check if the code behaves exactly like the Python function. For example, if the input string is "Hello world", split into ["Hello", "world"], then for each word, count non-vowels. Let's see:
+
+For "Hello": H (not vowel), e (vowel), l (not), l (not), o (vowel). So non-vowels count is 3. So if n is 3, it's included.
+
+In the C++ code, the same logic applies. The code should handle that correctly.
+
+Another test case: word is "a", n is 0. Then count is 0, so included.
+
+So the code should be correct.
+
+Now, make sure that the code uses the correct types. The function parameters are std::string and long. The code uses long for count, which is correct.
+
+Yes, this should be the correct translation.
+</think>
+
+============================== PROMPT PYTHON (not part of the reasoning) ==============================
+from typing import List
+
+def select_words(s: str, n: int) -> List[str]:
+    vowels = {'a', 'e', 'i', 'o', 'u'}
+    words = s.split()
+    result = []
+    for word in words:
+        count = 0
+        for c in word:
+            if c.lower() not in vowels:
+                count += 1
+        if count == n:
+            result.append(word)
+    return result

@@ -1,0 +1,10 @@
+[
+ {
+  "role": "system",
+  "content": "You are an expert programmer. Respond with exactly one fenced code block and no other text."
+ },
+ {
+  "role": "user",
+  "content": "Translate the following Python 3 function to C++17. The C++ function must behave exactly like the Python function for every input, and must use this signature:\n\n```cpp\nlong choose_num(long x, long y)\n```\n\nReturn the complete C++ function (signature and body) in one ```cpp code block. Do not include a main function, tests, or example usage.\n\n```python\ndef choose_num(x: int, y: int) -> int:\n    if x > y:\n        return -1\n    max_even = y if y % 2 == 0 else y - 1\n    if max_even >= x:\n        return max_even\n    else:\n        return -1\n```"
+ }
+]

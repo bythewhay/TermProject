@@ -1,0 +1,10 @@
+[
+ {
+  "role": "system",
+  "content": "You are an expert programmer. Respond with exactly one fenced code block and no other text."
+ },
+ {
+  "role": "user",
+  "content": "Complete the following C++17 function. Keep the function signature exactly as given.\nReturn the complete function (signature and body) in one ```cpp code block. Do not include a main function, tests, or example usage.\n\n```cpp\n#include<assert.h>\n#include<bits/stdc++.h>\n// Write a function to convert all possible convertible elements in a vector of vectors to floats.\nstd::vector<std::tuple<float, float>> list_to_float(std::vector<std::tuple<std::string, std::string>> test_list) {\n```"
+ }
+]
