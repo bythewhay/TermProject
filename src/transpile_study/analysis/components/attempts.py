@@ -1,6 +1,7 @@
 """One Attempt per (task, condition, configuration, run), built from a run's JSONL records."""
 from __future__ import annotations
 
+import re
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -33,18 +34,25 @@ class Attempt:
     truncated_calls: int
 
 
+# The main run compiled py2many's output with -I/opt/include, which misses cppitertools' headers; such a
+# compile measured only the failed #include (report/notes.md, "Harness error: cppitertools include path").
+CPPITERTOOLS_MISSING = re.compile(r"cppitertools/\S+\.hpp: No such file or directory")
+
+
 def eval_history(path: Path, current: dict[tuple, dict]) -> tuple[dict[tuple, dict], dict[tuple, dict]]:
     """(latest evals, original evals). A redo re-evaluates everything and archives the old file as
     evals.<timestamp>.jsonl; the new evals.jsonl is partial only when the redo was interrupted. So the
     latest are the archives in order with the current file on top, and the originals are the oldest
-    record per key, which keeps the first compile and test times."""
+    record per key, which keeps the first compile and test times. A record that failed on the missing
+    cppitertools headers is never an original, so its key takes the redo's times."""
     latest: dict[tuple, dict] = {}
     originals: dict[tuple, dict] = {}
     archives = [by_key(JsonlLog(a).records(), EVAL_KEY) for a in sorted(path.glob("evals.*.jsonl"))]
     for evals in [*archives, current]:
         for key, rec in evals.items():
             latest[key] = rec
-            originals.setdefault(key, rec)
+            if not CPPITERTOOLS_MISSING.search(rec.get("log") or ""):
+                originals.setdefault(key, rec)
     return latest, originals
 
 

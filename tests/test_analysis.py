@@ -268,6 +268,25 @@ def test_redo_times_fill_in_when_the_original_had_none(tmp_run):
     assert a.seconds["compile"] == 9.0 and a.seconds["test"] == 8.0
 
 
+def test_an_original_that_failed_on_the_cppitertools_include_gives_no_times(tmp_run):
+    # the main run's -I/opt/include missed cppitertools' headers, so its compile time measured only the
+    # failed #include (report/notes.md, "Harness error: cppitertools include path")
+    evals = [e for e in map(json.loads, (tmp_run / "evals.jsonl").read_text().splitlines())]
+    for e in evals:
+        if (e["task_id"], e["condition"]) == ("t2", "A"):
+            e.update(outcome="compile_error", compile_s=0.02, test_s=None,
+                     log="main.cpp:2:10: fatal error: cppitertools/range.hpp: No such file or directory\n")
+    (tmp_run / "evals.jsonl").rename(tmp_run / "evals.20261023T120000123456.jsonl")
+    write(tmp_run, "evals.20261023T120000123456.jsonl", evals)
+    write(tmp_run, "evals.jsonl", [ev("t2", "A", "pass", compile_s=9.0, test_s=8.0, redo=True),
+                                   ev("t2", "C0", "pass", compile_s=9.0, test_s=8.0, redo=True)])
+    attempts = build_attempts([tmp_run], TASKS, ["c1"])
+    a = pick(attempts, "t2", "A")
+    assert a.passed and a.seconds["compile"] == 9.0 and a.seconds["test"] == 8.0
+    c0 = pick(attempts, "t2", "C0")
+    assert c0.passed and c0.seconds["compile"] == 1.0 and c0.seconds["test"] == 0.5   # Decision 20 otherwise
+
+
 def test_s1_python_passed_only_has_stage1s_that_produced_python(tmp_run):
     evals = [json.loads(line) for line in (tmp_run / "evals.jsonl").read_text().splitlines()]
     evals = [e for e in evals if e["condition"] != "S1_python"]
