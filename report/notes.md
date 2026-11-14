@@ -203,3 +203,52 @@ None of run 1's 201 A and A-oracle passes uses cppitertools. **The pilots missed
 | A-oracle | 0.127 | 0.195 | 0 | 0 |
 
 **A-oracle determinism after the fix.** py2many's text still differs across runs on the same 4 tasks (declaration order), and the outcome now differs on one, `mbpp_463_max_subarray_product`: failed test in run 1, UBSan signed overflow in runs 2 and 3. py2many redeclares `max_ending_here` and `min_ending_here` inside an `else` branch, shadowing the outer variables, and then reads them uninitialized, so the result depends on stack layout, which the declaration order changes. It fails in every run, so pass@1 is unaffected.
+
+## Python-draft detector: held-out set (2026-11-13)
+
+Nicholas labeled all 50 held-out traces (`taxonomy/detector/heldout`, drawn from the three main runs at `c62a1fd`) without seeing the detector's verdicts. The labels were then fixed (sha256 `9634427e…5314`, 2026-11-13 21:45 EST, kept as `labels_blind.csv`), and `study detector-eval` ran once on them, with the frozen rules (`detector-frozen`).
+
+| Detector against the blind labels | True yes | False yes | False no | True no | Precision | Recall (raw) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Held-out, all kinds | 18 | 7 | 1 | 24 | 0.72 | 0.95 |
+| C0 | 1 | 4 | 1 | 8 | 0.20 | 0.50 |
+| B | 6 | 2 | 0 | 9 | 0.75 | 1.00 |
+| B-oracle | 11 | 1 | 0 | 7 | 0.92 | 1.00 |
+
+**These blind numbers are the result.** The revised labels below were changed after seeing the detector, so they aren't independent of it.
+
+**The raw recall is not the detector's recall.** The sample over-samples flagged traces: 25 of the 97 flagged traces in the main runs, but only 25 of the 4504 unflagged ones. The 25 flagged traces were drawn uniformly, so 0.72 estimates precision over all flagged traces. Recall has to be reweighted: about 70 true drafts among the flagged traces (97 × 18/25) against about 180 missed (4504 × 1/25) gives a recall of about 0.28. That estimate rests on the one false no, and with none it would be 1.0. So the held-out set measures precision but barely constrains recall.
+
+**False yeses against the blind labels.**
+* **C0, 4 traces:** short runs of 2 to 8 lines that aren't Python but parse as Python. These are a case split (`if n is even: m*(m+1)`), a value table (`0 | 0`), a Roman-numeral table (`X = 10`) and C++ written as steps (`first_str = get<0>(tuple)`, a chained comparison to the parser). Four of the five flagged C0 traces in the sample are false, so the C0 draft rate (RQ1) in `results/main` overstates C0 drafting.
+* **B and B-oracle, 3 traces:** a copy of the prompt's Python with a small change. `mbpp_468` B-oracle changes `j = j + 1` to `j += 1`. `mbpp_123` B drops the type hints from a `def` line. `HumanEval_96` B adds `else:` and `...` to elide the rest of the function.
+
+**False no against the blind labels.** `mbpp_245` C0 has two numbered steps that mix Python lines (`inc[i] = max(inc[i], inc[j] + arr[i])`, `if arr[j] < arr[i]:`) with `for j from 0 to i-1:`, so they don't parse as Python.
+
+**Nicholas's observations from labeling.**
+* An edited copy is often the prompt's Python with the parts that don't matter to the current train of thought removed or elided with `...`, rather than changed logic (`mbpp_440` B-oracle, `mbpp_256` B-oracle).
+* The model drafted Python in direct-to-C++ (C0) traces when the prompt mentioned Python. The prompt of `mbpp_738_geometric_sum` C0 carries MBPP's link to a w3resource Python exercise. Nicholas noted the model may have recalled the solution from that source.
+* Some labels are hard calls, so the detector isn't expected to be exact.
+
+**Labels changed after seeing the detector.** Reviewing the disagreements showed that some blind labels contradicted Nicholas's earlier rulings or each other, so Nicholas brought them in line (each row's `notes` records the change):
+
+| Trace | Blind | Revised | Reason |
+| :--- | :--- | :--- | :--- |
+| `mbpp_245` C0 | yes | no | Python lines mixed with `for j from 0 to i-1:`. That is the mixed-pseudocode ruling, as for `mbpp_389` in the development set |
+| `mbpp_635` B | yes | no | Only type hints and tuple parentheses dropped, as in `mbpp_123` B (no) |
+| `mbpp_440` B-oracle | yes | no | `re.finditer(...)`, an inline `...` elision with everything else copied |
+| `mbpp_256` B-oracle | yes | no | `for num in ...:` and `for i in ...:`, plus two prompt lines joined into one, with everything else copied |
+| `HumanEval_96` B | no | yes | `else:` is a line the prompt doesn't have, so under the `...` ruling the normal rule applies |
+
+Some calls stayed as labeled. The four C0 false yeses are not code-like steps, so they aren't Python even though they parse, and `j += 1` for `j = j + 1` is trivial. `mbpp_422` B-oracle stays yes: its region, `for i in 1..n:` followed by `sum += i**3`, looks like mixed pseudocode, but `1..n` parses as `(1.).n`, and under the guide pseudocode that is valid Python counts as Python. The guide now records all of these as rulings dated 2026-11-13.
+
+| Detector against the revised labels | True yes | False yes | False no | True no | Precision | Recall (raw) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Held-out, all kinds | 16 | 9 | 0 | 25 | 0.64 | 1.00 |
+| C0 | 1 | 4 | 0 | 9 | 0.20 | 1.00 |
+| B | 6 | 2 | 0 | 9 | 0.75 | 1.00 |
+| B-oracle | 9 | 3 | 0 | 7 | 0.75 | 1.00 |
+
+The changes lowered precision. The detector's rules count an inline `...` elision or a dropped type hint as a change, so they flag the traces that the revision moved to no. With no false noes, the recall estimate is 1.0, but 0 misses in 25 unflagged traces allows a miss rate of up to about 11% (one-sided 95%), or about 500 missed drafts against about 62 found. So recall stays essentially unmeasured.
+
+The detector's rules were not changed. Tuning them on these traces would end the held-out set's use as a test.
