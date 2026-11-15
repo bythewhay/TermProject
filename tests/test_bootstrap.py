@@ -1,4 +1,5 @@
 import csv
+import dataclasses
 import json
 import math
 import shutil
@@ -12,6 +13,7 @@ from test_analysis import TASKS, ev, tmp_run, write  # noqa: F401  (tmp_run is a
 from transpile_study.analysis.components.attempts import Attempt
 from transpile_study.analysis.components.bootstrap import paired_bootstrap
 from transpile_study.analysis.components.metrics import pass_at_1
+from transpile_study.analysis.components.tables import rq3_table
 from transpile_study.analysis.report import write_analysis
 
 
@@ -137,6 +139,28 @@ def test_rq3_has_one_sanity_line_for_the_configuration_independent_a_oracle(anal
     assert {r["comparison"] for r in rows} >= {"C0: thinking vs baseline", "B_oracle: thinking vs baseline"}
 
 
+def test_rq2_compares_b_with_a(analysed):
+    rows = [r for r in read_csv(analysed / "rq2.csv") if r["comparison"] == "baseline: B vs A"]
+    assert {(r["subset"], r["x"], r["y"]) for r in rows if r["metric"] == "pass@1"} == {
+        (s, "baseline/B", "baseline/A") for s in ("humaneval", "mbpp", "combined")}
+
+
+def test_rq3_compares_the_non_baseline_configurations_with_each_other():
+    # C0 passes 1 of 3 runs on every task at baseline, 2 with few-shot and 3 with thinking
+    attempts = [dataclasses.replace(a, config=config)
+                for config, k in (("baseline", 1), ("few-shot", 2), ("thinking", 3))
+                for a in side({f"t{i}": k for i in range(10)}, "C0")]
+    cfg = {"configurations": {"baseline": {}, "few-shot": {}, "thinking": {}}, "analysis": {"bootstrap": 30, "seed": 1}}
+    header, *body = rq3_table(attempts, cfg)
+    rows = [dict(zip(header, r)) for r in body]
+    assert {r["comparison"] for r in rows if r["comparison"].startswith("C0:")} == {"C0: few-shot vs baseline", "C0: thinking vs baseline",
+                                                                                    "C0: thinking vs few-shot"}
+    (line,) = [r for r in rows if r["comparison"] == "C0: thinking vs few-shot" and r["subset"] == "combined"
+               and r["metric"] == "pass@1"]
+    assert (line["x"], line["y"]) == ("thinking/C0", "few-shot/C0")
+    assert line["difference (x - y)"] == pytest.approx(1 / 3)
+
+
 def test_tokens_by_stage_splits_b_into_its_two_calls(analysed):
     rows = {(r["condition"], r["call"]): r for r in read_csv(analysed / "tokens_by_stage.csv") if r["configuration"] == "baseline"}
     assert set(rows) == {("C0", "C0"), ("A", "S1"), ("B", "S1"), ("B", "B"), ("B_oracle", "BO")}
@@ -239,11 +263,23 @@ def test_study_analyze_passes_sample_and_limit_on(monkeypatch, tmp_path):
     from transpile_study import cli
     from transpile_study.analysis import report
     seen = []
-    monkeypatch.setattr(report, "write_analysis", lambda *a: seen.append(a))
+    monkeypatch.setattr(report, "write_analysis", lambda *a, **k: seen.append((a, k)))
     monkeypatch.setattr(sys, "argv", ["study", "analyze", "--path", "runs/p/run-1", "--out", "r", "--sample", "s.json",
                                       "--limit", "3"])
     cli.main()
-    assert seen == [("configs/experiment.yaml", [Path("runs/p/run-1")], Path("r"), "s.json", 3)]
+    assert seen == [(("configs/experiment.yaml", [Path("runs/p/run-1")], Path("r"), "s.json", 3), {"header_fix": False})]
+
+
+def test_study_analyze_passes_header_fix_on(monkeypatch):
+    import sys
+
+    from transpile_study import cli
+    from transpile_study.analysis import report
+    seen = []
+    monkeypatch.setattr(report, "write_analysis", lambda *a, **k: seen.append(k))
+    monkeypatch.setattr(sys, "argv", ["study", "analyze", "--path", "runs/p/run-1", "--out", "r", "--header-fix"])
+    cli.main()
+    assert seen == [{"header_fix": True}]
 
 
 def test_task_issues_combine_the_harness_check_and_the_reference_check(tmp_path):
@@ -278,3 +314,15 @@ def test_task_issues_combine_the_harness_check_and_the_reference_check(tmp_path)
                                   "humaneval_x_detail"], ["hx", "pass", "", "", "failed_test", "assert"]])
     assert task_issues(old_harness, None) == {"hx": "HumanEval-X solution rejected"}
     assert task_issues(tmp_path / "missing.csv", None) is None
+
+
+def test_performance_table_gives_the_tokens_of_a_correct_attempt():
+    from dataclasses import replace
+
+    from transpile_study.analysis.components.tables import performance_table
+    rows = [replace(attempt("t1", 1, True), tokens={"input": 10, "reasoning": 0, "output": 30}),
+            replace(attempt("t2", 1, False), tokens={"input": 900, "reasoning": 0, "output": 0})]
+    header, *body = performance_table(rows, ["c1"])
+    (row,) = [dict(zip(header, r)) for r in body if r[2] == "combined"]
+    assert row["tokens per correct (total)"] == 940.0          # all cost over solved
+    assert row["tokens of a correct attempt (total)"] == 40.0  # the solved attempt alone

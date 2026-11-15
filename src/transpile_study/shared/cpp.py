@@ -28,6 +28,15 @@ def cpp_harness(cpp_prompt: str, cpp_tests: str) -> str:
     return "".join(ln + "\n" for ln in includes) + tests
 
 
+# The header-check sensitivity run (`study header-check`) puts this before a program that failed to compile,
+# so a missing standard header can no longer fail it. C0's prompts already carry the same line.
+HEADER_FIX = "#include <bits/stdc++.h>\n"
+
+
+def with_header(tu: str) -> str:
+    return HEADER_FIX + tu
+
+
 def assemble(generated: str, harness: str) -> str:
     return generated.rstrip("\n") + "\n\n" + harness.rstrip("\n") + "\n"
 

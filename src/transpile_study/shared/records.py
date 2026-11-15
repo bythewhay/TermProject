@@ -6,6 +6,7 @@ by the next append(), both with a warning, while corruption anywhere else is an 
 from __future__ import annotations
 
 import json
+import re
 import threading
 import warnings
 from collections.abc import Collection, Iterable, Sequence
@@ -17,7 +18,8 @@ CALL_KEY = ("task_id", "kind", "config", "run")
 ANNOTATION_KEY = ("task_id", "input", "config", "run")   # input "S1" | "reference"; config None for reference
 TRANSPILE_KEY = ANNOTATION_KEY
 EVAL_KEY = ("task_id", "condition", "config", "run")     # config None for A_oracle
-CONDITIONS = ("C0", "A", "B", "A_oracle", "B_oracle")   # the analysed conditions; evals also hold S1_python
+CONDITIONS = ("C0", "A", "B", "A_oracle", "B_oracle")
+HEADER_CHECK_FILE = "header_check.jsonl"   # `study header-check` records, beside evals.jsonl, never in it   # the analysed conditions; evals also hold S1_python
 
 
 def run_path(run_id: str, run: int | None) -> Path:
@@ -176,3 +178,25 @@ def eval_keys(state: RunState, tasks: Collection[str]) -> tuple[list[tuple], lis
         if (task, "reference", None, run) not in state.transpiles:
             incomplete((task, "A_oracle", None, run), "reference transpile")
     return [k for k in wanted if k not in state.evals], warns
+
+
+# The main run compiled py2many's output with -I/opt/include, which misses cppitertools' headers; such a
+# compile measured only the failed #include (report/notes.md, "Harness error: cppitertools include path").
+CPPITERTOOLS_MISSING = re.compile(r"cppitertools/\S+\.hpp: No such file or directory")
+
+
+def eval_history(path: Path, current: dict[tuple, dict]) -> tuple[dict[tuple, dict], dict[tuple, dict]]:
+    """(latest evals, original evals). A redo re-evaluates everything and archives the old file as
+    evals.<timestamp>.jsonl; the new evals.jsonl is partial only when the redo was interrupted. So the
+    latest are the archives in order with the current file on top, and the originals are the oldest
+    record per key, which keeps the first compile and test times. A record that failed on the missing
+    cppitertools headers is never an original, so its key takes the redo's times."""
+    latest: dict[tuple, dict] = {}
+    originals: dict[tuple, dict] = {}
+    archives = [by_key(JsonlLog(a).records(), EVAL_KEY) for a in sorted(path.glob("evals.*.jsonl"))]
+    for evals in [*archives, current]:
+        for key, rec in evals.items():
+            latest[key] = rec
+            if not CPPITERTOOLS_MISSING.search(rec.get("log") or ""):
+                originals.setdefault(key, rec)
+    return latest, originals

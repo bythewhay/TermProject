@@ -252,3 +252,25 @@ Some calls stayed as labeled. The four C0 false yeses are not code-like steps, s
 The changes lowered precision. The detector's rules count an inline `...` elision or a dropped type hint as a change, so they flag the traces that the revision moved to no. With no false noes, the recall estimate is 1.0, but 0 misses in 25 unflagged traces allows a miss rate of up to about 11% (one-sided 95%), or about 500 missed drafts against about 62 found. So recall stays essentially unmeasured.
 
 The detector's rules were not changed. Tuning them on these traces would end the held-out set's use as a test.
+
+## Header-fix sensitivity check (2026-11-14)
+
+**Finding.** C0's prompt is MultiPL-E's, which starts with `#include<assert.h>` and `#include<bits/stdc++.h>`, and the model copies those lines into its answer. The translation prompt gives only the target signature, and assembly puts the harness's includes after the generated code (design doc §4.9), so a translation that leaves out a header fails to compile. Compile errors whose log names a missing standard header are 32.8% of all baseline B attempts and 32.7% of B-oracle's, 17.8% and 19.5% under thinking, 0.8% and 1.5% under few-shot (HumanEval-X's examples carry `#include` lines), and at most 0.8% for C0. py2many leaves out headers too (A 20–22%, A-oracle 18%).
+
+**Check.** `study header-check` compiled and tested every main-run program that had failed to compile again, with `#include <bits/stdc++.h>` first: 6,204 programs over the three runs (2075, 2080, 2049), every compile failure, none skipped. Records are in `runs/main/run-*/header_check.jsonl`; `evals.jsonl` is untouched. `study analyze --header-fix` lays them over the run's evaluations (`results/header-fix/`). It ran with 10 sandboxes in parallel, not one: the median compile time of a newly passing program is 0.72 s for B and B-oracle against 0.67 s for passing programs in the main run (A 0.82 against 0.62), which includes parsing the larger header. **This is a sensitivity check, not the scoring track.** The frozen scoring rule (no repairs) stands, and `results/main` is still the result. It also stands in for a prompt fix only approximately: with the header in its prompt, the model's answers could differ in other ways.
+
+**Results (combined, 3-run mean, main → header fix).**
+
+| Condition | baseline pass@1 | few-shot pass@1 | thinking pass@1 | thinking tokens per correct |
+| :--- | :--- | :--- | :--- | :--- |
+| C0 | 0.691 → 0.696 | 0.680 → 0.680 | 0.790 → 0.798 | 3,869 → 3,830 |
+| A | 0.133 → 0.176 | 0.146 → 0.187 | 0.145 → 0.200 | 16,240 → 11,791 |
+| B | 0.344 → 0.646 | 0.624 → 0.662 | 0.615 → 0.782 | 8,090 → 6,365 |
+| A-oracle | 0.195 → 0.246 | same | same | 0 |
+| B-oracle | 0.437 → 0.767 | 0.754 → 0.778 | 0.670 → 0.863 | 4,205 → 3,264 |
+
+* **RQ2, B against C0:** the accuracy gap closes. pass@1 differences become −0.050 [−0.083, −0.016] (baseline), −0.018 [−0.051, +0.015] (few-shot) and −0.016 [−0.035, +0.003] (thinking). B still costs more per correct: +471 tokens and +2.5 s (baseline), +1,500 and +2.3 s (few-shot), +2,540 and +20.8 s (thinking), all intervals above 0. B's loss of correct stage-1 Python falls from 56/18/29% to 18/13/9%. Silent repair rises a little, to 4.7%, 4.8% and 2.4%.
+* **RQ2, B-oracle:** thinking B-oracle (0.863) passes more often than thinking C0 (0.798).
+* **RQ3 flips for translation.** Few-shot's gain over baseline for B and B-oracle was headers: it becomes +0.016 [−0.015, +0.049] and +0.011 [−0.015, +0.038]. Thinking now beats few-shot for B (+0.120 [0.085, 0.154]) and B-oracle (+0.085 [0.058, 0.111]), still at a higher cost. C0's comparisons barely move.
+* **RQ1:** unchanged (C0 and stage-1 Python barely move).
+* **A:** py2many's missing headers also hide passes, but A stays far below C0 (thinking −0.598 [−0.638, −0.560]).

@@ -7,10 +7,10 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from transpile_study.shared.config import load_config
-from transpile_study.shared.records import CONDITIONS, load_state
+from transpile_study.shared.records import CONDITIONS, eval_history, load_state
 from transpile_study.shared.tasks import load_selected_tasks
 
-from .components.attempts import build_attempts, eval_history
+from .components.attempts import build_attempts
 from .components.failure_causes import CAUSES, attempt_cause, compile_cause
 from .report import markdown_table, summary_tables, write_csv
 

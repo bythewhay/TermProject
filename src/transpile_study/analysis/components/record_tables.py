@@ -6,10 +6,9 @@ from collections import Counter, defaultdict
 from collections.abc import Sequence
 from pathlib import Path
 
-from transpile_study.shared.records import RunState, eval_keys, load_state, run_number
+from transpile_study.shared.records import RunState, eval_history, eval_keys, load_state, run_number
 from transpile_study.shared.units import plan_units, unit_done
 
-from .attempts import eval_history
 from .tables import Table
 
 

@@ -323,3 +323,20 @@ def test_wall_time_of_a_stage1_that_produced_no_code_is_the_s1_call(tmp_path):
     attempts = build_attempts([path], TASKS, ["c1"])
     assert pick(attempts, "t1", "A").wall_s == pytest.approx(4.0)
     assert pick(attempts, "t1", "B").wall_s == pytest.approx(4.0)
+
+
+def test_mean_of_solved_averages_cost_over_passed_attempts_only():
+    from transpile_study.analysis.components.metrics import mean_of_solved
+    rows = [make((10, 0, 0), run=1), make((30, 0, 0), run=1), make((500, 0, 0), run=1, passed=False),
+            make((5, 0, 0), run=2, passed=False)]
+    assert mean_of_solved(rows, total_tokens) == {1: 20.0, 2: None}
+
+
+def test_header_fix_takes_outcome_and_times_from_the_header_check(tmp_run):
+    write(tmp_run, "header_check.jsonl", [ev("t2", "C0", "pass", compile_s=2.0, test_s=0.3)])
+    assert not pick(build_attempts([tmp_run], TASKS, ["c1"]), "t2", "C0").passed
+    fixed = build_attempts([tmp_run], TASKS, ["c1"], header_fix=True)
+    c0 = pick(fixed, "t2", "C0")
+    assert c0.passed and c0.failure_step is None
+    assert (c0.seconds["compile"], c0.seconds["test"]) == (2.0, 0.3)
+    assert pick(fixed, "t2", "A").failure_step == "compile_error"   # not in the header check

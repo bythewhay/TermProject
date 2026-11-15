@@ -59,6 +59,7 @@ SECTIONS = [
     ("performance", "Performance: pass@1, tokens per correct, seconds per correct, wall time, truncation",
      "Per configuration and condition. Each metric shows its mean over runs, the per-run values and their range. "
      "Tokens and seconds per correct divide a run's whole cost, failures included, by its solved attempts. "
+     "Tokens of a correct attempt is the mean over a run's solved attempts alone, failures left out. "
      "Wall seconds (mean per attempt) span the condition's own steps: A from the stage-1 call to py2many, "
      "B from the stage-1 call to the B call less py2many (Decision 18)."),
     ("tokens_by_condition", "Tokens by kind", "Totals, and the median over tasks of a task's mean over its runs."),
@@ -79,8 +80,8 @@ SECTIONS = [
     ("rq1", "RQ1: C0 call vs S1 call",
      "Per-call tokens and time from the call records; pass rate is C0's against the stage-1 Python's. "
      "Differences are x minus y with a paired bootstrap 95% CI over tasks."),
-    ("rq2", "RQ2: does annotation or translation help?", "A and B against C0; A_oracle against B_oracle."),
-    ("rq3", "RQ3: thinking and few-shot against baseline",
+    ("rq2", "RQ2: does annotation or translation help?", "A and B against C0; B against A; A_oracle against B_oracle."),
+    ("rq3", "RQ3: thinking and few-shot against baseline and each other",
      ("Every condition with an LLM call. A_oracle makes none, so it is the same in every configuration; its one "
       "line gives its pass@1 and, as the difference, the spread of pass@1 across configurations (0 by construction).")),
     ("determinism", "A_oracle determinism across runs", "Annotated code, py2many output and outcome should not vary."),
@@ -112,7 +113,7 @@ def incomplete_block(completeness: list[list]) -> list[str]:
 
 
 def write_analysis(config_path: str, paths: Sequence[Path], out_dir: Path, sample: str | None = None,
-                   limit: int | None = None) -> None:
+                   limit: int | None = None, header_fix: bool = False) -> None:
     """summary.md and the tables' CSVs. `sample` and `limit` name the tasks the runs were meant to cover (as given
     to `study run`), against which completeness is counted; by default every task in the tasks file."""
     cfg = load_config(config_path)
@@ -124,7 +125,7 @@ def write_analysis(config_path: str, paths: Sequence[Path], out_dir: Path, sampl
     completeness = rt.completeness_table(paths, states, planned, configs)
     calls = {key: rec for s in states for key, rec in s.calls.items()}
 
-    attempts = build_attempts(paths, tasks, configs)
+    attempts = build_attempts(paths, tasks, configs, header_fix=header_fix)
     _require_unique_runs(attempts)
     s1 = s1_python_passed(paths, tasks)
     tables = summary_tables(attempts, cfg)
@@ -140,7 +141,7 @@ def write_analysis(config_path: str, paths: Sequence[Path], out_dir: Path, sampl
         "rq2": t.rq2_table(attempts, cfg),
         "rq3": t.rq3_table(attempts, cfg),
         "determinism": rt.determinism_table(paths),
-        "caps": t.cap_table({str(cap): build_attempts(paths, tasks, configs, cap=cap)
+        "caps": t.cap_table({str(cap): build_attempts(paths, tasks, configs, cap=cap, header_fix=header_fix)
                              for cap in cfg["analysis"]["caps"]}, configs),
     })
 
@@ -151,7 +152,10 @@ def write_analysis(config_path: str, paths: Sequence[Path], out_dir: Path, sampl
     if warning:
         print("\n".join(warning).rstrip(), flush=True)
     runs = sorted({a.run for a in attempts})
-    lines = ["# Analysis summary", "", *warning,
+    fix_note = (["**Header-fix sensitivity check, not the scoring track:** every program that failed to compile "
+                 "takes its outcome and times from `study header-check`, which compiled it again with "
+                 "`#include <bits/stdc++.h>` first.", ""] if header_fix else [])
+    lines = ["# Analysis summary", "", *fix_note, *warning,
              f"Run directories: {', '.join(map(str, paths))}. Runs: {', '.join(map(str, runs)) or 'none'}. "
              f"{len({a.task_id for a in attempts})} tasks, {len(attempts)} attempts. "
              f"Bootstrap: {cfg['analysis']['bootstrap']} draws, seed {cfg['analysis']['seed']}, resampling tasks with all their runs.", ""]

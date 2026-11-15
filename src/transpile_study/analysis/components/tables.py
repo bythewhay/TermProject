@@ -19,6 +19,7 @@ from .bootstrap import bootstrap
 from .metrics import (
     charged_seconds,
     generated_tokens,
+    mean_of_solved,
     outcome_breakdown,
     pass_at_1,
     per_correct,
@@ -77,6 +78,7 @@ def _spread_columns(name: str) -> list[str]:
 def performance_table(attempts: Sequence[Attempt], configs: Sequence[str]) -> Table:
     header = ["configuration", "condition", "subset", "tasks", "solved per run",
               *_spread_columns("pass@1"), *_spread_columns("tokens per correct (total)"),
+              *_spread_columns("tokens of a correct attempt (total)"),
               *_spread_columns("tokens per correct (generated)"), *_spread_columns("seconds per correct"),
               *_spread_columns("wall seconds"), *_spread_columns("truncation rate")]
     table = [header]
@@ -94,6 +96,7 @@ def performance_table(attempts: Sequence[Attempt], configs: Sequence[str]) -> Ta
                     config, condition, subset, len({a.task_id for a in rows}), "/".join(map(str, solved)),
                     *spread([s / len(r) for s, r in zip(solved, runs.values())]),
                     *spread(_cost_per_correct(rows, total_tokens)),
+                    *spread(list(mean_of_solved(rows, total_tokens).values())),
                     *spread(_cost_per_correct(rows, generated_tokens)),
                     *spread(_cost_per_correct(rows, charged_seconds)),
                     *spread(walls),
@@ -282,30 +285,30 @@ def comparison_rows(label: str, x: Sequence[Attempt], y: Sequence[Attempt], x_na
 
 
 def rq2_table(attempts: Sequence[Attempt], cfg: dict) -> Table:
-    """Does annotation or the translation call help? A and B against C0, and A_oracle against B_oracle."""
+    """Does annotation or the translation call help? A and B against C0, B against A, and A_oracle against B_oracle."""
     table = [COMPARISON_HEADER]
     for config in cfg["configurations"]:
-        for x, y in (("A", "C0"), ("B", "C0"), ("A_oracle", "B_oracle")):
+        for x, y in (("A", "C0"), ("B", "C0"), ("B", "A"), ("A_oracle", "B_oracle")):
             table += comparison_rows(f"{config}: {x} vs {y}", select(attempts, config, x), select(attempts, config, y),
                                      f"{config}/{x}", f"{config}/{y}", cfg)
     return table
 
 
 def rq3_table(attempts: Sequence[Attempt], cfg: dict) -> Table:
-    """Do thinking and few-shot help? Each configuration against baseline, in every condition with an LLM call.
-    A_oracle has none, so its comparisons would be identical by construction; one sanity line instead shows
+    """Do thinking and few-shot help? Each configuration against baseline, and the other configurations against
+    each other (a later one against an earlier one), in every condition with an LLM call. A_oracle has none, so its comparisons would be identical by construction; one sanity line instead shows
     its pass@1 and the spread of pass@1 across configurations, which must be 0."""
     configs = list(cfg["configurations"])
     base = baseline_config(configs)
+    others = [c for c in configs if c != base]
+    pairs = [(c, base) for c in others] + [(x, y) for i, y in enumerate(others) for x in others[i + 1:]]
     table = [COMPARISON_HEADER]
     for condition in CONDITIONS:
         if condition == "A_oracle":
             continue
-        for config in configs:
-            if config != base:
-                table += comparison_rows(f"{condition}: {config} vs {base}", select(attempts, config, condition),
-                                         select(attempts, base, condition), f"{config}/{condition}",
-                                         f"{base}/{condition}", cfg)
+        for x, y in pairs:
+            table += comparison_rows(f"{condition}: {x} vs {y}", select(attempts, x, condition),
+                                     select(attempts, y, condition), f"{x}/{condition}", f"{y}/{condition}", cfg)
     oracle = {config: rows for config in configs if (rows := select(attempts, config, "A_oracle"))}
     if oracle:
         rates = [pass_at_1(rows) for rows in oracle.values()]

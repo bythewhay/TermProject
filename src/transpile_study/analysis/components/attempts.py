@@ -1,14 +1,13 @@
 """One Attempt per (task, condition, configuration, run), built from a run's JSONL records."""
 from __future__ import annotations
 
-import re
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
 from transpile_study.shared.caps import simulate_cap
-from transpile_study.shared.records import CONDITIONS, EVAL_KEY, JsonlLog, RunState, by_key, load_state
+from transpile_study.shared.records import CONDITIONS, EVAL_KEY, HEADER_CHECK_FILE, JsonlLog, RunState, by_key, eval_history, load_state
 from transpile_study.shared.tasks import Task
 from transpile_study.shared.units import STEPS, step_key, step_table
 
@@ -32,28 +31,6 @@ class Attempt:
     wall_s: float | None        # wall time of the condition's own run steps (Decision 18, _wall_s)
     calls: int
     truncated_calls: int
-
-
-# The main run compiled py2many's output with -I/opt/include, which misses cppitertools' headers; such a
-# compile measured only the failed #include (report/notes.md, "Harness error: cppitertools include path").
-CPPITERTOOLS_MISSING = re.compile(r"cppitertools/\S+\.hpp: No such file or directory")
-
-
-def eval_history(path: Path, current: dict[tuple, dict]) -> tuple[dict[tuple, dict], dict[tuple, dict]]:
-    """(latest evals, original evals). A redo re-evaluates everything and archives the old file as
-    evals.<timestamp>.jsonl; the new evals.jsonl is partial only when the redo was interrupted. So the
-    latest are the archives in order with the current file on top, and the originals are the oldest
-    record per key, which keeps the first compile and test times. A record that failed on the missing
-    cppitertools headers is never an original, so its key takes the redo's times."""
-    latest: dict[tuple, dict] = {}
-    originals: dict[tuple, dict] = {}
-    archives = [by_key(JsonlLog(a).records(), EVAL_KEY) for a in sorted(path.glob("evals.*.jsonl"))]
-    for evals in [*archives, current]:
-        for key, rec in evals.items():
-            latest[key] = rec
-            if not CPPITERTOOLS_MISSING.search(rec.get("log") or ""):
-                originals.setdefault(key, rec)
-    return latest, originals
 
 
 def _at(record: dict, field: str) -> datetime:
@@ -176,12 +153,18 @@ def _attempt(state: RunState, originals: dict[tuple, dict], task: Task, conditio
 
 
 def build_attempts(paths: Sequence[Path], tasks: dict[str, Task], configs: Sequence[str],
-                   cap: int | None = None, exclude: Collection[str] = ()) -> list[Attempt]:
-    """Attempts from the run directories in `paths`, under a lower generation `cap` when given."""
+                   cap: int | None = None, exclude: Collection[str] = (), header_fix: bool = False) -> list[Attempt]:
+    """Attempts from the run directories in `paths`, under a lower generation `cap` when given. With
+    `header_fix`, a key in the run's header_check.jsonl takes that record's outcome and times (the
+    sensitivity check `study header-check`), so a missing standard header no longer fails it."""
     out: list[Attempt] = []
     for path in map(Path, paths):
         state = load_state(path)
         evals, originals = eval_history(path, state.evals)
+        if header_fix:
+            fixed = by_key(JsonlLog(path / HEADER_CHECK_FILE).records(), EVAL_KEY)
+            evals = {**evals, **fixed}
+            originals = {**originals, **fixed}
         out += _build(state, evals, originals, tasks, configs, cap, exclude)
     return out
 

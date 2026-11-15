@@ -1,0 +1,15 @@
+Translate the following Python 3 function to C++17. Reproduce the Python's behaviour for every input, including any behaviour that looks wrong: do not fix the Python. The C++ function must use exactly this signature, which is correct as given:
+
+```cpp
+#include<assert.h>
+#include<bits/stdc++.h>
+{{cpp_signature}}
+```
+
+The signature follows fixed type conventions, on purpose: Python int is long, float is float, str is std::string, bool is bool, List[T] is std::vector<T>, Tuple[...] is std::tuple<...>, and Dict[K, V] is std::map<K, V>. Where the Python would raise an exception, throw std::invalid_argument; inputs that make the Python raise are not tested.
+
+Output only the #include lines above and the function definition with exactly this signature, plus any helper functions it needs, in one ```cpp code block. Do not include a main function, tests, or example usage.
+
+```python
+{{python_code}}
+```

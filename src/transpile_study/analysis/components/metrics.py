@@ -36,6 +36,15 @@ def per_correct(attempts: Sequence[Attempt], cost: Callable[[Attempt], float]) -
     return out
 
 
+def mean_of_solved(attempts: Sequence[Attempt], cost: Callable[[Attempt], float]) -> dict[int, float | None]:
+    """Per run: the mean cost of a solved attempt, failures left out; None when nothing was solved."""
+    out: dict[int, float | None] = {}
+    for run, rows in _by_run(attempts).items():
+        solved = [cost(a) for a in rows if a.passed]
+        out[run] = fmean(solved) if solved else None
+    return out
+
+
 def pass_at_1(attempts: Sequence[Attempt]) -> float:
     runs = _by_run(attempts)
     return fmean(sum(a.passed for a in rows) / len(rows) for rows in runs.values()) if runs else 0.0
