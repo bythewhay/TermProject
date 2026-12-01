@@ -41,12 +41,17 @@ def main() -> None:
     p.add_argument("--config", default="configs/experiment.yaml")
     p.add_argument("--path", required=True, help="Run directory, e.g. runs/main/run-1")
     p.add_argument("--redo", action="store_true", help="Archive evals.jsonl and evaluate everything again")
+    p.add_argument("--redo-harness-errors", action="store_true",
+                   help="Evaluate again only the keys that failed on a known harness error (e.g. the 16 MB file size "
+                        "limit), appending to evals.jsonl")
 
     p = sub.add_parser("header-check", help="Sensitivity check: recompile a run's compile failures with <bits/stdc++.h> first "
                                             "(writes header_check.jsonl; evals.jsonl is untouched)")
     p.add_argument("--config", default="configs/experiment.yaml")
     p.add_argument("--path", required=True, help="Run directory, e.g. runs/main/run-1")
     p.add_argument("--workers", type=int, help="Parallel sandboxes (default: sandbox.evaluate_workers)")
+    p.add_argument("--redo-harness-errors", action="store_true",
+                   help="Check again only the keys whose check failed on a known harness error, appending")
 
     p = sub.add_parser("analyze", help="Summary tables and paired-bootstrap comparisons for one or more run directories")
     p.add_argument("--config", default="configs/experiment.yaml")
@@ -152,7 +157,12 @@ def main() -> None:
         stop.install()
         try:
             with run_lock(run_id_of(Path(args.path))):
-                status = evaluate_run(args.config, Path(args.path), args.redo, stop)
+                if args.redo_harness_errors:
+                    if args.redo:
+                        raise SystemExit("--redo and --redo-harness-errors are exclusive")
+                    status = evaluate_run(args.config, Path(args.path), False, stop, harness_errors_only=True)
+                else:
+                    status = evaluate_run(args.config, Path(args.path), args.redo, stop)
         except LockHeld as e:
             raise SystemExit(str(e)) from None
         if status == "incomplete":
@@ -168,7 +178,8 @@ def main() -> None:
 
         stop = StopFlag()
         stop.install()
-        status = header_check_run(args.config, Path(args.path), args.workers, stop)
+        status = header_check_run(args.config, Path(args.path), args.workers, stop,
+                                  harness_errors_only=args.redo_harness_errors)
         if status == "incomplete":
             raise SystemExit("header-check incomplete: some checks failed and stay unrecorded; rerun to retry them")
         print(f"header-check {status}" + ("; rerun the same command to resume" if status == "stopped" else ""))

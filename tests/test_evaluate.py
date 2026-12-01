@@ -316,3 +316,25 @@ def test_archive_names_do_not_collide(tmp_path, monkeypatch):
         (tmp_path / "evals.jsonl").write_text("x\n")
         stage.archive_evals(tmp_path)
     assert len(list(tmp_path.glob("evals.*.jsonl"))) == 2
+
+
+FSIZE_LOG = "g++: internal compiler error: File size limit exceeded signal terminated program cc1plus\n"
+
+
+def test_redo_harness_errors_appends_only_keys_that_failed_on_one(tmp_path, monkeypatch):
+    # the main run's 16 MB RLIMIT_FSIZE killed cc1plus (report/notes.md, "Harness error: file size limit");
+    # only those keys are evaluated again, appended to the run's own evals.jsonl, nothing archived
+    tried = []
+    run, cfgfile = _two_task_run(tmp_path, monkeypatch, lambda sb, cfg, tu, flags, standalone: tried.append(tu) or PASS)
+    old = [{"task_id": "t1", "condition": "C0", "config": "base", "run": 1, "outcome": "compile_error", "log": FSIZE_LOG},
+           {"task_id": "t2", "condition": "C0", "config": "base", "run": 1, "outcome": "compile_error", "log": "error: x"},
+           {"task_id": "t3", "condition": "C0", "config": "base", "run": 1, "outcome": "pass", "log": ""}]
+    (run / "evals.jsonl").write_text("".join(json.dumps(r) + "\n" for r in old))
+    assert stage.evaluate_run(str(cfgfile), run, sandbox=object(), harness_errors_only=True) == "finished"
+    assert len(tried) == 1 and "/*t1*/" in tried[0]
+    assert not list(run.glob("evals.*.jsonl"))
+    recs = [json.loads(line) for line in (run / "evals.jsonl").read_text().splitlines()]
+    assert recs[:3] == old and len(recs) == 4
+    assert (recs[3]["task_id"], recs[3]["outcome"], recs[3]["redo"]) == ("t1", "pass", True)
+    assert stage.evaluate_run(str(cfgfile), run, sandbox=object(), harness_errors_only=True) == "finished"
+    assert len(tried) == 1

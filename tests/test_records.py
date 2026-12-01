@@ -107,3 +107,12 @@ def test_records_with_unicode_line_separators_survive_a_round_trip(tmp_path):
     log.append(tricky)
     log.append({"text": "next"})
     assert log.records() == [tricky, {"text": "next"}]
+
+
+def test_a_file_size_limit_kill_is_a_harness_error_even_when_the_log_is_cut():
+    from transpile_study.shared.records import failed_on_harness_error
+    full = "note: here\ng++: internal compiler error: File size limit exceeded signal terminated program cc1plus\nPlease submit"
+    assert failed_on_harness_error({"log": full})
+    assert failed_on_harness_error({"log": "note: here\ng++: internal compiler error: "})   # head cut right there
+    assert not failed_on_harness_error({"log": "g++: internal compiler error: Segmentation fault\n"})
+    assert not failed_on_harness_error({"log": "main.cpp:3:1: error: expected ';'\n"})

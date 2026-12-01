@@ -8,22 +8,14 @@ mbpp_255_combinations_colors,mbpp,45,"compile_error, failed_test, transpiler_rej
 mbpp_278_count_first_elements,mbpp,45,compile_error,stub does not compile
 mbpp_294_max_val,mbpp,45,"compile_error, transpiler_rejection",stub does not compile
 mbpp_297_flatten_list,mbpp,45,"compile_error, truncation",stub does not compile
-mbpp_305_start_withp,mbpp,45,"compile_error, failed_test, sanitizer_error, transpiler_rejection",no
-mbpp_396_check_char,mbpp,45,"compile_error, failed_test",no
 mbpp_410_min_val,mbpp,45,"compile_error, transpiler_rejection",stub does not compile
-mbpp_440_find_adverb_position,mbpp,45,"compile_error, failed_test, transpiler_rejection, truncation",no
 mbpp_462_combinations_list,mbpp,45,"compile_error, transpiler_rejection, truncation",stub does not compile
 mbpp_563_extract_values,mbpp,45,"compile_error, transpiler_rejection",stub does not compile
 mbpp_568_empty_list,mbpp,45,"compile_error, transpiler_rejection",stub does not compile
 mbpp_579_find_dissimilar,mbpp,45,"compile_error, failed_test, sanitizer_error, transpiler_rejection",no
-mbpp_584_find_adverbs,mbpp,45,"compile_error, failed_test, transpiler_rejection",no
 mbpp_585_expensive_items,mbpp,45,"compile_error, transpiler_rejection",stub does not compile
-mbpp_607_find_literals,mbpp,45,compile_error,no
-mbpp_640_remove_parenthesis,mbpp,45,"compile_error, failed_test",no
 mbpp_65_recursive_list_sum,mbpp,45,"compile_error, transpiler_rejection",stub does not compile
 mbpp_67_bell_number,mbpp,45,"compile_error, failed_test, sanitizer_error, transpiler_rejection, truncation",no
 mbpp_724_power_base_sum,mbpp,45,"failed_test, sanitizer_error, transpiler_rejection",no
-mbpp_737_check_str,mbpp,45,compile_error,no
-mbpp_756_text_match_zero_one,mbpp,45,compile_error,no
 mbpp_769_Diff,mbpp,45,"compile_error, failed_test",no
 mbpp_783_rgb_to_hsv,mbpp,45,"compile_error, failed_test",no

@@ -20,6 +20,7 @@ from transpile_study.shared.records import (
     JsonlLog,
     by_key,
     eval_history,
+    failed_on_harness_error,
     load_state,
     now_iso,
     run_id_of,
@@ -29,17 +30,25 @@ from transpile_study.shared.tasks import load_selected_tasks
 
 
 def header_check_run(config_path: str, path: Path, workers: int | None = None, stop: StopFlag | None = None,
-                     sandbox: Sandbox | None = None) -> str:
-    """Recompile each compile_error key not yet in header_check.jsonl: "finished", "stopped" or Incomplete."""
+                     sandbox: Sandbox | None = None, harness_errors_only: bool = False) -> str:
+    """Recompile each compile_error key not yet in header_check.jsonl: "finished", "stopped" or Incomplete.
+    With `harness_errors_only`, recompile instead just the keys whose latest check failed on a harness error
+    (records.HARNESS_ERRORS), whatever their evaluation now says; the new records are appended and supersede
+    the old ones."""
     path = Path(path)
     cfg = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
     state = load_state(path)
     tasks = {t.task_id: t for t in load_selected_tasks(cfg["dataset"]["tasks_file"])}
     log = JsonlLog(path / HEADER_CHECK_FILE)
-    done_keys = set(by_key(log.records(), EVAL_KEY))
+    checked = by_key(log.records(), EVAL_KEY)
+    if harness_errors_only:
+        candidates = {k: rec for k, rec in checked.items() if failed_on_harness_error(rec)}
+    else:
+        candidates = {k: rec for k, rec in eval_history(path, state.evals)[0].items()
+                      if rec.get("outcome") == "compile_error" and k not in checked}
     keys = []
-    for key, rec in sorted(eval_history(path, state.evals)[0].items(), key=lambda kv: tuple(map(str, kv[0]))):
-        if rec.get("outcome") != "compile_error" or key in done_keys or key[0] not in tasks:
+    for key, rec in sorted(candidates.items(), key=lambda kv: tuple(map(str, kv[0]))):
+        if key[0] not in tasks:
             continue
         if eval_input(key, tasks[key[0]], state, cfg).tu is None:   # failed in the adapter, before compiling
             continue

@@ -45,7 +45,7 @@ sandbox:
   cpus: 1
   pids_limit: 256
   output_limit_bytes: 65536         # tail kept per stream
-  max_file_bytes: 16777216          # RLIMIT_FSIZE for every sandboxed process
+  max_file_bytes: 268435456         # RLIMIT_FSIZE for every sandboxed process; 16 MB killed cc1plus on std::regex with -g (report/notes.md)
   dataset_workers: 8                # untimed dataset preparation
   evaluate_workers: 1               # 1 = compile times measured without contention (Decision 14)
   timeouts_s: {python_tests: 10, righttyper: 30, transpile: 60, compile: 60, cpp_tests: 10}

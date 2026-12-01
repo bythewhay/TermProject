@@ -132,3 +132,17 @@ def test_harness_reference_survives_using_namespace_std(sandbox, cfg):   # harne
         "}\nint main() {\n    auto candidate = ::max_element;\n"
         "    assert(candidate((std::vector<long>({(long)1, (long)3, (long)2}))) == (3));\n}\n")
     assert evaluate_cpp(sandbox, cfg, assemble(gen, harness)).outcome == "pass"
+
+
+@pytest.mark.sandbox
+def test_std_regex_compiles_under_the_file_size_limit(sandbox, cfg):
+    # with -g, cc1plus's assembly for std::regex is ~26 MB; the main run's 16 MB RLIMIT_FSIZE killed it
+    # ("File size limit exceeded"; report/notes.md, "Harness error: file size limit")
+    gen = ("#include <regex>\n#include <string>\n"
+           "bool text_match_wordz(std::string text) {\n"
+           "    std::regex pattern(\"\\\\w*z.\\\\w*\");\n    return std::regex_search(text, pattern);\n}\n")
+    harness = cpp_harness("#include<assert.h>\n#include<bits/stdc++.h>\nbool text_match_wordz(std::string text) {\n",
+        "}\nint main() {\n    auto candidate = ::text_match_wordz;\n"
+        "    assert(candidate((\"pythonz.\")) == (true));\n    assert(candidate((\"  lang  .\")) == (false));\n}\n")
+    o = evaluate_cpp(sandbox, cfg, assemble(gen, harness))
+    assert o.outcome == "pass", o.log

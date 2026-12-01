@@ -1,7 +1,7 @@
-"""Figures and the failure-step table for the report, from results/main and the main run's records.
+"""Figures and the failure-step table for the report, from results/main, results/header-fix and the main run's records.
 
 Run from the repository root:  .venv/bin/python report/writeup/make_figures.py
-Writes report/writeup/figs/{cost_accuracy,failure_steps}.pdf and report/writeup/data/failure_steps.csv.
+Writes report/writeup/figs/{cost_accuracy,cost_accuracy_headers,failure_steps}.pdf and report/writeup/data/failure_steps.csv.
 """
 from __future__ import annotations
 
@@ -36,13 +36,40 @@ plt.rcParams.update({
 })
 
 
-def performance() -> dict[tuple[str, str], dict]:
-    rows = csv.DictReader(open(ROOT / "results/main/performance.csv"))
+def performance(results: str = "main") -> dict[tuple[str, str], dict]:
+    rows = csv.DictReader(open(ROOT / f"results/{results}/performance.csv"))
     return {(r["configuration"], r["condition"]): r for r in rows if r["subset"] == "combined"}
 
 
-def cost_accuracy(perf: dict) -> None:
-    """pass@1 against tokens per correct (log), one colour per condition, one marker per configuration."""
+def untranslatable_tasks() -> set[str]:
+    """Tasks whose reference solution py2many rejects (the same in every run)."""
+    sets = []
+    for path in RUNS:
+        recs = (json.loads(line) for line in open(path / "transpiles.jsonl"))
+        sets.append({r["task_id"] for r in recs if r["input"] == "reference" and r["status"] != "ok"})
+    assert all(s == sets[0] for s in sets), "reference rejections differ between runs"
+    return sets[0]
+
+
+def translatable_performance(header_fix: bool) -> dict[tuple[str, str], dict]:
+    """performance() for A and A-oracle on the tasks py2many can translate (report/notes.md)."""
+    from transpile_study.analysis.components.attempts import build_attempts
+    from transpile_study.analysis.components.tables import performance_table
+    from transpile_study.shared.config import load_config
+    from transpile_study.shared.tasks import load_selected_tasks
+
+    cfg = load_config(str(ROOT / "configs/experiment.yaml"))
+    tasks = {t.task_id: t for t in load_selected_tasks(str(ROOT / cfg["dataset"]["tasks_file"]))}
+    attempts = build_attempts(RUNS, tasks, CONFIGS, exclude=untranslatable_tasks(), header_fix=header_fix)
+    attempts = [a for a in attempts if a.condition in ("A", "A_oracle")]
+    head, *rows = performance_table(attempts, CONFIGS)
+    rows = [dict(zip(head, r)) for r in rows]
+    return {(r["configuration"], r["condition"]): r for r in rows if r["subset"] == "combined"}
+
+
+def cost_accuracy(perf: dict, name: str = "cost_accuracy", translatable: dict | None = None) -> None:
+    """pass@1 against tokens per correct (log), one colour per condition, one marker per configuration.
+    With `translatable`, A and A-oracle on the tasks py2many can translate are added as hollow markers."""
     fig, ax = plt.subplots(figsize=(3.45, 2.5))
     markers = {"baseline": "o", "few-shot": "s", "thinking": "^"}
     for i, cond in enumerate(["C0", "A", "B", "B_oracle"]):
@@ -54,19 +81,33 @@ def cost_accuracy(perf: dict) -> None:
         # direct label next to the thinking point (rightmost)
         x, y = pts[-1]
         ax.annotate(LABEL[cond], (x, y), xytext=(6, -3), textcoords="offset points", color=INK, fontsize=8)
+    if translatable:
+        colour = SERIES[1]   # A's colour
+        pts = [(float(translatable[c, "A"]["tokens per correct (total)"]), float(translatable[c, "A"]["pass@1"]))
+               for c in CONFIGS]
+        ax.plot(*zip(*pts), color=colour, lw=1, alpha=0.5, ls=(0, (2, 1.5)), zorder=1)
+        for c, (x, y) in zip(CONFIGS, pts):
+            ax.scatter(x, y, s=26, marker=markers[c], facecolor=SURFACE, edgecolor=colour, linewidth=1.1, zorder=3)
+        x, y = pts[-1]
+        ax.annotate("A, translatable", (x, y), xytext=(6, 1), textcoords="offset points", color=INK, fontsize=7)
+        top = float(translatable["baseline", "A_oracle"]["pass@1"])
+        ax.text(330, top + 0.02, f"A-oracle, translatable: pass@1 {top:.3f}", color=INK2, fontsize=6.5,
+                va="bottom")
+        ax.axhline(top, color=MUTED, lw=0.6, ls=(0, (1, 1.5)), zorder=0)
     ax.set_xscale("log")
     ax.set_xlim(300, 40000)
-    ax.set_ylim(0, 0.9)
+    ax.set_ylim(0, 1.0)   # header-fix thinking B-oracle reaches 0.904
     ax.set_xlabel("tokens per correct solution (log scale)")
     ax.set_ylabel("pass@1")
     ax.grid(True, which="major", color=GRID, lw=0.5)
     ax.set_axisbelow(True)
     handles = [plt.Line2D([], [], marker=m, ls="", color=INK2, markersize=5, label=c) for c, m in markers.items()]
-    ax.legend(handles=handles, loc="upper left", fontsize=7, handletextpad=0.2, borderaxespad=0.2)
-    ax.text(330, 0.215, "A-oracle: 0 tokens, pass@1 0.195", color=INK2, fontsize=6.5, va="bottom")
-    ax.axhline(0.195, color=MUTED, lw=0.6, ls=(0, (3, 2)), zorder=0)
+    ax.legend(handles=handles, loc="center right", fontsize=7, handletextpad=0.2, borderaxespad=0.2)
+    floor = float(perf["baseline", "A_oracle"]["pass@1"])
+    ax.text(330, floor + 0.02, f"A-oracle: 0 tokens, pass@1 {floor:.3f}", color=INK2, fontsize=6.5, va="bottom")
+    ax.axhline(floor, color=MUTED, lw=0.6, ls=(0, (3, 2)), zorder=0)
     fig.tight_layout(pad=0.3)
-    fig.savefig(OUT / "figs/cost_accuracy.pdf")
+    fig.savefig(OUT / f"figs/{name}.pdf")
     plt.close(fig)
 
 
@@ -155,5 +196,7 @@ if __name__ == "__main__":
     (OUT / "figs").mkdir(exist_ok=True)
     (OUT / "data").mkdir(exist_ok=True)
     cost_accuracy(performance())
+    cost_accuracy(performance("header-fix"), "cost_accuracy_headers", translatable_performance(header_fix=True))
     failure_figure(failure_steps())
-    print("wrote figs/cost_accuracy.pdf, figs/failure_steps.pdf, data/failure_steps.csv")
+    print("wrote figs/cost_accuracy.pdf, figs/cost_accuracy_headers.pdf, figs/failure_steps.pdf, "
+          "data/failure_steps.csv")

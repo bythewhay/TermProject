@@ -1,6 +1,6 @@
 # Follow-up experiment: a clarified translation prompt
 
-Status: proposed 2026-11-14, not run. It builds on the main run (`results/main`, `report/rq-findings.md`) and is written before any follow-up data exists, so its predictions count as prior.
+Status: proposed 2026-11-14, not run. It builds on the main run (`results/main`, `report/rq-findings.md`) and is written before any follow-up data exists, so its predictions count as prior. Main-run numbers were updated on 2026-11-30 after the file-size-limit fix (`report/notes.md`, "Harness error: file size limit").
 
 ## Why
 
@@ -24,7 +24,7 @@ Sampled sentences show three sources:
 
 A fourth gap is not deliberation but a missing line. C0's prompt is MultiPL-E's, which starts with `#include<bits/stdc++.h>`. The translation prompt gives only the signature, and assembly puts the harness's includes after the generated code, so they can't rescue it. Compile failures whose log names a missing standard header (`std::vector` not declared, and so on) make up 33% of all baseline B and B-oracle attempts, 18–20% under thinking, about 1% under few-shot (the examples carry `#include` lines) and under 1% for C0.
 
-Translation is where the detour loses: B's C++ fails on 18–56% of attempts whose stage-1 Python passed (`rq-findings.md`, RQ2). If much of the translation call's reasoning goes to questions a prompt could answer, the main run overstates B's unavoidable cost.
+Translation is where the detour loses: B's C++ fails on 17–54% of attempts whose stage-1 Python passed (`rq-findings.md`, RQ2). If much of the translation call's reasoning goes to questions a prompt could answer, the main run overstates B's unavoidable cost.
 
 ## Question
 
@@ -60,7 +60,7 @@ Part 5 fixes a failure, not a deliberation, and it will likely move pass@1 more 
 A pilot on the main run's 60-task pilot sample checks the prompt before the full run (see open item 1). After the pilot, the prompt is frozen and stored as `prompts/translate_py_cpp_clarified.txt`.
 
 **Prompt files** (written 2026-11-14, not yet used by any run):
-* `prompts/translate_py_cpp_headers.txt`: the frozen translation prompt plus C0's two `#include` lines above the signature, nothing else (a test holds it to that).
+* `prompts/translate_py_cpp_headers.txt`: the frozen translation prompt plus C0's two `#include` lines above the signature, nothing else (a test holds it to that). It keeps C0's output rule, "the complete C++ function (signature and body)", on purpose. C0's prompt has the same rule and never mentions headers, yet C0 misses a header in at most 0.8% of attempts, because the `#include` lines sit in the code block it completes and the model copies them. Adding "and the #include lines" would be a second change and make the prompt differ from C0's. The clarified prompt does say it, since it changes several things at once.
 * `prompts/translate_py_cpp_clarified.txt` (B) and `prompts/translate_py_cpp_clarified_oracle.txt` (B-oracle): all five parts. They differ only in the faithfulness line, so B-oracle needs its own template key; today B and B-oracle share `translate_py_cpp`.
 
 **Estimated cost of a headers-only rerun** (B and B-oracle, 3 configurations × 3 runs, 512 tasks, 9,216 calls), from the main run's own records:
@@ -86,7 +86,7 @@ All comparisons are follow-up minus main run, over the same tasks and runs, with
   * pass@1 for B and B-oracle;
   * tokens and seconds per correct for B as a whole pipeline (stage 1 + translation).
 * **Mechanism:**
-  * The loss rate: the share of attempts with passing stage-1 Python whose C++ fails. Main run: 56% baseline, 18% few-shot, 29% thinking.
+  * The loss rate: the share of attempts with passing stage-1 Python whose C++ fails. Main run: 54% baseline, 17% few-shot, 27% thinking.
   * The silent-repair rate. The faithfulness line is expected to push it toward zero. It was already 2–4%, so B gives up little.
   * Failure step (compile vs test) for the lost attempts.
 * **Deliberation:**
@@ -119,7 +119,23 @@ All comparisons are follow-up minus main run, over the same tasks and runs, with
 
 The header effect can be bounded without generating anything. Re-evaluate the main run's B and B-oracle C++ with `#include<bits/stdc++.h>` placed before it, counting only the attempts that failed on a missing header. It is an evaluation-only sensitivity check, reported apart from the frozen scoring track. It shows how many of those attempts would pass and so how much of B's loss is headers, before any GPU time is spent.
 
-**Done (2026-11-14), `results/header-fix`, `report/notes.md`.** With the header, thinking B's pass@1 goes from 0.615 to 0.782 and B-oracle's from 0.670 to 0.863, and B ties C0 on pass@1 in few-shot and thinking. B's loss of correct stage-1 Python falls from 56/18/29% to 18/13/9%. So headers explain most of the loss. What remains for the four deliberation parts is mainly cost: thinking B still spends 2,540 more tokens per correct than C0.
+**Done (2026-11-14), `results/header-fix`, `report/notes.md`.** With the header, thinking B's pass@1 goes from 0.631 to 0.798 and B-oracle's from 0.711 to 0.904, and B ties C0 on pass@1 in few-shot and thinking. B's loss of correct stage-1 Python falls from 54/17/27% to 16/12/7%. So headers explain most of the loss. What remains for the four deliberation parts is mainly cost: thinking B still spends 2,435 more tokens per correct than C0. (Numbers as updated 2026-11-30, after the file-size-limit fix.)
+
+## Pilot cost (estimated 2026-11-21)
+
+The pilot is one run of the main run's 60 pilot tasks (`configs/pilot.yaml`: stratified by dataset, seed 680; all 60 are in the 512-task set), B and B-oracle, under thinking. B translates main-run run 1's stage-1 Python for those tasks. The estimate uses the main run's own times for the same 60 tasks, per run:
+
+| Configuration | B calls | B-oracle calls | Evaluation (B and B-oracle) |
+| :--- | :--- | :--- | :--- |
+| thinking | 21.7 min | 22.7 min | 1.8 min |
+| few-shot | 1.2 min | 3.1 min | 1.6 min |
+| baseline | 0.9 min | 2.9 min | 1.7 min |
+
+* **Headers-only prompt, thinking:** about 44 minutes of generation and 2 of evaluation, about 50 minutes with server start-up.
+* **Clarified prompt, thinking:** about the same, or less if it cuts reasoning as predicted. Both prompts together: about 1.5 hours.
+* **Baseline and few-shot:** about 10 minutes more per prompt. They are cheap and also check extraction without thinking.
+* **Uncertainty:** thinking reasoning length. A 10% shift moves each prompt's estimate by about 5 minutes.
+* **Prerequisite:** the run mode that takes B's input from the main run's stage-1 code and tags calls by prompt version (see "What would change in the repo"). The pilot needs it as much as the full run does.
 
 ## Open items
 

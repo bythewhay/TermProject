@@ -1,6 +1,6 @@
 # Deterministic vs. Neural Transpilation (Python → C++)
 
-Term project for CSCI680: AI for Software Engineering. See [design_doc.md](design_doc.md) for the study design.
+Term project for CSCI680: AI for Software Engineering. See [design_doc.md](design_doc.md) for the study design and [report/writeup/main.pdf](report/writeup/main.pdf) for the report. **To check or replicate the results, start with [REPLICATION.md](REPLICATION.md).** This README is the operator's manual for every command.
 
 ## Layout
 
@@ -128,9 +128,13 @@ A truncated or unextractable S1 skips its RightTyper, py2many and B steps. The l
 ```bash
 .venv/bin/study evaluate --path runs/main/run-1          # compile and test every program not evaluated yet
 .venv/bin/study evaluate --path runs/main/run-1 --redo   # archive evals.jsonl as evals.<timestamp>.jsonl, evaluate all again
+.venv/bin/study evaluate --path runs/main/run-1 --redo-harness-errors   # evaluate again only keys that failed on a known harness error
+.venv/bin/study header-check --path runs/main/run-1 --workers 10        # sensitivity check: failed compiles again with <bits/stdc++.h> first
 ```
 
 One record per (task, condition, configuration, run) goes to `runs/<run-id>/run-<n>/evals.jsonl`; a failure is assigned to the first step it reaches (truncation, extraction, transpiler rejection, compile error, sanitizer error, timeout, failed test). Programs run one at a time by default, so compile times are uncontended. A sandbox error is retried three times; an evaluation that still fails, or fails with any other error, stays unrecorded, and the command then exits non-zero (`evaluate incomplete`). Rerun it to retry those. The analysis keeps the first compile and test times through a `--redo`.
+
+`--redo-harness-errors` appends new records (`redo: true`) for the keys whose latest record failed on a known harness error (`records.HARNESS_ERRORS`: the missing cppitertools headers, or g++ killed by the file-size limit), and archives nothing. Such a record never supplies a key's times. `header-check` writes `header_check.jsonl` and leaves `evals.jsonl` untouched; `study analyze --header-fix` lays it over the evaluations (`report/notes.md`, "Header-fix sensitivity check").
 
 ### Analysis
 
@@ -177,5 +181,5 @@ One record per (task, condition, configuration, run) goes to `runs/<run-id>/run-
 - **Start once, then resume:** a main run id is started once. `start` refuses an id that already has `control.json` or run records, so one run never mixes two commits; continue it with `resume`, or use a new run id (`pilot-` and `debug-` ids may start again). `start` and `resume` also refuse while another process (e.g. `study run`) holds the run's lock.
 - **Incomplete evaluation:** when an `evaluate-<n>` step leaves evaluations unrecorded (sandbox errors that outlived their retries), the run stops as `failed` ("N evaluations failed; resume to retry") before `analyze`, so the analysis never runs on missing records; `resume` retries them.
 - **Resume:** every stage skips work its records already hold, so `resume` walks the steps again from the start. It refuses while the run is still running, and for a main run (an id not starting with `pilot-` or `debug-`) when `configs/experiment.yaml` differs from the one recorded at `start`, a commit since then touches the frozen paths (the refusal names the files), or the sandbox image, llama.cpp version or model hash differs from the run's first session (below). Commits that touch only the write-up are fine.
-- **Status:** a `running` run whose process has gone (a crash, a reboot) shows as `died`, also when the kernel has since given its pid to an unrelated process (the pid must still be `study start --run-id <id>`); `resume` continues it. Each run shows units done/total (tasks × configurations × 3 + tasks), evals done/total (tasks × configurations × 5 + tasks), duplicate records (expected 0), and its last activity. The ETA uses the rate over the last 50 completed units (or evaluations).
+- **Status:** a `running` run whose process has gone (a crash, a reboot) shows as `died`, also when the kernel has since given its pid to an unrelated process (the pid must still be `study start --run-id <id>`); `resume` continues it. Each run shows units done/total (tasks × configurations × 3 + tasks), evals done/total (tasks × configurations × 5 + tasks), duplicate records (expected 0; after `evaluate --redo-harness-errors` or `header-check --redo-harness-errors`, which append, one per redone key), and its last activity. The ETA uses the rate over the last 50 completed units (or evaluations).
 - **Freeze:** `start` refuses a main run from uncommitted changes in `src/`, `configs/`, `prompts/`, `docker/`, `harness/`, `corrections/`, `data/tasks/` and `pyproject.toml`, and before every step the pipeline checks again: if the config, or anything in those paths, changed since `start` (committed or not), or the sandbox image id, `llama version` or model hash differs from the run's first recorded session, the run stops as `failed` before that step, naming what changed, and `resume` refuses it too. When Docker cannot describe the image, the check fails with that error rather than being skipped. Leave them alone until the main run finishes. The write-up can be edited and committed while a main run goes on.

@@ -183,20 +183,29 @@ def eval_keys(state: RunState, tasks: Collection[str]) -> tuple[list[tuple], lis
 # The main run compiled py2many's output with -I/opt/include, which misses cppitertools' headers; such a
 # compile measured only the failed #include (report/notes.md, "Harness error: cppitertools include path").
 CPPITERTOOLS_MISSING = re.compile(r"cppitertools/\S+\.hpp: No such file or directory")
+# cc1plus killed by the main run's 16 MB RLIMIT_FSIZE (report/notes.md, "Harness error: file size limit"). The log
+# keeps only the head of stderr, which can end just after "internal compiler error:"; no other ICE occurred.
+FILE_SIZE_LIMIT = re.compile(r"g\+\+: internal compiler error:(?: File size limit exceeded signal terminated program cc1plus|\s*$)")
+HARNESS_ERRORS = (CPPITERTOOLS_MISSING, FILE_SIZE_LIMIT)   # a record that failed on one gives no times
+
+
+def failed_on_harness_error(rec: dict) -> bool:
+    return any(p.search(rec.get("log") or "") for p in HARNESS_ERRORS)
 
 
 def eval_history(path: Path, current: dict[tuple, dict]) -> tuple[dict[tuple, dict], dict[tuple, dict]]:
     """(latest evals, original evals). A redo re-evaluates everything and archives the old file as
     evals.<timestamp>.jsonl; the new evals.jsonl is partial only when the redo was interrupted. So the
     latest are the archives in order with the current file on top, and the originals are the oldest
-    record per key, which keeps the first compile and test times. A record that failed on the missing
-    cppitertools headers is never an original, so its key takes the redo's times."""
+    record per key, which keeps the first compile and test times. A record that failed on a harness error
+    (the missing cppitertools headers, or cc1plus killed by the 16 MB file size limit) is never an original,
+    so its key takes the redo's times."""
     latest: dict[tuple, dict] = {}
     originals: dict[tuple, dict] = {}
     archives = [by_key(JsonlLog(a).records(), EVAL_KEY) for a in sorted(path.glob("evals.*.jsonl"))]
     for evals in [*archives, current]:
         for key, rec in evals.items():
             latest[key] = rec
-            if not CPPITERTOOLS_MISSING.search(rec.get("log") or ""):
+            if not failed_on_harness_error(rec):
                 originals.setdefault(key, rec)
     return latest, originals

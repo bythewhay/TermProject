@@ -7,6 +7,11 @@
 \usepackage{graphicx}
 \usepackage{float} % Required for [H]
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{llmfill}{HTML}{DCE8F5}
+\definecolor{detfill}{HTML}{FBE3C8}
+\definecolor{datfill}{HTML}{EEEEEE}
 \usepackage{amsmath}
 \usepackage{enumitem}
 \usepackage{tabularx}
@@ -33,13 +38,12 @@
 \maketitle
 
 \section{Question}
-Code generation with LLMs is paid for in tokens and time, and reasoning models multiply both~\cite{zhou2025sactor}.
-Coding agents spend fewer output tokens in Python than in Java, Rust or OCaml on the same problems, and are seen
-prototyping in Python first~\cite{wu2026tokenmaxxing}. This project measures what a \emph{deliberate} detour through
-Python costs when the target is C++: the model writes Python, and then either a rule-based transpiler
-(py2many~\cite{py2many}, zero tokens) or a second LLM call translates it to C++. Both pipelines are compared with
-generating C++ directly, counting tokens (input, reasoning and output) and seconds per correct solution. Prior work
-either measures translation accuracy without cost~\cite{tang2023explain,pan2024lost,moumoula2025xlcogen} or cost
+Code generation with LLMs is billed in tokens and felt in time, and reasoning models multiply the amount of both~\cite{zhou2025sactor}.
+Coding agents have been shown to spend fewer output tokens in Python than in Java, Rust or OCaml on the same problems, and have been noted to prototype in Python first~\cite{wu2026tokenmaxxing}. This project measures what a \emph{deliberate} detour through
+Python costs when the target is C++. That is, the model writes Python, and then either a rule-based transpiler
+(py2many~\cite{py2many}, zero tokens) or a second LLM call translates it to C++. Both pipelines are compared with a model
+generating C++ directly, counting the tokens (input, reasoning and output) and seconds per correct solution. Prior work has
+either measured translation accuracy without cost~\cite{tang2023explain,pan2024lost,moumoula2025xlcogen} or cost
 without a staged pipeline~\cite{zhou2025sactor,wu2026tokenmaxxing}. The research questions and predictions below are
 the proposal's, written before the main run.
 \begin{enumerate}[label=\textbf{RQ\arabic*.},leftmargin=2.6em]
@@ -58,18 +62,13 @@ the proposal's, written before the main run.
 
 \section{Method}
 \subsection{Tasks}
-The 558 HumanEval~\cite{chen2021codex} and MBPP~\cite{austin2021mbpp} problems that MultiPL-E~\cite{cassano2023multiple}
-translates to C++. Each has a fixed-signature C++ prompt, a typed-Python prompt for the same problem, a reference
-Python solution, Python tests and an assert-based C++ test program. Excluded: 41 tasks whose signatures need
+558 of the HumanEval~\cite{chen2021codex} and MBPP~\cite{austin2021mbpp} problems that MultiPL-E~\cite{cassano2023multiple}
+translates to C++ were used. Each has a fixed-signature C++ prompt, a typed-Python prompt for the same problem, a reference Python solution (HumanEval's canonical solution, or for MBPP the solution from MBPP sanitized, the release MultiPL-E's tests follow), Python tests and an assert-based C++ test program. Excluded from the total count were 41 tasks whose signatures need
 \texttt{std::any} or \texttt{std::optional}, 2 MBPP tasks whose reference has a different signature from the harness,
-and 3 HumanEval tasks held out as few-shot examples. \textbf{512 tasks} remain (152 HumanEval, 360 MBPP). Two
-scripted corrections to benchmark text are recorded per task (\texttt{data/tasks/corrections.csv}): the harness binds
-the global function (\texttt{::NAME}), and MultiPL-E's ``cppthon'' (its substitution of ``cpp'' for ``py'' inside
-``python'') becomes ``C++'' in 133 C0 prompts. 14 published references fail MultiPL-E's typed Python tests, because
-MultiPL-E rewrote the tests for C++-compatible types; each has a one-line corrected reference used by the oracle
-conditions and the few-shot examples. 16 tasks cannot be passed as published: 15 harnesses do not compile against a
-stub of their own signature (12 use a \texttt{Union\_\dots} type defined only in the C0 prompt), and one has
-contradictory asserts. They stay in the study, and headline metrics are also given without them (Section~\ref{sec:robust}).
+and 3 HumanEval tasks that were held out as few-shot examples. Of the \textbf{512 tasks} that remain for the study (152 HumanEval, 360 MBPP), two
+scripted corrections to benchmark text are recorded per task (\texttt{data/tasks/corrections.csv}) which were: the harness was updated to bind
+the global function (\texttt{::NAME}), and MultiPL-E's ``cppthon'' (assumed to be a string substitution of ``cpp'' for ``py'' inside
+``python'') becomes ``C++'' in 133 C0 prompts. 14 of the published references fail MultiPL-E's typed Python tests because MultiPL-E rewrote the tests for typed signatures that translate to C++. Each of those 14 has a one-line corrected reference used by the oracle conditions and the few-shot examples. 16 tasks have defective test programs. 15 do not compile against an empty function with their own published signature: 12 use a custom ``Union'' type that MultiPL-E defines only in the C0 prompt, and in 9 of them that definition is not valid C++ either. One has two asserts that contradict each other. They stay in the study, but headline metrics are also given without them (Section~\ref{sec:robust}). 
 
 \subsection{Conditions and configurations}
 \begin{table}[h]\centering
@@ -85,38 +84,169 @@ B & LLM-written Python (stage 1) & the same LLM & 2\\
 oracle conditions the same reference, so differences inside a branch come only from the translation step.}\label{tab:conditions}
 \vspace{-0.8em}
 \end{table}
-Every Python input is annotated by RightTyper~\cite{pizzorno2025righttyper} against its task's Python tests (call
-sampling off, every observed type kept) and normalized by an AST round trip that strips docstrings, comments and
-top-level statements, so py2many and the LLM translator see byte-identical text and the translator cannot re-solve
-from the problem statement. The LLM translator is given the exact C++ signature the harness calls and asked for C++
-that ``behaves exactly like the Python function for every input''. py2many picks its own types, so a fixed per-tool
-adapter with the harness's signature converts arguments and results; it never edits generated code.
+\begin{figure}[h]
+\centering
+\resizebox{0.85\linewidth}{!}{%
+\begin{tikzpicture}[
+  >={Stealth[length=2mm]},
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
+              inner sep=3pt, minimum height=8mm},
+  tr/.style={draw, rounded corners=2pt, font=\footnotesize, inner sep=2pt,
+             text width=30mm, minimum height=4.6mm},
+  llm/.style={fill=llmfill},
+  det/.style={fill=detfill},
+  dat/.style={fill=datfill},
+  arr/.style={->, semithick},
+]
+  % Task and stage 1
+  \node[box, dat, minimum width=20mm] (task) at (0, 0.6) {Benchmark\\task};
+  \node[box, llm, minimum width=27mm] (gcpp) at (3.4, 2.25) {LLM:\\prompt $\rightarrow$ C++};
+  \node[box, llm, minimum width=27mm] (gpy)  at (3.4, 0.6)  {LLM:\\prompt $\rightarrow$ Python};
+  \node[box, dat, minimum width=27mm] (ref)  at (3.4, -1.1) {Reference Python\\(no LLM)};
+
+  % Input preparation
+  \node[box, det, minimum width=25mm] (prep1) at (6.6, 0.6)  {RightTyper\\+ normalization};
+  \node[box, det, minimum width=25mm] (prep2) at (6.6, -1.1) {RightTyper\\+ normalization};
+
+  % Translators
+  \node[tr, det] (a)   at (10.1, 0.875)  {py2many\hfill\textbf{A}};
+  \node[tr, llm] (b)   at (10.1, 0.325)  {LLM translation\hfill\textbf{B}};
+  \node[tr, det] (ao)  at (10.1, -0.825) {py2many\hfill\textbf{A-oracle}};
+  \node[tr, llm] (bo)  at (10.1, -1.375) {LLM\hfill\textbf{B-oracle}};
+
+  % Evaluation
+  \node[box, dat, text width=26mm, minimum height=45mm] (eval) at (13.6, 0.44)
+    {\textbf{Evaluation}\\[3pt]
+     \texttt{g++ -std=c++17}\\
+     ASan + UBSan\\
+     C++ unit tests\\
+     (Docker sandbox)\\[3pt]
+     token \& time logs};
+
+  % Edges
+  \draw[arr] (task.east) -- ++(0.3,0) |- (gcpp.west);
+  \draw[arr] (task.east) -- (gpy.west);
+  \draw[arr] (task.east) -- ++(0.3,0) |- (ref.west);
+  \draw[arr] (gpy) -- (prep1);
+  \draw[arr] (ref) -- (prep2);
+  \foreach \nd in {a, b} {
+    \draw[arr] (prep1.east) -- ++(0.25,0) |- (\nd.west);
+  }
+  \foreach \nd in {ao, bo} {
+    \draw[arr] (prep2.east) -- ++(0.25,0) |- (\nd.west);
+  }
+  \foreach \nd in {a, b, ao, bo} {
+    \draw[arr] (\nd.east) -- (\nd.east -| eval.west);
+  }
+  \draw[arr] (gcpp.east) -- (gcpp.east -| eval.west)
+    node[midway, above, font=\footnotesize] {C++ \textbf{(C0)}};
+\end{tikzpicture}%
+}
+\caption{Experiment design. Blue steps call the LLM and run in each of the three configurations (baseline, few-shot,
+thinking); orange steps are deterministic tools; gray boxes are data.}\label{fig:pipeline}
+\vspace{-0.8em}
+\end{figure}
+Every Python input is annotated by RightTyper~\cite{pizzorno2025righttyper} from a run of its task's Python tests, keeping every type observed in every call. It is then normalized by an AST round trip that strips docstrings, comments and top-level statements, so py2many and the LLM translator see byte-identical text and the translator cannot re-solve from the problem statement. The LLM translator is given the exact C++ signature the harness calls and asked for C++
+that ``behaves exactly like the Python function for every input''.
+
+py2many is not given the signature and picks its own types, typically 32-bit \texttt{int} where the harness passes
+\texttt{long}, so the test program cannot call its output directly. An adapter bridges the two
+(Figure~\ref{fig:adapter}). py2many's code goes in unchanged inside a namespace, and a wrapper with the harness's
+signature converts each argument to py2many's type, calls the function and converts the result back. The conversion
+rules are written once for the tool, not per task, and follow C++'s own casting rules: a test value that overflows
+py2many's \texttt{int} is not widened and fails against py2many. So does a function the rules cannot adapt, such as
+one with a different number of parameters (Section~\ref{sec:threats}).
+\begin{figure}[h]
+\footnotesize
+\begin{minipage}[t]{0.40\linewidth}
+\textbf{py2many output} (in \texttt{namespace tool})
+\begin{verbatim}
+inline std::vector<int>
+swap_numbers(int a, int b) {
+  int temp = a;
+  a = b;
+  b = temp;
+  return {a, b};
+}
+\end{verbatim}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.57\linewidth}
+\textbf{Generated wrapper} (harness signature)
+\begin{verbatim}
+std::vector<long> swap_numbers(long p0, long p1) {
+  using namespace tool;
+  int a0 = adapt::convert<int>(p0);
+  int a1 = adapt::convert<int>(p1);
+  return adapt::convert<std::vector<long>>(
+      tool::swap_numbers(a0, a1));
+}
+\end{verbatim}
+\end{minipage}
+\caption{The adapter on \texttt{mbpp\_257\_swap\_numbers} (\AO, run 3). The test program calls
+\texttt{::swap\_numbers}, the wrapper, which reaches py2many's function as \texttt{tool::swap\_numbers}.}
+\label{fig:adapter}
+\vspace{-0.8em}
+\end{figure}
 
 Every LLM call runs in one of three configurations, the same for every call in a pipeline: \textbf{baseline}
 (thinking off, zero-shot), \textbf{few-shot} (thinking off, three held-out examples in the call's language: C++ from
 HumanEval-X~\cite{zheng2023codegeex}, Python references, or Python--C++ pairs), and \textbf{thinking} (thinking on,
-zero-shot). C0 and stage-1 prompts are identical apart from the language. All prompts are in Appendix~\ref{app:prompts}.
+zero-shot). C0 and stage-1 prompts use the same wording apart from the language, except that stage 1 also asks to
+keep the type annotations and to add any imports the function needs (Appendix~\ref{app:prompts}). All prompts are in Appendix~\ref{app:prompts}.
 
 \subsection{Model, runs and measurement}
-Qwen3-8B~\cite{yang2025qwen3} (Q4\_K\_M) on llama.cpp, one RTX~3080 (10\,GB), one request at a time, prompt cache off,
-with the GGUF file and llama.cpp build checked at every session. Thinking is switched by the chat template
+Qwen3-8B~\cite{yang2025qwen3} (Q4\_K\_M) on llama.cpp, one RTX~3080 (10\,GB), one request at a time, prompt cache off. Thinking is switched on and off by the chat template
 (\texttt{enable\_thinking}), so all configurations share one server. Sampling uses Qwen3's recommended settings per
 mode (thinking: $T{=}0.6$, top-p 0.95; non-thinking: $T{=}0.7$, top-p 0.8; top-k 20 for both), with a seed per call
-and a 16,384-token generation cap. Three runs of every condition, configuration and task: 23,040 attempts and
-18,425 LLM calls, about 44 GPU-hours (thinking 38.9, few-shot 2.6, baseline 2.4).
+and a 16,384-token generation cap. With three runs of every condition, configuration and task totalling 23,040 attempts and
+18,425 LLM calls, or about 44 GPU-hours (thinking 38.9, few-shot 2.6, baseline 2.4).
 
 Input tokens come from the server, reasoning tokens are the \texttt{<think>} span, and output tokens the rest. Prefill
 and decode times come from llama.cpp; annotation, transpilation and compilation are timed separately. Code is
-extracted from the visible answer only (no format repairs) and assembled with the generated code \emph{first}, then
-the harness, so the harness's \texttt{\#include} lines cannot rescue the answer. Each program is compiled with
+extracted from the visible answer only (with no repairs) and assembled with the generated code \emph{first}, then
+the harness, so the harness's \texttt{\#include} lines cannot rescue the answer (Figure~\ref{fig:assembly}). Each program is compiled with
 \texttt{g++ -std=c++17 -O1 -fsanitize=address,undefined}~\cite{serebryany2012asan} and run in a network-isolated
 Docker sandbox (2\,GB, one CPU, 10\,s test timeout).
+\begin{figure}[h]
+\footnotesize
+\begin{minipage}[t]{0.48\linewidth}
+\textbf{Assembled program}
+\begin{verbatim}
+bool word_len(std::string s) {     // generated
+    return s.length() % 2 != 0;
+}
+
+#include<assert.h>                 // harness
+#include<bits/stdc++.h>
+int main() {
+    auto candidate = ::word_len;
+    assert(candidate(("Hadoop")) == (false));
+    ...
+}
+\end{verbatim}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+\textbf{Compiler output}
+\begin{verbatim}
+main.cpp:1:20: error: 'string' is not a
+  member of 'std'
+note: 'std::string' is defined in header
+  '<string>'; did you forget to
+  '#include <string>'?
+\end{verbatim}
+\end{minipage}
+\caption{Assembly order on \texttt{mbpp\_79\_word\_len} (B, baseline, run 3). The translation omits
+\texttt{\#include <string>}; the harness's \texttt{\#include} lines come after it, so the program fails to compile and
+is scored as a compile error. Section~\ref{sec:headers} repeats the scoring with the header placed first.}
+\label{fig:assembly}
+\vspace{-0.8em}
+\end{figure}
 
 \textbf{Metrics.} \emph{pass@1}: share of tasks whose C++ compiles and passes every test without a sanitizer error,
 averaged over runs. \emph{Tokens per correct}: all tokens a run spends, failures included, divided by its solved
-tasks; \emph{seconds per correct} likewise, over prefill, decode, annotation, transpilation and compilation (test time
-is not charged). Each pipeline is charged its full stage 1. \emph{Tokens of a correct attempt} is the mean over solved
-attempts only, given as context. \textbf{Statistics.} Every comparison is paired by task: differences carry a 95\%
+tasks; \emph{seconds per correct} all seconds a run spends, over prefill, decode, annotation, transpilation and compilation (test time
+is excluded). Each pipeline is charged for its full stage 1. \emph{Tokens of a correct attempt} is the mean over solved
+attempts only, given as context. Every comparison is paired by task: differences carry a 95\%
 paired bootstrap interval from resampling tasks together with their three runs (2,000 draws, seed 680), written
 \ci{$d$}{lo}{hi}.
 
@@ -125,18 +255,18 @@ paired bootstrap interval from resampling tasks together with their three runs (
 \begin{tabular}{llrrrrrr}\toprule
  & & & & tokens per & tokens of a & seconds per & \\
 configuration & condition & pass@1 & solved per run & correct & correct attempt & correct & wall s\\\midrule
-baseline & C0 & 0.691 & 349/352/361 & 510 & 328 & 3.30 & 1.7\\
+baseline & C0 & 0.693 & 349/353/363 & 508 & 328 & 3.29 & 1.7\\
  & A & 0.133 & 69/64/71 & 2,186 & 249 & 14.3 & 2.5\\
- & B & 0.344 & 178/173/177 & 1,840 & 584 & 10.5 & 3.4\\
- & \BO & 0.437 & 228/222/221 & 757 & 293 & 5.69 & 2.2\\\midrule
-few-shot & C0 & 0.680 & 354/346/345 & 1,901 & 1,268 & 3.10 & 1.5\\
+ & B & 0.361 & 187/182/186 & 1,750 & 586 & 10.0 & 3.4\\
+ & \BO & 0.477 & 249/243/241 & 693 & 288 & 5.25 & 2.2\\\midrule
+few-shot & C0 & 0.683 & 356/347/346 & 1,894 & 1,267 & 3.10 & 1.5\\
  & A & 0.146 & 72/75/77 & 7,334 & 1,042 & 11.9 & 2.4\\
- & B & 0.624 & 318/318/322 & 3,613 & 2,190 & 5.69 & 3.5\\
- & \BO & 0.754 & 389/387/382 & 1,606 & 1,139 & 4.08 & 2.7\\\midrule
-thinking & C0 & 0.790 & 401/401/411 & 3,869 & 2,677 & 33.9 & 26.2\\
+ & B & 0.628 & 320/320/325 & 3,587 & 2,190 & 5.65 & 3.5\\
+ & \BO & 0.798 & 410/409/406 & 1,518 & 1,136 & 3.89 & 2.7\\\midrule
+thinking & C0 & 0.795 & 403/403/415 & 3,844 & 2,687 & 33.7 & 26.2\\
  & A & 0.145 & 74/72/77 & 16,240 & 2,016 & 141.2 & 21.1\\
- & B & 0.615 & 315/312/318 & 8,090 & 4,763 & 69.1 & 42.5\\
- & \BO & 0.670 & 339/335/355 & 4,205 & 2,863 & 37.0 & 24.4\\\midrule
+ & B & 0.631 & 322/321/326 & 7,890 & 4,782 & 67.4 & 42.5\\
+ & \BO & 0.711 & 358/356/378 & 3,962 & 2,844 & 34.9 & 24.4\\\midrule
 -- & \AO & 0.195 & 100/100/100 & 0 & 0 & 4.36 & 1.3\\\bottomrule
 \end{tabular}
 \caption{Headline results, 512 tasks, mean of three runs. Wall seconds are per attempt, over the condition's own
@@ -156,66 +286,81 @@ zero-token \AO{} floor whatever the model spends.}\label{fig:cost}
 \vspace{-0.8em}\end{figure}
 
 \subsection{RQ1: Python is cheaper to write than C++}
+\textit{Given the same task, does the model spend fewer tokens and less time writing Python than writing C++?}
+
 \begin{table}[h]\centering\footnotesize\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lrrrr}\toprule
-configuration & generated tokens per call & tokens per correct & seconds per call & pass rate\\\midrule
-baseline & 177 vs 119, \ci{+58}{42}{82} & 510 vs 373, \ci{+137}{100}{187} & 1.56 vs 1.05, \ci{+0.51}{0.36}{0.76} & 0.691 vs 0.777\\
-few-shot & 126 vs 71, \ci{+55}{41}{79} & 1,901 vs 1,437, \ci{+463}{370}{568} & 1.38 vs 0.84, \ci{+0.54}{0.40}{0.78} & 0.680 vs 0.744\\
-thinking & 2,883 vs 2,190, \ci{+693}{566}{822} & 3,869 vs 2,746, \ci{+1,122}{903}{1,363} & 26.1 vs 19.6, \ci{+6.4}{5.2}{7.7} & 0.790 vs 0.858\\\bottomrule
+\begin{tabular}{@{}l rrr@{\hspace{10pt}}rrr@{\hspace{10pt}}rrr@{\hspace{10pt}}rr@{}}\toprule
+ & \multicolumn{3}{c}{generated tokens per call} & \multicolumn{3}{c}{tokens per correct}
+ & \multicolumn{3}{c}{seconds per call} & \multicolumn{2}{c}{pass rate}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(l){11-12}
+configuration & C++ & Python & C++ $-$ Python & C++ & Python & C++ $-$ Python & C++ & Python & C++ $-$ Python & C++ & Python\\\midrule
+baseline & 177 & 119 & \ci{+58}{42}{82} & 508 & 373 & \ci{+135}{99}{185} & 1.56 & 1.05 & \ci{+0.51}{0.36}{0.76} & 0.693 & 0.777\\
+few-shot & 126 & 71 & \ci{+55}{41}{79} & 1,894 & 1,437 & \ci{+456}{364}{559} & 1.38 & 0.84 & \ci{+0.54}{0.40}{0.78} & 0.683 & 0.743\\
+thinking & 2,883 & 2,190 & \ci{+693}{566}{822} & 3,844 & 2,746 & \ci{+1,097}{882}{1,334} & 26.1 & 19.6 & \ci{+6.4}{5.2}{7.7} & 0.795 & 0.858\\\bottomrule
 \end{tabular}
-\caption{The C0 call against the stage-1 call on the same tasks (C++ vs Python). The pass rates are measured by
-different test suites in different languages, so they are context, not an accuracy comparison.}\label{tab:rq1}
+\caption{Writing C++ against writing Python for the same tasks: C++ is the C0 call and Python the stage-1 call. Differences are paired by task
+(C++ $-$ Python, 95\% interval), so a positive difference means C++ costs more. The pass rates are measured by
+different test suites in different languages, so they are context, not a strict accuracy comparison.}\label{tab:rq1}
 \vspace{-0.6em}\end{table}
-Writing C++ costs more than writing Python for the same task in every configuration, by every cost measure
-(Table~\ref{tab:rq1}). \textbf{The difference is mostly reasoning.} With thinking on, a C0 call spends 2,742 reasoning
-and 141 output tokens against stage 1's 2,086 and 104. Both kinds are about 1.3$\times$ larger for C++, but
-reasoning is 95\% of the tokens, so 95\% of the absolute difference is reasoning, which rules out the surprising
-outcome. \textbf{Python drafting inside C++ reasoning is not supported.} The Python-draft detector
-(Section~\ref{sec:detector}) flags 20 of 1,536 C0 thinking traces (1.3\%), and their draft regions hold 0.02\% of C0
-reasoning tokens. In the held-out validation, only 1 of 5 flagged C0 traces was a real draft. The one confirmed C0 draft
-in the held-out set came with a prompt that itself mentions Python: an MBPP prompt linking a w3resource Python exercise.
+Writing C++ costs more than writing Python for the same task in every configuration and by every cost measure
+(Table~\ref{tab:rq1}). Most of the difference lies in reasoning. With thinking on, a C0 call spends 2,742 reasoning
+and 141 output tokens, against 2,086 and 104 for stage 1. Both kinds of tokens are about 1.3$\times$ larger for C++,
+but because reasoning makes up 95\% of the tokens, it also accounts for 95\% of the absolute difference. This rules
+out the surprising outcome, in which only the output would differ.
+
+The second half of the prediction, that part of the C++ reasoning goes to drafting Python, finds little support. The
+Python-draft detector (Section~\ref{sec:detector}) flags 20 of 1,536 C0 thinking traces (1.3\%), and the draft
+regions in them hold only 0.02\% of C0's reasoning tokens. In the held-out validation, only 1 of the 5 flagged C0
+traces was a real draft, and its prompt itself mentions Python: an MBPP prompt that links to a w3resource Python
+exercise.
 
 \subsection{RQ2: the detour does not pay}\label{sec:rq2}
+\textit{Counting every stage, does routing through Python reach a correct C++ solution for fewer tokens or less time than generating C++ directly?}
+
 \begin{table}[h]\centering\small\setlength{\tabcolsep}{4pt}
 \begin{tabular}{llrrr}\toprule
 configuration & comparison & pass@1 difference & tokens per correct difference & seconds per correct difference\\\midrule
-baseline & A $-$ C0 & \ci{$-$0.559}{$-$0.604}{$-$0.517} & \ci{+1,677}{1,287}{2,271} & \ci{+11.0}{8.6}{14.9}\\
- & B $-$ C0 & \ci{$-$0.348}{$-$0.393}{$-$0.304} & \ci{+1,330}{1,126}{1,598} & \ci{+7.2}{5.7}{9.2}\\
- & B $-$ A & \ci{+0.211}{0.171}{0.251} & \ci{$-$347}{$-$927}{+69} & \ci{$-$3.8}{$-$7.6}{$-$1.1}\\
- & \AO{} $-$ \BO & \ci{$-$0.242}{$-$0.286}{$-$0.196} & \ci{$-$757}{$-$915}{$-$647} & \ci{$-$1.33}{$-$2.78}{$-$0.14}\\\midrule
-few-shot & A $-$ C0 & \ci{$-$0.535}{$-$0.579}{$-$0.493} & \ci{+5,433}{4,206}{7,261} & \ci{+8.8}{6.8}{11.8}\\
- & B $-$ C0 & \ci{$-$0.057}{$-$0.091}{$-$0.020} & \ci{+1,713}{1,502}{1,941} & \ci{+2.6}{1.7}{3.8}\\
- & B $-$ A & \ci{+0.478}{0.438}{0.520} & \ci{$-$3,721}{$-$5,580}{$-$2,545} & \ci{$-$6.3}{$-$9.3}{$-$4.1}\\
- & \AO{} $-$ \BO & \ci{$-$0.559}{$-$0.603}{$-$0.516} & \ci{$-$1,606}{$-$1,751}{$-$1,485} & \ci{+0.27}{$-$1.10}{1.50}\\\midrule
-thinking & A $-$ C0 & \ci{$-$0.645}{$-$0.682}{$-$0.609} & \ci{+12,370}{9,616}{16,260} & \ci{+107}{83}{141}\\
- & B $-$ C0 & \ci{$-$0.175}{$-$0.208}{$-$0.141} & \ci{+4,221}{3,764}{4,754} & \ci{+35.2}{31.0}{39.9}\\
- & B $-$ A & \ci{+0.470}{0.430}{0.512} & \ci{$-$8,150}{$-$11,880}{$-$5,512} & \ci{$-$72}{$-$105}{$-$49}\\
- & \AO{} $-$ \BO & \ci{$-$0.475}{$-$0.520}{$-$0.427} & \ci{$-$4,205}{$-$4,530}{$-$3,902} & \ci{$-$32.6}{$-$35.4}{$-$29.9}\\\bottomrule
+baseline & A $-$ C0 & \ci{$-$0.561}{$-$0.605}{$-$0.519} & \ci{+1,678}{1,288}{2,273} & \ci{+11.0}{8.6}{14.9}\\
+ & B $-$ C0 & \ci{$-$0.332}{$-$0.377}{$-$0.288} & \ci{+1,242}{1,050}{1,492} & \ci{+6.7}{5.4}{8.5}\\
+ & B $-$ A & \ci{+0.229}{0.188}{0.270} & \ci{$-$436}{$-$1,039}{$-$24} & \ci{$-$4.3}{$-$8.1}{$-$1.6}\\
+ & \AO{} $-$ \BO & \ci{$-$0.282}{$-$0.327}{$-$0.235} & \ci{$-$693}{$-$830}{$-$595} & \ci{$-$0.90}{$-$2.19}{+0.18}\\\midrule
+few-shot & A $-$ C0 & \ci{$-$0.537}{$-$0.581}{$-$0.496} & \ci{+5,440}{4,217}{7,271} & \ci{+8.8}{6.8}{11.9}\\
+ & B $-$ C0 & \ci{$-$0.055}{$-$0.089}{$-$0.018} & \ci{+1,694}{1,487}{1,917} & \ci{+2.6}{1.7}{3.8}\\
+ & B $-$ A & \ci{+0.482}{0.443}{0.525} & \ci{$-$3,747}{$-$5,590}{$-$2,567} & \ci{$-$6.3}{$-$9.3}{$-$4.2}\\
+ & \AO{} $-$ \BO & \ci{$-$0.602}{$-$0.645}{$-$0.559} & \ci{$-$1,518}{$-$1,653}{$-$1,408} & \ci{+0.47}{$-$0.84}{+1.65}\\\midrule
+thinking & A $-$ C0 & \ci{$-$0.650}{$-$0.688}{$-$0.614} & \ci{+12,400}{9,643}{16,300} & \ci{+108}{83}{141}\\
+ & B $-$ C0 & \ci{$-$0.164}{$-$0.196}{$-$0.132} & \ci{+4,046}{3,605}{4,545} & \ci{+33.7}{29.8}{38.1}\\
+ & B $-$ A & \ci{+0.486}{0.446}{0.526} & \ci{$-$8,350}{$-$12,100}{$-$5,709} & \ci{$-$74}{$-$106}{$-$51}\\
+ & \AO{} $-$ \BO & \ci{$-$0.516}{$-$0.562}{$-$0.469} & \ci{$-$3,962}{$-$4,264}{$-$3,701} & \ci{$-$30.5}{$-$33.1}{$-$28.1}\\\bottomrule
 \end{tabular}
 \caption{Paired differences (x $-$ y) with 95\% bootstrap intervals, 512 tasks.}\label{tab:rq2}
 \vspace{-0.6em}\end{table}
 
-\textbf{Transpiling (A).} A is cheaper per call (one stage-1 call and no translation tokens), and a correct A attempt
-is the cheapest of all (249 tokens at baseline against C0's 328). But A converts only 13--15\% of attempts into
-passing C++, so each success also carries the tokens of about six failures, and its cost per correct is 3.9--4.3$\times$
-C0's (Table~\ref{tab:rq2}). Translation is the bottleneck. py2many accepts only 68--70\% of stage-1 inputs (and 69\% of
-references), and of baseline stage-1 Python that passes its own tests, 990 of 1,194 attempts (83\%) still end as
-failing C++. Even from correct reference Python (\AO), it reaches 0.195. This matches the prediction.
+Transpiling (condition A) is the cheapest pipeline per call, since it needs only the stage-1 call and spends no
+tokens on translation, and a correct A attempt is the cheapest of all (249 tokens at baseline, against 328 for C0).
+However, A turns only 13--15\% of attempts into passing C++, so each success also carries the tokens of about six
+failures, and its cost per correct ends up at 3.9--4.3$\times$ C0's (Table~\ref{tab:rq2}). The losses happen in
+translation. py2many accepts only 68--70\% of stage-1 inputs (and 69\% of the reference solutions), and of the
+baseline stage-1 Python that passes its own tests, 990 of 1,194 attempts (83\%) still end as failing C++. Even
+starting from correct reference Python (\AO), it reaches a pass@1 of only 0.195. This matches the prediction.
 
-\textbf{LLM translation (B).} B costs more than C0, as expected: 1.9--3.6$\times$ the tokens per correct and
-1.8--3.2$\times$ the seconds. But it does not gain accuracy. It stays below C0 in every configuration, closest with
-few-shot (\ci{$-$0.057}{$-$0.091}{$-$0.020}), and re-solving is rare (Table~\ref{tab:breakdown}): silent repair
-rescues 2.0\%, 4.3\% and 1.9\% of attempts whose stage-1 Python failed, and B's thinking traces rarely draft Python
-(1.6\% flagged, held-out precision 0.75). Instead, translation \emph{loses} correct Python: of attempts whose stage-1
-Python passed, B's C++ fails on 56\% (baseline), 18\% (few-shot) and 29\% (thinking).
+LLM translation (condition B) costs more than C0, as expected: 1.9--3.4$\times$ the tokens per correct and
+1.8--3.0$\times$ the seconds. Unlike the prediction, however, it does not gain accuracy in return. B stays below C0
+in every configuration, coming closest with few-shot (\ci{$-$0.055}{$-$0.089}{$-$0.018}), and it rarely re-solves the
+task (Table~\ref{tab:breakdown}): silent repair rescues 2.0\%, 4.3\% and 1.9\% of attempts whose stage-1 Python
+failed, and B's thinking traces rarely draft Python (1.6\% flagged, held-out precision 0.75). Instead, translation
+tends to \emph{lose} correct Python. Among attempts whose stage-1 Python passed, B's C++ fails on 54\% at baseline,
+17\% with few-shot and 27\% with thinking.
 
-\textbf{Much of that loss is missing headers.} C0's prompt is MultiPL-E's, which begins with
-\texttt{\#include<bits/stdc++.h>}. The translation prompt carries only the target signature, and assembly places the
-harness's includes after the generated code. Compile errors whose log names a missing standard header (mostly
-\texttt{std::vector} and \texttt{std::string}) are 32.8\% of all baseline B attempts and 32.7\% of \BO's, 17.8\% and
-19.5\% under thinking, but 0.8\% and 1.5\% under few-shot, whose examples carry \texttt{\#include} lines, and at most
-0.8\% for C0 (Figure~\ref{fig:failures}). This follows the frozen scoring rule (no repairs), so the numbers stand, but
-part of B's deficit against C0 is a prompt asymmetry rather than a property of translation.
+Much of that loss comes from missing headers. Neither prompt mentions \texttt{\#include} lines, and both ask for
+``the complete function (signature and body)''. C0 still gets them, because its prompt is MultiPL-E's, whose code
+block begins with \texttt{\#include<bits/stdc++.h>} and which the model copies into its answer. The translation
+prompt's code block holds only the target signature, and assembly places the harness's includes after the generated
+code. Compile errors whose log names a missing standard header
+(mostly \texttt{std::vector} and \texttt{std::string}) make up 32.8\% of all baseline B attempts and 32.7\% of \BO's,
+and 17.8\% and 19.5\% under thinking. Under few-shot, whose examples include \texttt{\#include} lines, they fall to
+0.8\% and 1.5\%, and they are at most 0.8\% for C0 (Figure~\ref{fig:failures}). Part of B's deficit against C0
+therefore comes from the difference between the prompts rather than from translation itself.
 Section~\ref{sec:headers} compiles these programs again with the header.
 
 \begin{figure}[h]\centering
@@ -227,74 +372,83 @@ lines, and vanish when the few-shot examples show them. Data: \texttt{report/wri
 
 \begin{table}[h]\centering\small
 \begin{tabular}{llrrrrr}\toprule
-stage-1 Python: & & passes & passes & fails & fails & lost in\\
+ & & \multicolumn{2}{c}{stage-1 Python passes} & \multicolumn{2}{c}{stage-1 Python fails} & lost in\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
 configuration & condition & C++ passes & C++ fails & C++ passes & C++ fails & translation\\\midrule
 baseline & A & 204 & 990 & 0 & 342 & 83\%\\
- & B & 521 & 673 & 7 & 335 & 56\%\\
+ & B & 548 & 646 & 7 & 335 & 54\%\\\midrule
 few-shot & A & 224 & 918 & 0 & 394 & 80\%\\
- & B & 941 & 201 & 17 & 377 & 18\%\\
+ & B & 948 & 194 & 17 & 377 & 17\%\\\midrule
 thinking & A & 223 & 1,095 & 0 & 218 & 83\%\\
- & B & 941 & 377 & 4 & 214 & 29\%\\\bottomrule
+ & B & 965 & 353 & 4 & 214 & 27\%\\\bottomrule
 \end{tabular}
 \caption{Stage-1 outcome breakdown (attempts, three runs). ``Lost in translation'' is the share of attempts with passing
 stage-1 Python whose C++ fails. Stage-1 Python that fails followed by C++ that passes is silent repair: an unfaithful translation, since
 the prompt asks for exact behavior.}\label{tab:breakdown}
 \vspace{-0.6em}\end{table}
 
-\textbf{B against A.} B beats A on pass@1 in every configuration (+0.21, +0.48, +0.47). With few-shot and thinking it
-needs about half of A's tokens and seconds per correct, every interval excluding zero. At baseline B is cheaper in
-seconds (\ci{$-$3.8}{$-$7.6}{$-$1.1}), but the token difference is unresolved (\ci{$-$347}{$-$927}{+69}): A solves only
-about 68 tasks per run, so its cost per correct is noisy. The proposal's surprise is therefore half met: B is not
-cheaper than direct generation, but it is cheaper than transpilation.
+Against transpilation, LLM translation does better. B beats A on pass@1 in every configuration (+0.23, +0.48 and
++0.49), and with few-shot and thinking it needs about half of A's tokens and seconds per correct, with every interval
+excluding zero. At baseline, B is also cheaper in seconds (\ci{$-$4.3}{$-$8.1}{$-$1.6}) and in tokens
+(\ci{$-$436}{$-$1,039}{$-$24}), though the token interval nearly reaches zero: A solves only about 68 tasks per run, so
+its cost per correct is noisy. The
+proposal's surprise is therefore half met. B is not cheaper than direct generation, but it is cheaper than
+transpilation.
 
-\textbf{Translation alone (oracles).} \BO{} beats \AO{} on pass@1 by 0.24, 0.56 and 0.47, the opposite of Pan et
-al.'s finding that a transpiler can beat the LLM~\cite{pan2024lost}, here from a dynamically typed source. \AO{} is
-cheaper in seconds per correct at baseline and with thinking, and they tie with few-shot. \BO{} reaches 0.44 zero-shot
-and 0.75 with three examples, against GPT-3.5's 0.766 and 0.843 (four examples) on MultiPL-C2C~\cite{tang2023explain}.
-Not anticipated: few-shot \BO{} (0.754) beats few-shot C0 (0.680), so translating correct Python is easier for the
-model than writing C++. The detour fails because stage 1 is wrong 14--26\% of the time and translation loses correct
-solutions, not because translating is hard.
+The oracle conditions isolate the translation step. \BO{} beats \AO{} on pass@1 by 0.28, 0.60 and 0.52, the opposite
+of Pan et al.'s finding that a transpiler can beat the LLM~\cite{pan2024lost}, although here the source language is
+dynamically typed. \AO{} is cheaper in seconds per correct with thinking, and the two tie at baseline and with
+few-shot. \BO{} reaches 0.48 zero-shot and 0.80 with three examples, compared with GPT-3.5's 0.766 and 0.843 (four
+examples) on MultiPL-C2C~\cite{tang2023explain}. One result was not anticipated: few-shot \BO{} (0.798) beats
+few-shot C0 (0.683), which suggests that translating correct Python is easier for the model than writing C++. The
+detour seems to fail because stage 1 is wrong 14--26\% of the time and translation then loses correct solutions,
+rather than because translating is hard in itself.
 
 \subsection{RQ3: few-shot examples are the cheaper spend}
+\textit{Does thinking mode cost less per correct solution than spending tokens on few-shot examples?}
+
 \begin{table}[h]\centering\small\setlength{\tabcolsep}{4pt}
 \begin{tabular}{llrrr}\toprule
 condition & comparison & pass@1 difference & tokens per correct difference & seconds per correct difference\\\midrule
-C0 & few-shot $-$ baseline & \ci{$-$0.011}{$-$0.037}{+0.014} & \ci{+1,391}{1,304}{1,485} & \ci{$-$0.20}{$-$0.36}{$-$0.04}\\
- & thinking $-$ baseline & \ci{+0.098}{0.067}{0.128} & \ci{+3,359}{3,062}{3,673} & \ci{+30.6}{27.8}{33.7}\\
- & thinking $-$ few-shot & \ci{+0.109}{0.077}{0.142} & \ci{+1,968}{1,702}{2,253} & \ci{+30.8}{28.0}{33.8}\\\midrule
-B & few-shot $-$ baseline & \ci{+0.280}{0.238}{0.326} & \ci{+1,774}{1,491}{2,029} & \ci{$-$4.8}{$-$6.5}{$-$3.5}\\
- & thinking $-$ baseline & \ci{+0.272}{0.233}{0.309} & \ci{+6,250}{5,680}{6,842} & \ci{+58.6}{53.3}{64.1}\\
- & thinking $-$ few-shot & \ci{$-$0.008}{$-$0.055}{+0.035} & \ci{+4,477}{3,916}{5,093} & \ci{+63.4}{57.8}{69.2}\\\midrule
-\BO & few-shot $-$ baseline & \ci{+0.317}{0.274}{0.361} & \ci{+849}{716}{983} & \ci{$-$1.6}{$-$2.8}{$-$0.4}\\
- & thinking $-$ baseline & \ci{+0.233}{0.197}{0.271} & \ci{+3,448}{3,164}{3,732} & \ci{+31.3}{28.6}{33.9}\\
- & thinking $-$ few-shot & \ci{$-$0.084}{$-$0.126}{$-$0.041} & \ci{+2,598}{2,309}{2,905} & \ci{+32.9}{30.1}{35.8}\\\midrule
+C0 & few-shot $-$ baseline & \ci{$-$0.010}{$-$0.036}{+0.015} & \ci{+1,385}{1,299}{1,478} & \ci{$-$0.20}{$-$0.35}{$-$0.05}\\
+ & thinking $-$ baseline & \ci{+0.102}{0.070}{0.132} & \ci{+3,335}{3,041}{3,644} & \ci{+30.4}{27.6}{33.4}\\
+ & thinking $-$ few-shot & \ci{+0.112}{0.080}{0.145} & \ci{+1,950}{1,688}{2,227} & \ci{+30.6}{27.8}{33.6}\\\midrule
+B & few-shot $-$ baseline & \ci{+0.267}{0.225}{0.312} & \ci{+1,837}{1,570}{2,083} & \ci{$-$4.4}{$-$5.9}{$-$3.2}\\
+ & thinking $-$ baseline & \ci{+0.270}{0.232}{0.307} & \ci{+6,139}{5,578}{6,719} & \ci{+57.4}{52.2}{62.7}\\
+ & thinking $-$ few-shot & \ci{+0.003}{$-$0.042}{+0.044} & \ci{+4,302}{3,779}{4,885} & \ci{+61.8}{56.4}{67.4}\\\midrule
+\BO & few-shot $-$ baseline & \ci{+0.320}{0.279}{0.366} & \ci{+825}{704}{950} & \ci{$-$1.4}{$-$2.4}{$-$0.3}\\
+ & thinking $-$ baseline & \ci{+0.234}{0.197}{0.272} & \ci{+3,269}{3,009}{3,531} & \ci{+29.6}{27.1}{32.1}\\
+ & thinking $-$ few-shot & \ci{$-$0.087}{$-$0.128}{$-$0.042} & \ci{+2,444}{2,175}{2,724} & \ci{+31.0}{28.4}{33.6}\\\midrule
 A & few-shot $-$ baseline & \ci{+0.013}{$-$0.005}{+0.032} & \ci{+5,148}{4,171}{6,592} & \ci{$-$2.4}{$-$4.7}{$-$0.6}\\
  & thinking $-$ baseline & \ci{+0.012}{$-$0.009}{+0.035} & \ci{+14,050}{11,410}{17,720} & \ci{+127}{103}{159}\\
  & thinking $-$ few-shot & \ci{$-$0.001}{$-$0.025}{+0.023} & \ci{+8,906}{6,522}{12,100} & \ci{+129}{105}{162}\\\bottomrule
 \end{tabular}
 \caption{Configurations against each other within each condition: paired differences with 95\% bootstrap intervals.}\label{tab:rq3}
 \vspace{-0.6em}\end{table}
-\textbf{Thinking costs more per correct than few-shot in every condition}, and every cost interval excludes zero
-(Table~\ref{tab:rq3}), so the answer to RQ3 as asked is no. ``Several times the cost'' holds everywhere: thinking
-costs 4.4--7.6$\times$ baseline's tokens per correct and 6.5--10$\times$ its seconds. Thinking gives the highest pass@1
-only for direct C++, where it adds 0.10 over baseline and 0.11 over few-shot. Few-shot does not raise C0's pass@1 at
-all, which meets the proposal's surprise for C0. Its token cost is 3.7$\times$ baseline because the examples are input
-counted in full, yet its seconds per correct are slightly \emph{lower}, because prefill is fast and the answers get
-shorter.
+Thinking costs more per correct than few-shot in every condition, and every cost interval excludes zero
+(Table~\ref{tab:rq3}), so the answer to RQ3 as asked is no. The expectation of ``several times the cost'' holds
+throughout: thinking costs 4.5--7.6$\times$ baseline's tokens per correct and 6.6--10$\times$ its seconds. It gives the
+highest pass@1 only for direct C++, where it adds 0.10 over baseline and 0.11 over few-shot. Few-shot, on the other
+hand, does not raise C0's pass@1 at all, which meets the proposal's surprise for C0. Its token cost is 3.7$\times$
+baseline's because the examples are input and are counted in full, yet its seconds per correct are slightly
+\emph{lower}, because prefill is fast and the answers get shorter. Few-shot examples do not help stage 1 either.
+They lower the pass rate of its Python from 0.777 to 0.743 (\ci{$-$0.034}{$-$0.060}{$-$0.010}), so few-shot B starts
+from slightly worse Python than baseline B.
 
-For translation the order flips. Both settings raise B and \BO{} by 0.23--0.32 over baseline, but compared directly,
-thinking ties few-shot for B and loses to it for \BO{} (\ci{$-$0.084}{$-$0.126}{$-$0.041}), at more than twice the tokens and
-about ten times the seconds. Few-shot does not land ``between'': it dominates thinking. Part of that is headers again:
-thinking translations miss a header on 18--20\% of attempts against 1--2\% for few-shot, more than \BO's 8.4-point
-gap, and once the headers are accounted for, thinking does lead (Section~\ref{sec:headers}). For A, neither setting moves pass@1, because py2many caps it;
-thinking only multiplies A's cost by 7.4$\times$.
+For translation, the order is reversed. Both settings raise B and \BO{} by 0.23--0.32 over baseline, but compared
+directly, thinking ties few-shot for B and falls behind it for \BO{} (\ci{$-$0.087}{$-$0.128}{$-$0.042}), at more
+than twice the tokens and about ten times the seconds. Rather than landing ``between'' baseline and thinking,
+few-shot dominates thinking here. Part of this is again the headers: thinking translations miss a header on
+18--20\% of attempts against 1--2\% for few-shot, which is more than \BO's 8.7-point gap, and once the headers are
+accounted for, thinking does lead (Section~\ref{sec:headers}). For A, neither setting moves pass@1, because py2many
+limits it; thinking only multiplies A's cost by 7.4$\times$.
 
 \subsection{Accounting for the missing headers}\label{sec:headers}
 Once accounting for the missing headers that would have been provided by the test harness, the translation pipelines
 look very different. Every MultiPL-E harness begins with the same two lines C0's prompt carries,
 \texttt{\#include<assert.h>} and \texttt{\#include<bits/stdc++.h>}, but assembly places them after the generated code
-(Section~\ref{sec:rq2}). Every program that failed to compile in the main run, 6,204 over the three runs, was compiled
-and tested again with \texttt{\#include <bits/stdc++.h>} placed first (\texttt{study header-check}), and the analysis
+(Section~\ref{sec:rq2}). Every program that failed to compile in the main run, 5,851 over the three runs (6,204 including
+the 353 later re-evaluated, Section~\ref{sec:robust}), was compiled and tested again with \texttt{\#include <bits/stdc++.h>} placed first (\texttt{study header-check}), and the analysis
 was repeated with those outcomes and compile times (\texttt{results/header-fix}). This is a sensitivity check: the
 tables above remain the frozen scoring track. It approximates a translation prompt that supplies the headers, as C0's
 does, but with the header in its prompt the model could also write different code. The checks ran ten sandboxes in
@@ -304,10 +458,10 @@ larger header.
 \begin{table}[h]\centering\small
 \begin{tabular}{lrrrr}\toprule
 condition & baseline pass@1 & few-shot pass@1 & thinking pass@1 & thinking tokens per correct\\\midrule
-C0 & 0.691 $\to$ 0.696 & 0.680 $\to$ 0.680 & 0.790 $\to$ 0.798 & 3,869 $\to$ 3,830\\
+C0 & 0.693 $\to$ 0.698 & 0.683 $\to$ 0.683 & 0.795 $\to$ 0.803 & 3,844 $\to$ 3,806\\
 A & 0.133 $\to$ 0.176 & 0.146 $\to$ 0.187 & 0.145 $\to$ 0.200 & 16,240 $\to$ 11,791\\
-B & 0.344 $\to$ \textbf{0.646} & 0.624 $\to$ 0.662 & 0.615 $\to$ \textbf{0.782} & 8,090 $\to$ 6,365\\
-\BO & 0.437 $\to$ \textbf{0.767} & 0.754 $\to$ 0.778 & 0.670 $\to$ \textbf{0.863} & 4,205 $\to$ 3,264\\
+B & 0.361 $\to$ \textbf{0.664} & 0.628 $\to$ 0.667 & 0.631 $\to$ \textbf{0.798} & 7,890 $\to$ 6,241\\
+\BO & 0.477 $\to$ \textbf{0.809} & 0.798 $\to$ 0.822 & 0.711 $\to$ \textbf{0.904} & 3,962 $\to$ 3,116\\
 \AO & 0.195 $\to$ 0.246 & 0.195 $\to$ 0.246 & 0.195 $\to$ 0.246 & 0\\\bottomrule
 \end{tabular}
 \caption{As scored $\to$ once accounting for the missing headers (3-run means, 512 tasks).}\label{tab:headers}
@@ -316,29 +470,30 @@ B & 0.344 $\to$ \textbf{0.646} & 0.624 $\to$ 0.662 & 0.615 $\to$ \textbf{0.782} 
 \begin{table}[h]\centering\small\setlength{\tabcolsep}{4pt}
 \begin{tabular}{llrrr}\toprule
 comparison & configuration & pass@1 difference & tokens per correct difference & seconds per correct difference\\\midrule
-B $-$ C0 & baseline & \ci{$-$0.050}{$-$0.083}{$-$0.016} & \ci{+471}{387}{565} & \ci{+2.5}{1.8}{3.3}\\
- & few-shot & \ci{$-$0.018}{$-$0.051}{+0.015} & \ci{+1,500}{1,320}{1,690} & \ci{+2.3}{1.4}{3.5}\\
- & thinking & \ci{$-$0.016}{$-$0.035}{+0.003} & \ci{+2,540}{2,270}{2,830} & \ci{+20.8}{18.4}{23.5}\\\midrule
-few-shot $-$ baseline & B & \ci{+0.016}{$-$0.015}{+0.049} & \ci{+2,430}{2,240}{2,620} & \ci{$-$0.4}{$-$1.2}{+0.4}\\
- & \BO & \ci{+0.011}{$-$0.015}{+0.038} & \ci{+1,120}{1,030}{1,240} & \ci{+0.6}{$-$0.1}{+1.6}\\\midrule
-thinking $-$ few-shot & B & \ci{+0.120}{0.085}{0.154} & \ci{+2,960}{2,550}{3,350} & \ci{+49.1}{45.1}{53.2}\\
- & \BO & \ci{+0.085}{0.058}{0.111} & \ci{+1,710}{1,500}{1,910} & \ci{+24.8}{22.7}{26.7}\\\bottomrule
+B $-$ C0 & baseline & \ci{$-$0.034}{$-$0.068}{$-$0.001} & \ci{+447}{364}{540} & \ci{+2.4}{1.6}{3.1}\\
+ & few-shot & \ci{$-$0.016}{$-$0.048}{+0.016} & \ci{+1,490}{1,310}{1,680} & \ci{+2.3}{1.4}{3.4}\\
+ & thinking & \ci{$-$0.005}{$-$0.022}{+0.011} & \ci{+2,440}{2,180}{2,700} & \ci{+20.0}{17.6}{22.5}\\\midrule
+few-shot $-$ baseline & B & \ci{+0.003}{$-$0.028}{+0.035} & \ci{+2,430}{2,250}{2,620} & \ci{$-$0.3}{$-$1.0}{+0.5}\\
+ & \BO & \ci{+0.012}{$-$0.014}{+0.040} & \ci{+1,060}{984}{1,170} & \ci{+0.5}{$-$0.1}{+1.5}\\\midrule
+thinking $-$ few-shot & B & \ci{+0.131}{0.098}{0.164} & \ci{+2,860}{2,470}{3,230} & \ci{+48.0}{44.2}{52.0}\\
+ & \BO & \ci{+0.082}{0.055}{0.110} & \ci{+1,640}{1,450}{1,830} & \ci{+23.7}{21.8}{25.5}\\\bottomrule
 \end{tabular}
 \caption{Paired differences once accounting for the missing headers, with 95\% bootstrap intervals.}\label{tab:headers-diff}
 \vspace{-0.6em}\end{table}
 
-\textbf{RQ2.} B's accuracy deficit against C0 was almost entirely headers: B now matches C0's pass@1 with few-shot and
-thinking (both intervals include zero) and is 0.05 below it at baseline (Table~\ref{tab:headers-diff}). It still costs
-more per correct in every configuration, by every measure, so the detour still does not pay; it just stops losing
-accuracy. Translation now loses 18\%, 13\% and 9\% of correct stage-1 Python (from 56\%, 18\% and 29\%), and silent
-repair rises slightly, to 4.7\%, 4.8\% and 2.4\%. Thinking \BO{} (0.863) now passes more often than thinking C0
-(0.798). A gains 0.04--0.06, since py2many leaves out headers too, but stays about 0.5--0.6 below C0.
+For RQ2, B's accuracy deficit against C0 turns out to be almost entirely headers. B now matches C0's pass@1 with
+few-shot and thinking (both intervals include zero) and is 0.03 below it at baseline (Table~\ref{tab:headers-diff}).
+It still costs more per correct in every configuration and by every measure, so the detour still does not pay; it
+simply stops losing accuracy. Translation now loses 16\%, 12\% and 7\% of correct stage-1 Python (down from 54\%,
+17\% and 27\%), and silent repair rises slightly, to 4.7\%, 4.8\% and 2.4\%. Thinking \BO{} (0.904) now passes more
+often than thinking C0 (0.803). A gains 0.04--0.06, since py2many leaves out headers too, but it stays about 0.5--0.6
+below C0.
 
-\textbf{RQ3.} Few-shot's gain for translation was the headers its examples show: few-shot minus baseline falls to +0.016
-for B and +0.011 for \BO, neither interval excluding zero. Few-shot examples therefore raise pass@1 in no condition,
-which meets the proposal's surprise for few-shot. Thinking now gives the highest pass@1 for C0, B and \BO, as
-expected, beating few-shot by 0.12 for B and 0.085 for \BO, and it still costs more per correct than few-shot
-everywhere. \textbf{RQ1} does not change: C0 and stage-1 Python barely move.
+For RQ3, few-shot's gain for translation came from the headers its examples show. Few-shot minus baseline falls to
++0.003 for B and +0.012 for \BO, and neither interval excludes zero, so few-shot examples raise pass@1 in no
+condition, which meets the proposal's surprise for few-shot. Thinking now gives the highest pass@1 for C0, B and
+\BO, as expected, beating few-shot by 0.13 for B and 0.082 for \BO, while still costing more per correct than
+few-shot everywhere. The answer to RQ1 does not change, since C0 and stage-1 Python barely move.
 
 \subsection{Python-draft detector}\label{sec:detector}
 A deterministic detector finds code regions in thinking traces (fenced blocks and runs of code-like lines), classifies
@@ -367,58 +522,142 @@ of the prompt's Python, often the prompt's code with the parts irrelevant to the
 \subsection{Robustness}\label{sec:robust}
 \textbf{Harness defects.} Dropping the 16 defect tasks raises every pass@1 by 0.004--0.026 and lowers costs per
 correct slightly; no comparison above changes sign (\texttt{results/main/untestable.md}).
+
+\textbf{Tasks py2many can translate.} py2many rejects the reference solution of 159 tasks, mostly for
+comprehensions, which its C++ backend does not support (119), and advanced slicing (33). Excluding them raises A's
+pass@1 by about 0.05, to 0.18--0.20 as scored and 0.23--0.26 once accounting for the headers, and \AO's to 0.283
+(0.357), while no other condition moves by more than 0.04. The subset is chosen by \AO's own outcome, so it is a
+best case for py2many, yet A still trails C0 by 0.44--0.56 pass@1 with the headers and costs 2.3--2.6$\times$ its
+tokens per correct. The rest of the gap is compile errors. Of the 353 references py2many accepts, 212 still fail to
+compile with the header: 75 keep a Python built-in or module name that py2many leaves untranslated (\texttt{list},
+\texttt{set}, \texttt{sum}, \texttt{sorted}, \texttt{math}, \texttt{None}), 42 include a Python module as a header
+(\texttt{re.h}, \texttt{heapq.h}, \texttt{collections.h}), 12 call Python methods on C++ types, 35 use variables
+py2many never declares, and 48 have other type or syntax errors. Closing the gap would mean extending py2many with
+C++ versions of Python's built-ins and parts of its standard library, not correcting the setup as with the headers
+(\texttt{report/notes.md}).
+
 \textbf{Generation cap.} Under 1\% of calls hit the 16,384-token cap. Simulated lower caps, computed exactly from the
-traces, show that thinking needs room: at 8,192 tokens C0's thinking pass@1 is 0.772 (from 0.790), at 4,096 it is
-0.667, and at 2,048 it is 0.431, below baseline (Table~\ref{tab:caps}).
+traces, show that thinking needs room: at 8,192 tokens C0's thinking pass@1 is 0.777 (from 0.795), at 4,096 it is
+0.669, and at 2,048 it is 0.432, below baseline (Table~\ref{tab:caps}).
+
 \textbf{Determinism.} \AO{} was rerun in every run: RightTyper's annotations were identical, and py2many's output
 differed on 4 tasks (declaration order), changing the outcome on one task that fails in every run.
-\textbf{An evaluation fix.} After the main run, py2many's \texttt{cppitertools} include path was found one directory
-too high. Only A and \AO{} were affected; they were re-evaluated with the corrected path and the original records are
-kept (\texttt{report/notes.md}).
+
+\textbf{Evaluation fixes.} After the main run, two harness errors were found, and in both the affected programs were
+re-evaluated and the original records kept (\texttt{report/notes.md}). First, py2many's \texttt{cppitertools} include
+path was one directory too high, which affected only A and \AO. Second, the sandbox limited every file a process
+writes to 16\,MB, and with \texttt{-g} the assembly the compiler writes for any program using \texttt{std::regex} is
+about 26\,MB, so \texttt{g++} was killed and the program was scored as a compile error, whatever its code. This affected 353 B, \BO{}
+and C0 attempts on 38 tasks, mostly MBPP's regular-expression tasks; Python's \texttt{import re} translates naturally
+to \texttt{std::regex}, so B and \BO{} were hit hardest, while C0, which rarely uses it, lost 36 attempts. With the limit raised to 256\,MB, all 353
+compile: 265 pass, 87 fail a test and 1 stops on a sanitizer error. Every number in this report includes both fixes. The design's hand inspection of
+tasks that fail in every condition would have caught this second error: 8 of the 15 never-solved MBPP tasks with no
+known defect were \texttt{std::regex} tasks.
 
 \section{Discussion}
-\textbf{Answers.} RQ1: C++ costs 1.3--1.4$\times$ Python's tokens per correct, the difference is in reasoning, but there is no
-sign that C++ reasoning detours through Python. RQ2: on this model the deliberate detour never pays. Direct C++
-generation is the cheapest route to a correct solution in every configuration, by tokens and by seconds. A zero-token
-transpiler does not help, because py2many rejects about 30\% of its inputs and about three quarters of what it accepts fails to compile.
-LLM translation beats transpilation but, as scored, does not recover direct generation's accuracy. Once accounting
-for the missing headers that the test harness would have provided, it matches C0's pass@1 with few-shot and thinking,
-but still costs more per correct. RQ3: thinking costs more per correct than few-shot everywhere. As scored, few-shot is
-the better spend for translation and thinking pays only for direct C++ (+0.10 pass@1 at 7.6$\times$ baseline's tokens
-per correct). Once accounting for the headers, few-shot raises pass@1 nowhere, and thinking gives the highest pass@1 for
+\begin{table}[h]\centering\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{llrrrrrr}\toprule
+ & & & & tokens per & tokens of a & seconds per & \\
+configuration & condition & pass@1 & solved per run & correct & correct attempt & correct & wall s\\\midrule
+baseline & C0 & 0.698 & 351/355/366 & 505 & 328 & 3.28 & 1.7\\
+ & A & 0.176 & 91/86/94 & 1,645 & 247 & 11.1 & 2.5\\
+ & B & 0.664 & 343/341/336 & 952 & 572 & 5.63 & 3.4\\
+ & \BO & 0.809 & 419/413/411 & 409 & 292 & 3.25 & 2.2\\\midrule
+few-shot & C0 & 0.683 & 356/347/346 & 1,894 & 1,267 & 3.11 & 1.5\\
+ & A & 0.187 & 94/95/98 & 5,722 & 1,040 & 9.64 & 2.4\\
+ & B & 0.667 & 341/341/342 & 3,381 & 2,190 & 5.36 & 3.5\\
+ & \BO & 0.822 & 421/418/423 & 1,474 & 1,136 & 3.79 & 2.7\\\midrule
+thinking & C0 & 0.803 & 406/410/417 & 3,806 & 2,684 & 33.4 & 26.2\\
+ & A & 0.200 & 102/101/104 & 11,791 & 1,885 & 102.9 & 21.1\\
+ & B & 0.798 & 405/411/409 & 6,241 & 4,513 & 53.4 & 42.5\\
+ & \BO & 0.904 & 459/460/469 & 3,116 & 2,647 & 27.5 & 24.4\\\midrule
+-- & \AO & 0.246 & 126/126/126 & 0 & 0 & 3.70 & 1.3\\\bottomrule
+\end{tabular}
+\caption{Headline results once accounting for the missing headers (Section~\ref{sec:headers}), laid out as
+Table~\ref{tab:headline}: 512 tasks, mean of three runs. Only programs that failed to compile were recompiled, so
+generation and wall seconds are unchanged; \texttt{results/header-fix/performance.csv} has every value per run.}
+\label{tab:headline-headers}
+\vspace{-0.6em}\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.48\linewidth]{figs/cost_accuracy_headers.pdf}\hfill
+\begin{minipage}[b]{0.49\linewidth}\small
+\caption{Figure~\ref{fig:cost} once accounting for the missing headers (Table~\ref{tab:headline-headers}). B now
+comes within 0.02 of C0's pass@1 with few-shot and thinking, but at more tokens per correct, so C0 is still the
+cheapest real pipeline. \BO, which starts from correct reference Python, passes more tasks than C0 in every
+configuration, and thinking now gives the highest pass@1 for C0, B and \BO. A stays under the zero-token \AO{}
+floor, now 0.246. Hollow markers and the dotted line show A and \AO{} on the 353 tasks whose reference py2many
+translates (Section~\ref{sec:robust}): A gains about 0.05 but stays far below C0.}\label{fig:cost-headers}
+\vspace{2.2em}\end{minipage}
+\vspace{-0.8em}\end{figure}
+Taken together, the results answer the three questions as follows. For RQ1, C++ costs 1.3--1.4$\times$ Python's
+tokens per correct and the difference lies in reasoning, but there is no sign that the C++ reasoning detours through
+Python. For RQ2, the deliberate detour does not pay on this model. Direct C++ generation is the cheapest route to a
+correct solution in every configuration, by tokens and by seconds. A zero-token transpiler does not help, because
+py2many rejects about 30\% of its inputs and about three quarters of what it accepts fails to compile. LLM
+translation beats transpilation but, as scored, does not recover direct generation's accuracy. Once accounting for
+the missing headers that the test harness would have provided (Table~\ref{tab:headline-headers},
+Figure~\ref{fig:cost-headers}), it matches C0's pass@1 with few-shot and thinking, but it still costs more per
+correct. For RQ3, thinking costs more per correct than few-shot everywhere. As scored, few-shot is the better spend
+for translation, and thinking pays off only for direct C++ (+0.10 pass@1 at 7.6$\times$ baseline's tokens per
+correct). Once accounting for the headers, few-shot raises pass@1 nowhere, and thinking gives the highest pass@1 for
 C0, B and \BO, as the proposal expected.
 
-\textbf{Where the detour loses.} Stage 1 is right 74--86\% of the time, and translation then loses 18--56\% of those
-correct solutions (9--18\% once accounting for the headers). Translating correct Python is not the hard part: \BO{} with examples beats C0. The losses come from
-the interface around the translation: headers the prompt never supplied, and, from reading the traces, reasoning spent
-on questions the prompt leaves open (whether a Python bug should be kept, whether \texttt{int} really maps to
-\texttt{long}, what to return where the Python raises). A thinking translation call spends 2,328 reasoning tokens on
-average, more than the 2,086 a stage-1 call spends writing that Python. The evaluation-only re-check
-(Section~\ref{sec:headers}) shows that the headers explain most of the lost accuracy, so what is left for a better
-prompt is mainly cost. A follow-up that regenerates the translations with the headers in the prompt
-(\texttt{prompts/translate\_py\_cpp\_headers.txt}), and then with the open questions answered
-(\texttt{translate\_py\_cpp\_clarified.txt}), is designed in \texttt{report/followup-translation-prompt.md}.
+The detour loses mainly at the translation step. Stage 1 is right 74--86\% of the time, and translation then loses
+17--54\% of those correct solutions (7--16\% once accounting for the headers). Translating correct Python does not
+appear to be the hard part, since \BO{} with examples beats C0. Instead, the losses seem to come from the interface
+around the translation: the headers the prompt never supplied and, judging from the traces, reasoning spent on
+questions the prompt leaves open, such as whether a Python bug should be kept, whether \texttt{int} really maps to
+\texttt{long}, and what to return where the Python raises. A thinking translation call spends 2,328 reasoning tokens
+on average, more than the 2,086 a stage-1 call spends writing that Python. Because every call in a pipeline uses the
+same configuration, thinking B pays for reasoning twice. A pipeline that thinks only in stage 1 was not run. The
+evaluation-only re-check
+(Section~\ref{sec:headers}) shows that the headers explain most of the lost accuracy, so what a better prompt could
+still improve is mainly cost.
 
-\section{Threats to validity}
+A follow-up experiment, untested so far (\texttt{report/followup-translation-prompt.md}), would examine this
+directly. It changes only the translation prompt and regenerates only the B and \BO{} calls. B translates the main
+run's own stage-1 Python, so each attempt is paired with its main-run counterpart and stage-1 cost is unchanged. The
+follow-up compares two prompts. The first adds C0's \texttt{\#include} lines and nothing else, replacing the
+evaluation-only header check with real generations. The second also answers the questions the traces deliberate
+over: it states that the signature is correct, gives MultiPL-E's type mapping, says whether apparent bugs must be
+kept, and sets an error policy. The prediction, written before any follow-up data, is that the headers raise pass@1
+without changing reasoning, and that the clarified prompt cuts reasoning per thinking translation call by at least a
+fifth, which would lower B's tokens per correct but not below C0's. A 60-task pilot under thinking would take about
+1.5 GPU-hours for both prompts, and the full headers-only run about 26 hours.
+
+\section{Threats to validity}\label{sec:threats}
 \textbf{Contamination.} HumanEval and MBPP, and their solutions, are likely in Qwen3's training data. Recall shortens
 reasoning, so thinking costs here may understate costs on new problems, and memorization may favor C0 and the oracle
 translations. The one confirmed C0 draft in the held-out set had a prompt linking a known Python exercise.
+
 \textbf{Weak tests.} MBPP has three tests per task, so wrong code can pass, inflating solved counts and deflating cost
 per correct. Silent repairs may be coincidental passes, and RightTyper's types reflect only what the tests exercise.
+
 \textbf{Asymmetric prompts.} Only the LLM translator sees the target signature; py2many relies on an adapter whose gaps
 count against it (an adapter diagnostic attributes 5--8 compile failures per configuration to it). C0's prompt carries
 a catch-all \texttt{\#include}, which the translation prompt lacks (Section~\ref{sec:rq2}); Section~\ref{sec:headers}
 accounts for it.
+
+\textbf{Few-shot examples.} All three examples are HumanEval tasks that use only \texttt{string} and
+\texttt{vector<string>}. None comes from MBPP (70\% of the tasks), and none shows a \texttt{long}, though 79\% of the
+task signatures use one. HumanEval-X's C++ solutions are kept unedited, so the example answers also carry six
+\texttt{\#include} lines and \texttt{using namespace std;}, drop \texttt{std::} and rename one parameter. The prompt,
+by contrast, asks for the signature exactly as given.
+
 \textbf{Sampling differs by mode.} Thinking and non-thinking use different recommended settings, so the RQ3 comparison
 also changes temperature and top-p slightly.
+
 \textbf{The detector.} Precision is 0.72 on a held-out set of 50 labeled by one person, recall is essentially unmeasured,
 and the C0 draft rate overstates real drafts.
+
 \textbf{Setup-specific costs.} One GPU, one quantization, one inference engine, no batching; token counts are specific
 to Qwen3's tokenizer, so only ratios within the study carry over.
 
-\textbf{What is not measured.} One model, one transpiler and one hardware setup; single-function problems; single-shot
-pipelines rather than agents that iterate on test feedback; the runtime performance of the generated C++; hosted-API
-prices. The scope fits one researcher in one semester.
+\textbf{What is not measured.} One model, one transpiler and one hardware setup, single-function problems, and
+single-shot pipelines rather than agents that iterate on test feedback. Pipelines that think in stage 1 but translate
+without thinking, the runtime performance of the generated C++ and hosted-API prices are also left out. The scope fits
+one researcher in one semester.
 
 \section*{Disclosure: tools, models and data}
 \small Code, design documents and drafting were done interactively with Claude Code (Anthropic), using Claude Opus 5.5.
@@ -430,7 +669,7 @@ log is committed under \texttt{runs/main/}, so every number here can be recomput
 \normalsize
 
 \bibliographystyle{plainnat}
-{\small\bibliography{../../proposal/references}}
+{\small\bibliography{references}}
 
 \clearpage
 \appendix
@@ -440,10 +679,10 @@ log is committed under \texttt{runs/main/}, so every number here can be recomput
  & \multicolumn{3}{c}{baseline} & \multicolumn{3}{c}{few-shot} & \multicolumn{3}{c}{thinking}\\
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
 condition & HumanEval & MBPP & combined & HumanEval & MBPP & combined & HumanEval & MBPP & combined\\\midrule
-C0 & 0.741 & 0.670 & 0.691 & 0.715 & 0.666 & 0.680 & 0.868 & 0.757 & 0.790\\
+C0 & 0.741 & 0.673 & 0.693 & 0.715 & 0.669 & 0.683 & 0.873 & 0.762 & 0.795\\
 A & 0.088 & 0.152 & 0.133 & 0.127 & 0.154 & 0.146 & 0.112 & 0.159 & 0.145\\
-B & 0.408 & 0.317 & 0.344 & 0.658 & 0.609 & 0.624 & 0.733 & 0.566 & 0.615\\
-\BO & 0.441 & 0.435 & 0.437 & 0.737 & 0.761 & 0.754 & 0.733 & 0.644 & 0.670\\
+B & 0.419 & 0.337 & 0.361 & 0.658 & 0.616 & 0.628 & 0.739 & 0.585 & 0.631\\
+\BO & 0.441 & 0.493 & 0.477 & 0.739 & 0.822 & 0.798 & 0.743 & 0.697 & 0.711\\
 \AO & 0.118 & 0.228 & 0.195 & 0.118 & 0.228 & 0.195 & 0.118 & 0.228 & 0.195\\\bottomrule
 \end{tabular}
 \caption{pass@1 by subset (152 HumanEval, 360 MBPP tasks).}\label{tab:subsets}
@@ -454,10 +693,10 @@ B & 0.408 & 0.317 & 0.344 & 0.658 & 0.609 & 0.624 & 0.733 & 0.566 & 0.615\\
  & \multicolumn{3}{c}{pass@1, 512 tasks} & \multicolumn{3}{c}{pass@1, 496 tasks} & \multicolumn{3}{c}{tokens per correct, 496 tasks}\\
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
 condition & baseline & few-shot & thinking & baseline & few-shot & thinking & baseline & few-shot & thinking\\\midrule
-C0 & 0.691 & 0.680 & 0.790 & 0.714 & 0.702 & 0.815 & 484 & 1,831 & 3,636\\
+C0 & 0.693 & 0.683 & 0.795 & 0.716 & 0.705 & 0.821 & 482 & 1,824 & 3,612\\
 A & 0.133 & 0.146 & 0.145 & 0.137 & 0.151 & 0.150 & 2,120 & 7,103 & 15,760\\
-B & 0.344 & 0.624 & 0.615 & 0.354 & 0.644 & 0.634 & 1,758 & 3,466 & 7,792\\
-\BO & 0.437 & 0.754 & 0.670 & 0.451 & 0.778 & 0.692 & 707 & 1,557 & 4,015\\
+B & 0.361 & 0.628 & 0.631 & 0.372 & 0.649 & 0.651 & 1,672 & 3,440 & 7,599\\
+\BO & 0.477 & 0.798 & 0.711 & 0.493 & 0.823 & 0.734 & 647 & 1,471 & 3,783\\
 \AO & 0.195 & 0.195 & 0.195 & 0.202 & 0.202 & 0.202 & 0 & 0 & 0\\\bottomrule
 \end{tabular}
 \caption{Headline metrics with all 512 tasks and without the 16 harness-defect tasks (\texttt{results/main/untestable.md}).}\label{tab:defects}
@@ -469,13 +708,15 @@ B & 0.344 & 0.624 & 0.615 & 0.354 & 0.644 & 0.634 & 1,758 & 3,466 & 7,792\\
  & \multicolumn{2}{c}{C0} & \multicolumn{2}{c}{A} & \multicolumn{2}{c}{B} & \multicolumn{2}{c}{\BO}\\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
 cap & pass@1 & truncated & pass@1 & truncated & pass@1 & truncated & pass@1 & truncated\\\midrule
-2,048 & 0.431 & 50.9\% & 0.104 & 33.9\% & 0.258 & 34.3\% & 0.298 & 51.8\%\\
-4,096 & 0.667 & 20.4\% & 0.134 & 11.7\% & 0.503 & 11.5\% & 0.546 & 18.2\%\\
-8,192 & 0.772 & 3.9\% & 0.143 & 2.6\% & 0.600 & 2.0\% & 0.662 & 1.4\%\\
-16,384 (run) & 0.790 & 0.8\% & 0.145 & 0.5\% & 0.615 & 0.3\% & 0.670 & 0.1\%\\\bottomrule
+2,048 & 0.432 & 50.9\% & 0.104 & 33.9\% & 0.264 & 34.3\% & 0.319 & 51.8\%\\
+4,096 & 0.669 & 20.4\% & 0.134 & 11.7\% & 0.515 & 11.5\% & 0.583 & 18.2\%\\
+8,192 & 0.777 & 3.9\% & 0.143 & 2.6\% & 0.615 & 2.0\% & 0.702 & 1.4\%\\
+16,384 (run) & 0.795 & 0.8\% & 0.145 & 0.5\% & 0.631 & 0.3\% & 0.711 & 0.1\%\\\bottomrule
 \end{tabular}
 \caption{Thinking configuration at lower generation caps, computed exactly from the traces: a call longer than the cap
-fails and is charged up to the cap. Non-thinking calls are almost never affected (\texttt{results/main/caps.csv}).}\label{tab:caps}
+fails and is charged up to the cap (\texttt{results/main/caps.csv}). \emph{Truncated} is the share of calls that hit
+the cap. B makes a second call whenever stage 1 succeeds, so more of its attempts are cut at one stage or the other:
+57.0\% at 2,048, 21.6\% at 4,096, 4.0\% at 8,192 and 0.7\% at 16,384. Non-thinking calls are almost never affected.}\label{tab:caps}
 \end{table}
 
 \section{Prompts}\label{app:prompts}

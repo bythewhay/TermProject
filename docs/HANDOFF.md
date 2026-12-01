@@ -4,6 +4,8 @@ This file is for a fresh agent session. It replaces the main-run handoff of 2026
 
 **Next step, chosen by Nicholas:** build a new run mode that regenerates only the translation calls (B and B-oracle) with a different translation prompt, reusing the main run's stage-1 Python. It is described under "Next: the translation-only run mode" below. Use the superpowers workflow (brainstorming → design doc → plan → TDD) as earlier sessions did.
 
+**Update 2026-11-30:** the sandbox's 16 MB file-size limit killed g++ on `std::regex` code, and those attempts were scored as compile errors. The limit is now 256 MB, the 353 affected evaluations and 358 header checks were re-run, and every result below has been updated (`report/notes.md`, "Harness error: file size limit"). New flag: `study evaluate|header-check --redo-harness-errors`.
+
 **Your role:** don't start, stop, resume or delete runs, and don't commit, push or tag, unless Nicholas asks you to.
 
 ## The study in one paragraph
@@ -40,14 +42,14 @@ Combined subset, mean of three runs.
 
 | Configuration | Condition | pass@1 | Tokens per correct | Tokens of a correct attempt | Seconds per correct |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| baseline | C0 / A / B / B-oracle | 0.691 / 0.133 / 0.344 / 0.437 | 510 / 2,186 / 1,840 / 757 | 328 / 249 / 584 / 293 | 3.30 / 14.3 / 10.5 / 5.69 |
-| few-shot | C0 / A / B / B-oracle | 0.680 / 0.146 / 0.624 / 0.754 | 1,901 / 7,334 / 3,613 / 1,606 | 1,268 / 1,042 / 2,190 / 1,139 | 3.10 / 11.9 / 5.69 / 4.08 |
-| thinking | C0 / A / B / B-oracle | 0.790 / 0.145 / 0.615 / 0.670 | 3,869 / 16,240 / 8,090 / 4,205 | 2,677 / 2,016 / 4,763 / 2,863 | 33.9 / 141.2 / 69.1 / 37.0 |
+| baseline | C0 / A / B / B-oracle | 0.693 / 0.133 / 0.361 / 0.477 | 508 / 2,186 / 1,750 / 693 | 328 / 249 / 586 / 288 | 3.30 / 14.3 / 10.0 / 5.25 |
+| few-shot | C0 / A / B / B-oracle | 0.683 / 0.146 / 0.628 / 0.798 | 1,894 / 7,334 / 3,587 / 1,518 | 1,267 / 1,042 / 2,190 / 1,136 | 3.10 / 11.9 / 5.65 / 3.89 |
+| thinking | C0 / A / B / B-oracle | 0.795 / 0.145 / 0.631 / 0.711 | 3,844 / 16,240 / 7,890 / 3,962 | 2,687 / 2,016 / 4,782 / 2,844 | 33.7 / 141.2 / 67.4 / 34.9 |
 | — | A-oracle | 0.195 | 0 | 0 | 4.36 |
 
 **Verdicts as scored** (full text with CIs: `report/rq-findings.md`):
 * **RQ1:** Python is cheaper to write than C++, by 1.3–1.4× in tokens per correct, and 95% of the difference is reasoning. The surprising outcome (only the output differs) is ruled out. There's no sign of Python drafting in C0 reasoning.
-* **RQ2:** A costs 3.9–4.3× C0's tokens per correct. B costs more than C0 and is less accurate. B beats A: on seconds per correct in every configuration, and on tokens with few-shot and thinking (at baseline the token CI includes 0). Silent repair is rare (2–4%).
+* **RQ2:** A costs 3.9–4.3× C0's tokens per correct. B costs more than C0 and is less accurate. B beats A on seconds and tokens per correct in every configuration (at baseline the token CI only just excludes 0). Silent repair is rare (2–4%). Translation loses 54%, 17% and 27% of passing stage-1 Python.
 * **RQ3:** thinking costs more per correct than few-shot in every condition. Thinking wins on pass@1 only for C0. For translation, few-shot ties thinking (B) or beats it (B-oracle).
 
 ## The header finding and the header-adjusted results
@@ -65,7 +67,7 @@ Compile errors whose log names a missing standard header (mostly `std::vector` a
 Few-shot is almost unaffected because HumanEval-X's C++ examples carry `#include` lines. A's missing headers are py2many's own omissions. A-oracle's share is 17.6%. Data: `report/writeup/data/failure_steps.csv`.
 
 **The check.** `study header-check --path runs/main/run-N [--workers N]` compiled and tested again every program that had failed to compile in the main run, with `#include <bits/stdc++.h>` placed first:
-* 6,204 programs over the three runs (2,075, 2,080 and 2,049). That covers every compile failure: none were skipped, and none failed in the adapter before compiling.
+* 6,204 programs over the three runs (2,075, 2,080 and 2,049), of which 353 were later re-evaluated after the file-size fix, leaving 5,851 compile failures as scored. That covered every compile failure: none were skipped, and none failed in the adapter before compiling.
 * Records are in `runs/main/run-*/header_check.jsonl`, with logs in `runs/main/run-*/header-check.log`. `evals.jsonl` is untouched.
 * `study analyze --header-fix` lays these records over the run's evaluations, taking each checked program's outcome and its compile and test times from the check. Output is in `results/header-fix/`; its `summary.md` opens with a sensitivity-check banner.
 
@@ -78,55 +80,55 @@ Few-shot is almost unaffected because HumanEval-X's C++ examples carry `#include
 
 | Configuration | Condition | pass@1 | Solved per run, adjusted | Tokens per correct | Seconds per correct |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| baseline | C0 | 0.691 → 0.696 | 351/354/364 | 510 → 506 | 3.30 → 3.29 |
+| baseline | C0 | 0.693 → 0.698 | 351/355/366 | 508 → 505 | 3.30 → 3.28 |
 | baseline | A | 0.133 → 0.176 | 91/86/94 | 2,186 → 1,645 | 14.3 → 11.1 |
-| baseline | B | 0.344 → **0.646** | 334/332/327 | 1,840 → 977 | 10.5 → 5.80 |
-| baseline | B-oracle | 0.437 → **0.767** | 397/391/390 | 757 → 431 | 5.69 → 3.45 |
-| few-shot | C0 | 0.680 → 0.680 | 354/346/345 | 1,901 → 1,901 | 3.10 → 3.12 |
+| baseline | B | 0.361 → **0.664** | 343/341/336 | 1,750 → 952 | 10.0 → 5.64 |
+| baseline | B-oracle | 0.477 → **0.809** | 419/413/411 | 693 → 409 | 5.25 → 3.25 |
+| few-shot | C0 | 0.683 → 0.683 | 356/347/346 | 1,894 → 1,894 | 3.10 → 3.11 |
 | few-shot | A | 0.146 → 0.187 | 94/95/98 | 7,334 → 5,722 | 11.9 → 9.64 |
-| few-shot | B | 0.624 → 0.662 | 339/339/339 | 3,613 → 3,404 | 5.69 → 5.40 |
-| few-shot | B-oracle | 0.754 → 0.778 | 400/396/399 | 1,606 → 1,556 | 4.08 → 4.02 |
-| thinking | C0 | 0.790 → 0.798 | 404/408/413 | 3,869 → 3,830 | 33.9 → 33.6 |
+| few-shot | B | 0.628 → 0.667 | 341/341/342 | 3,587 → 3,381 | 5.65 → 5.36 |
+| few-shot | B-oracle | 0.798 → 0.822 | 421/418/423 | 1,518 → 1,474 | 3.89 → 3.79 |
+| thinking | C0 | 0.795 → 0.803 | 406/410/417 | 3,844 → 3,806 | 33.7 → 33.4 |
 | thinking | A | 0.145 → 0.200 | 102/101/104 | 16,240 → 11,791 | 141.2 → 102.9 |
-| thinking | B | 0.615 → **0.782** | 398/402/401 | 8,090 → 6,365 | 69.1 → 54.5 |
-| thinking | B-oracle | 0.670 → **0.863** | 440/439/446 | 4,205 → 3,264 | 37.0 → 28.8 |
+| thinking | B | 0.631 → **0.798** | 405/411/409 | 7,890 → 6,241 | 67.4 → 53.4 |
+| thinking | B-oracle | 0.711 → **0.904** | 459/460/469 | 3,962 → 3,116 | 34.9 → 27.5 |
 | — | A-oracle | 0.195 → 0.246 | 126/126/126 | 0 | 4.36 → 3.70 |
 
 **Paired comparisons, as scored → adjusted**, x − y with 95% CI:
 
 | Comparison | Metric | As scored | Adjusted |
 | :--- | :--- | :--- | :--- |
-| baseline B − C0 | pass@1 | −0.348 [−0.393, −0.304] | −0.050 [−0.083, −0.016] |
-| few-shot B − C0 | pass@1 | −0.057 [−0.091, −0.020] | −0.018 [−0.051, +0.015] |
-| thinking B − C0 | pass@1 | −0.175 [−0.208, −0.141] | −0.016 [−0.035, +0.003] |
-| baseline B − C0 | tokens / seconds per correct | +1,330 / +7.2 | +471 [387, 565] / +2.5 [1.8, 3.3] |
-| few-shot B − C0 | tokens / seconds per correct | +1,713 / +2.6 | +1,500 [1,320, 1,690] / +2.3 [1.4, 3.5] |
-| thinking B − C0 | tokens / seconds per correct | +4,221 / +35.2 | +2,540 [2,270, 2,830] / +20.8 [18.4, 23.5] |
-| B − A, pass@1 | baseline / few-shot / thinking | +0.211 / +0.478 / +0.470 | +0.470 / +0.475 / +0.582 |
-| B: few-shot − baseline | pass@1 | +0.280 [0.238, 0.326] | +0.016 [−0.015, +0.049] |
-| B-oracle: few-shot − baseline | pass@1 | +0.317 [0.274, 0.361] | +0.011 [−0.015, +0.038] |
-| B: thinking − few-shot | pass@1 | −0.008 [−0.055, +0.035] | +0.120 [0.085, 0.154] |
-| B-oracle: thinking − few-shot | pass@1 | −0.084 [−0.126, −0.041] | +0.085 [0.058, 0.111] |
-| B: thinking − few-shot | tokens / seconds per correct | +4,477 / +63.4 | +2,960 [2,550, 3,350] / +49.1 [45.1, 53.2] |
-| B-oracle: thinking − few-shot | tokens / seconds per correct | +2,598 / +32.9 | +1,710 [1,500, 1,910] / +24.8 [22.7, 26.7] |
-| A − C0, pass@1 | baseline / few-shot / thinking | −0.559 / −0.535 / −0.645 | −0.520 / −0.493 / −0.598 |
-| A-oracle − B-oracle | baseline seconds per correct | −1.33 [−2.78, −0.14] | +0.25 [−0.58, +1.01] (now a tie) |
+| baseline B − C0 | pass@1 | −0.332 [−0.377, −0.288] | −0.034 [−0.068, −0.001] |
+| few-shot B − C0 | pass@1 | −0.055 [−0.089, −0.018] | −0.016 [−0.048, +0.016] |
+| thinking B − C0 | pass@1 | −0.164 [−0.196, −0.132] | −0.005 [−0.022, +0.011] |
+| baseline B − C0 | tokens / seconds per correct | +1,242 / +6.7 | +447 [364, 540] / +2.4 [1.6, 3.1] |
+| few-shot B − C0 | tokens / seconds per correct | +1,694 / +2.6 | +1,487 [1,308, 1,675] / +2.3 [1.4, 3.4] |
+| thinking B − C0 | tokens / seconds per correct | +4,046 / +33.7 | +2,435 [2,178, 2,704] / +20.0 [17.6, 22.5] |
+| B − A, pass@1 | baseline / few-shot / thinking | +0.229 / +0.482 / +0.486 | +0.488 / +0.480 / +0.598 |
+| B: few-shot − baseline | pass@1 | +0.267 [0.225, 0.312] | +0.003 [−0.028, +0.035] |
+| B-oracle: few-shot − baseline | pass@1 | +0.320 [0.279, 0.366] | +0.012 [−0.014, +0.040] |
+| B: thinking − few-shot | pass@1 | +0.003 [−0.042, +0.044] | +0.131 [0.098, 0.164] |
+| B-oracle: thinking − few-shot | pass@1 | −0.087 [−0.128, −0.042] | +0.082 [0.055, 0.110] |
+| B: thinking − few-shot | tokens / seconds per correct | +4,302 / +61.8 | +2,860 [2,475, 3,232] / +48.0 [44.2, 52.0] |
+| B-oracle: thinking − few-shot | tokens / seconds per correct | +2,444 / +31.0 | +1,643 [1,447, 1,830] / +23.7 [21.8, 25.5] |
+| A − C0, pass@1 | baseline / few-shot / thinking | −0.561 / −0.537 / −0.650 | −0.521 / −0.496 / −0.603 |
+| A-oracle − B-oracle | baseline seconds per correct | −0.90 [−2.19, +0.18] | +0.45 [−0.35, +1.17] (a tie either way) |
 
 **Mechanism, as scored → adjusted:**
-* **Lost in translation** (B attempts whose stage-1 Python passed but whose C++ failed): baseline 56% → 18% (673 → 217 of 1,194), few-shot 18% → 13% (201 → 144 of 1,142), thinking 29% → 9% (377 → 122 of 1,318).
+* **Lost in translation** (B attempts whose stage-1 Python passed but whose C++ failed): baseline 54% → 16% (646 → 190 of 1,194), few-shot 17% → 12% (194 → 137 of 1,142), thinking 27% → 7% (353 → 98 of 1,318).
 * **Silent repair** (B passes although stage-1 Python failed): 2.0 / 4.3 / 1.9% → 4.7 / 4.8 / 2.4%.
 
 **What changes in the verdicts once the headers are accounted for:**
-* **RQ2:** B's accuracy deficit against C0 was almost entirely headers. B matches C0's pass@1 with few-shot and thinking, and is 0.05 below at baseline. It still costs more per correct in every configuration, so the detour still doesn't pay; it just stops losing accuracy. Thinking B-oracle (0.863) passes more often than thinking C0 (0.798); that is unpaired, with no CI computed.
+* **RQ2:** B's accuracy deficit against C0 was almost entirely headers. B matches C0's pass@1 with few-shot and thinking, and is 0.03 below at baseline (CI [−0.068, −0.001]). It still costs more per correct in every configuration, so the detour still doesn't pay; it just stops losing accuracy. B-oracle passes more often than C0 in every configuration (thinking: 0.904 against 0.803); that is unpaired, with no CI computed.
 * **RQ3:** few-shot's gain for translation was the headers its examples show. Few-shot now raises pass@1 in no condition, which meets the proposal's surprise for few-shot. Thinking gives the highest pass@1 for C0, B and B-oracle, as the proposal expected, and still costs more per correct than few-shot everywhere. For A, thinking's lead isn't significant.
 * **RQ1:** unchanged. C0 and stage-1 Python barely move.
-* **Remaining for a better prompt:** mainly cost. Thinking B still spends 2,540 more tokens and 20.8 more seconds per correct than C0.
+* **Remaining for a better prompt:** mainly cost. Thinking B still spends 2,435 more tokens and 20.0 more seconds per correct than C0.
 
 ## Where it is written up
 
 | File | What it holds |
 | :--- | :--- |
-| `report/writeup/main.tex`, `main.pdf` | The report, 9 pages. §3.4 "Accounting for the missing headers" opens with Nicholas's phrasing: "Once accounting for the missing headers that would have been provided by the test harness…". Build with `latexmk -pdf main.tex` in `report/writeup/`; the bibliography is `../../proposal/references.bib`. `.gitignore` there drops the LaTeX aux files. |
+| `report/writeup/main.tex`, `main.pdf` | The report, 11 pages. §3.4 "Accounting for the missing headers" opens with Nicholas's phrasing: "Once accounting for the missing headers that would have been provided by the test harness…". Build with `latexmk -pdf main.tex` in `report/writeup/`; the bibliography is `../../proposal/references.bib`. `.gitignore` there drops the LaTeX aux files. |
 | `report/writeup/make_figures.py` | Regenerates `figs/cost_accuracy.pdf`, `figs/failure_steps.pdf` and `data/failure_steps.csv` from `results/main` and the run records (`.venv/bin/python report/writeup/make_figures.py`, about 2 s). It uses the validated reference palette from the dataviz skill. |
 | `report/rq-findings.md` | Results against each RQ prediction, as scored, with a missing-headers note in RQ2 and RQ3 and 4 gaps. It predates the header check, so the report and `notes.md` are more current. |
 | `report/notes.md` | New section "Header-fix sensitivity check (2026-11-14)", plus the held-out detector section. |

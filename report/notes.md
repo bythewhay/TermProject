@@ -255,6 +255,8 @@ The detector's rules were not changed. Tuning them on these traces would end the
 
 ## Header-fix sensitivity check (2026-11-14)
 
+*The numbers in this section predate the file size limit fix; see "Harness error: file size limit" (2026-11-30) below.*
+
 **Finding.** C0's prompt is MultiPL-E's, which starts with `#include<assert.h>` and `#include<bits/stdc++.h>`, and the model copies those lines into its answer. The translation prompt gives only the target signature, and assembly puts the harness's includes after the generated code (design doc §4.9), so a translation that leaves out a header fails to compile. Compile errors whose log names a missing standard header are 32.8% of all baseline B attempts and 32.7% of B-oracle's, 17.8% and 19.5% under thinking, 0.8% and 1.5% under few-shot (HumanEval-X's examples carry `#include` lines), and at most 0.8% for C0. py2many leaves out headers too (A 20–22%, A-oracle 18%).
 
 **Check.** `study header-check` compiled and tested every main-run program that had failed to compile again, with `#include <bits/stdc++.h>` first: 6,204 programs over the three runs (2075, 2080, 2049), every compile failure, none skipped. Records are in `runs/main/run-*/header_check.jsonl`; `evals.jsonl` is untouched. `study analyze --header-fix` lays them over the run's evaluations (`results/header-fix/`). It ran with 10 sandboxes in parallel, not one: the median compile time of a newly passing program is 0.72 s for B and B-oracle against 0.67 s for passing programs in the main run (A 0.82 against 0.62), which includes parsing the larger header. **This is a sensitivity check, not the scoring track.** The frozen scoring rule (no repairs) stands, and `results/main` is still the result. It also stands in for a prompt fix only approximately: with the header in its prompt, the model's answers could differ in other ways.
@@ -274,3 +276,76 @@ The detector's rules were not changed. Tuning them on these traces would end the
 * **RQ3 flips for translation.** Few-shot's gain over baseline for B and B-oracle was headers: it becomes +0.016 [−0.015, +0.049] and +0.011 [−0.015, +0.038]. Thinking now beats few-shot for B (+0.120 [0.085, 0.154]) and B-oracle (+0.085 [0.058, 0.111]), still at a higher cost. C0's comparisons barely move.
 * **RQ1:** unchanged (C0 and stage-1 Python barely move).
 * **A:** py2many's missing headers also hide passes, but A stays far below C0 (thinking −0.598 [−0.638, −0.560]).
+
+## Tasks py2many can translate: A on the oracle-translatable subset (2026-11-21)
+
+*The numbers in this section predate the file size limit fix; see "Harness error: file size limit" (2026-11-30) below.*
+
+**Question.** How much of A's deficit comes from inputs py2many rejects outright?
+
+**Method.** A task is untranslatable when py2many rejects its reference solution. That is 159 of 512 tasks, the same in all three runs. The other 353 were analyzed with the study's own code: `build_attempts(runs/main/run-{1,2,3}, ..., exclude=<the 159>, header_fix=False/True)` and `performance_table`, giving 3-run means. The script was a scratch script and is not in the repository. Nothing in `runs/` or `results/` changed.
+
+**Why the 159 are rejected** (run 3, py2many's log): comprehensions of any kind, list, set, dict or generator, 119 (py2many 0.9's C++ backend reports all of them as "generator expression elts not implemented"); advanced slicing 33; other 7. Rewriting generator expressions into list comprehensions before py2many was tried on A-oracle: all 51 rewritten inputs were still rejected, and pass@1 was unchanged at 126/512.
+
+**Results on the 353 tasks (pass@1, as scored → with the header fix; tokens per correct with the header fix).**
+
+| Condition | baseline | few-shot | thinking |
+| :--- | :--- | :--- | :--- |
+| C0 | 0.705 → 0.708 (467) | 0.688 → 0.688 (1,857) | 0.800 → 0.809 (3,712) |
+| A | 0.181 → 0.233 (1,197) | 0.199 → 0.250 (4,238) | 0.198 → 0.261 (9,070) |
+| B | 0.339 → 0.669 (842) | 0.632 → 0.675 (3,243) | 0.625 → 0.795 (6,063) |
+| B-oracle | 0.434 → 0.776 (424) | 0.772 → 0.795 (1,501) | 0.646 → 0.854 (3,088) |
+| A-oracle | 0.283 → 0.357 (0) | same | same |
+
+* A gains about 0.05 pass@1 against the full set, but still trails C0 by 0.44–0.55 with the header fix and costs 2.3–2.6× its tokens per correct. To match C0 on tokens per correct at baseline, it would need about 0.60 pass@1.
+* No other condition moves by more than 0.024 against the full set, so the subset is not simply easier. It is chosen by A-oracle's own outcome, so it is a best case for py2many.
+* py2many still rejects 19% of stage-1 Python on these tasks, against 59% on the excluded tasks.
+
+**The remaining gap is compile errors.** A-oracle, run 3, with the header fix: of the 353 accepted references, 126 pass, 15 fail tests, a sanitizer or a timeout, and 212 fail to compile. The 212 were classified by their compiler log:
+* 75: a Python built-in or module name left in the C++ (`list` 20, `set` 14, `sum` 12, `sorted` 11, `map` 11, `math` 10, `None` 9, `str` 6, `ord` 6, …);
+* 42: a Python module included as a header (`re.h` 25, `collections.h` 7, `heapq.h` 4, `operator.h` 2, `bisect.h` 2, …);
+* 12: a Python method called on a C++ type (no member named …);
+* 35: a variable py2many never declares;
+* 48: other type and syntax errors.
+
+Unlike the headers, these are gaps in py2many itself. Closing them would mean extending the transpiler, with C++ versions of Python's built-ins and parts of its standard library and comprehension lowering, not correcting the setup.
+
+## Harness error: file size limit (found after the analysis, 2026-11-30)
+
+**Finding.** `configs/experiment.yaml` set `sandbox.max_file_bytes: 16777216`, which `driver.py` applies as `RLIMIT_FSIZE` to every step in the sandbox, `g++` included. With `-g`, the assembly cc1plus writes for a program using `std::regex` is about 26 MB (9 MB without `-g`), so cc1plus was killed (`g++: internal compiler error: File size limit exceeded signal terminated program cc1plus`) and the program was scored as a compile error, whatever its code. It was pointed out to Nicholas from outside. Affected: 353 records in `evals.jsonl` and 358 in `header_check.jsonl` over the three runs (355 found at first, plus 3 whose log was cut, below), on 38 tasks, every one of them a `std::regex` program. A and A-oracle are untouched (py2many includes `re.h` instead, which fails earlier); C0 lost 36 attempts, since Qwen3 writing C++ itself usually writes a character loop, while a translation of Python's `import re` reaches for `std::regex`. With the header fix, these kills were 45% of thinking B-oracle's remaining compile errors and 30% of thinking B's.
+
+**The design's check would have caught it.** Design doc §4.1 has tasks that fail in every condition inspected by hand for harness errors. `results/main/summary.md` listed 15 never-solved MBPP tasks with no known issue, and 8 of them (`mbpp_305`, `396`, `440`, `584`, `607`, `640`, `737`, `756`) are `std::regex` tasks failing only on this. The inspection was not done.
+
+**Check.** The 355 header-check programs found at first, rebuilt from the run records (all sha256 match `tu_sha256`), were compiled in the sandbox image without the limit: all 355 compile (the 3 found later compile too). A 64 MB limit is enough for the one checked by hand. No other sandbox limit kills the compiler: the file size kill is the only `g++` fatal or internal error in any record, and no compile came near the 60 s timeout (none over 30 s).
+
+**Change.** `max_file_bytes` is 268435456 (256 MB). `records.FILE_SIZE_LIMIT` recognises the kill, and, as for the cppitertools error, such a record is never a key's original (`eval_history`), so the re-evaluated key takes the redo's times (Decision 20 otherwise). New: `study evaluate --redo-harness-errors` and `study header-check --redo-harness-errors` evaluate again only the keys whose latest record failed on a known harness error, appending the new records (`redo: true`) to the run's own `evals.jsonl` / `header_check.jsonl`, where they supersede the old ones; nothing is archived and the old records stay in the files. So `study status` now shows 115, 114 and 124 duplicate records for runs 1–3 (353 in all), which is expected; the analysis keeps the latest record per key.
+
+**Header-fix overlay.** The 353 re-evaluated keys no longer fail to compile, but their header-check records remain, and `build_attempts(header_fix=True)` lays any header-check record over the evaluation. Checked 2026-11-30: all 353 have the same outcome in both, and their mean compile time differs by 0.003 s (5.557 s against 5.560 s), so `results/header-fix` is unaffected. Tests: a `std::regex` program passes in the sandbox under the configured limit (it failed at 16 MB), a killed original gives no times, both targeted redos pick only the right keys, and a cut log is still recognised (below). Full suite: 610 passed, 2026-11-30.
+
+**Re-evaluation (2026-11-30).** One worker, nothing else running, 11:58–13:10 EST (`runs/main/redo-fsize.log`). Evaluations: 353 redone, 265 pass, 87 fail a test, 1 stops on a sanitizer error, none fails to compile. Header check: 355 redone, 266 pass, 88 fail a test, 1 sanitizer error. **Three kills were missed at first:** the log keeps only the head of stderr, and for 3 header-check records (`HumanEval_91_is_bored` B baseline run 1, `mbpp_643_text_match_wordz_middle` B thinking run 2, `mbpp_128_long_words` B-oracle thinking run 3) it ends just after `g++: internal compiler error:`. The pattern now also matches that cut form (no other ICE occurs in any record), and the three were checked again: 2 pass, 1 fails a test. In all, 358 header checks were redone (117, 116 and 125 per run): 268 pass, 89 fail a test, 1 sanitizer error. To confirm nothing else is hidden, every remaining compile error whose program uses `std::regex` (118, evaluations and header checks) was compiled under the new limit: only those 3 had compiled; the other 115 fail on real errors. `results/main` and `results/header-fix` are re-analyzed with both, and `report/writeup` is updated throughout. The numbers in the 2026-11-14 header-fix and 2026-11-21 translatable-subset sections above predate this fix.
+
+**Results (combined, 3-run mean, before → after the fix).**
+
+| Condition | baseline pass@1 | few-shot pass@1 | thinking pass@1 | thinking tokens per correct |
+| :--- | :--- | :--- | :--- | :--- |
+| As scored: C0 | 0.691 → 0.693 | 0.680 → 0.683 | 0.790 → 0.795 | 3,869 → 3,844 |
+| As scored: B | 0.344 → 0.361 | 0.624 → 0.628 | 0.615 → 0.631 | 8,090 → 7,890 |
+| As scored: B-oracle | 0.437 → 0.477 | 0.754 → 0.798 | 0.670 → 0.711 | 4,205 → 3,962 |
+| Header fix: C0 | 0.696 → 0.698 | 0.680 → 0.683 | 0.798 → 0.803 | 3,830 → 3,806 |
+| Header fix: B | 0.646 → 0.664 | 0.662 → 0.667 | 0.782 → 0.798 | 6,365 → 6,241 |
+| Header fix: B-oracle | 0.767 → 0.809 | 0.778 → 0.822 | 0.863 → 0.904 | 3,264 → 3,116 |
+
+A and A-oracle do not change.
+
+* **RQ2 as scored:** B − C0 narrows to −0.332 [−0.377, −0.288] (baseline), −0.055 [−0.089, −0.018] (few-shot), −0.164 [−0.196, −0.132] (thinking). B − A tokens per correct at baseline is now resolved, −436 [−1,039, −24]. A-oracle − B-oracle seconds per correct at baseline now includes zero, −0.90 [−2.19, +0.18], so A-oracle is cheaper only with thinking.
+* **RQ2 with the header fix:** B − C0 is −0.034 [−0.068, −0.001], −0.016 [−0.048, +0.016] and −0.005 [−0.022, +0.011]. Thinking B now all but ties thinking C0 (0.798 against 0.803); it still costs +2,440 tokens and +20.0 s per correct. B-oracle beats C0 in every configuration. Lost in translation: 54/17/27% as scored, 16/12/7% with the header fix.
+* **RQ3:** as scored, B's thinking − few-shot moves from −0.008 to +0.003 (still a tie) and B-oracle's stays negative (−0.087 [−0.128, −0.042]). With the header fix, few-shot − baseline for B falls to +0.003 [−0.028, +0.035], and thinking beats few-shot by +0.131 (B) and +0.082 (B-oracle).
+* **Translatable subset:** the claim that no condition other than A moves by more than 0.024 no longer holds: few-shot B-oracle moves +0.037 as scored (+0.036 with the header fix). A still trails C0 by 0.44–0.56 with the header fix.
+* One unrelated correction in the writeup: few-shot stage-1 Python's pass rate is 0.7435, which rounds to 0.743, not 0.744 as written before.
+
+**Other compile errors (survey, 2026-11-30).** After both fixes and the header fix, 3,563 attempts still fail to compile. Nothing else looks like a harness error:
+* **The model-written conditions (B, B-oracle, C0)** have 918, of which 378 are on the 16 harness-defect tasks. The other 540 are a long tail of the model's own mistakes, none above about 20 attempts: `std::get<i>` with a runtime index (21), helpers it calls but never defines (`is_prime`, 22 attempts on 7 tasks), `%` on floats, Python names (`comb`, `split`, `bisect`, `ord`), `string` without `std::`, `unordered_map`/`unordered_set` keyed by a tuple (no hash), C++20 features (`std::numbers`, `bit_width`; every prompt asks for C++17).
+* **A MultiPL-E signature trap, not a harness error:** `HumanEval_18_how_many_times` and `mbpp_18_remove_dirty_chars` name a parameter `string`, which hides the type inside the function (13 attempts).
+* **Misspelled entry points:** 4 errors fall inside the test program's `main()`, and all 4 are the model "correcting" a misspelled task function name (`cummulative_sum`, `check_occurences`, `all_Bits_Set_In_The_Given_Range`). No signature mismatches.
+* **A and A-oracle:** py2many's own gaps, as in the translatable-subset section (Python built-ins and modules such as `re.h`, `collections.h` and `heapq.h` left in the C++).
+* **Logs lose the first error when g++ prints a lot:** the driver keeps the last 64 KB of stderr and `cpp._head` then keeps the first 4,000 characters of that, so for long outputs the kept log starts mid-cascade. 150 of the 3,563 logs (4.2%) have no `error:` line (counting A-oracle once per run, as the 3,563 does). Outcomes are unaffected, but `classify-failures` and any survey cannot see the cause for those, and the same cut is what hid the three kills above. Not changed: keeping the head of stderr in the driver instead would fix it, but the runs' records are already written.

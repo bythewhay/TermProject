@@ -71,3 +71,25 @@ def test_header_check_resumes_without_repeating_a_key(tmp_path, monkeypatch):
     header_check.header_check_run(str(cfgfile), run, sandbox=object())
     assert header_check.header_check_run(str(cfgfile), run, sandbox=object()) == "finished"
     assert len(tried) == 1
+
+
+FSIZE_LOG = "g++: internal compiler error: File size limit exceeded signal terminated program cc1plus\n"
+
+
+def test_redo_harness_errors_rechecks_only_keys_whose_check_failed_on_one(tmp_path, monkeypatch):
+    # after `study evaluate --redo-harness-errors` t1's evaluation may no longer be a compile error, but its
+    # header check failed on the file size limit too, so it is checked again; t3's check stands
+    tried = []
+    run, cfgfile = run_dir(tmp_path, monkeypatch, lambda sb, cfg, tu, flags, standalone: tried.append(tu) or PASS)
+    evals = [json.loads(line) for line in (run / "evals.jsonl").read_text().splitlines()]
+    evals[0]["outcome"] = "failed_test"
+    (run / "evals.jsonl").write_text(lines(evals))
+    old = [{"task_id": "t1", "condition": "C0", "config": "base", "run": 1, "outcome": "compile_error", "log": FSIZE_LOG},
+           {"task_id": "t3", "condition": "C0", "config": "base", "run": 1, "outcome": "compile_error", "log": "error: x"}]
+    (run / "header_check.jsonl").write_text(lines(old))
+    assert header_check.header_check_run(str(cfgfile), run, sandbox=object(), harness_errors_only=True) == "finished"
+    assert len(tried) == 1 and "/*t1*/" in tried[0] and tried[0].startswith(HEADER_FIX)
+    recs = [json.loads(line) for line in (run / "header_check.jsonl").read_text().splitlines()]
+    assert recs[:2] == old and len(recs) == 3 and (recs[2]["task_id"], recs[2]["outcome"]) == ("t1", "pass")
+    assert header_check.header_check_run(str(cfgfile), run, sandbox=object(), harness_errors_only=True) == "finished"
+    assert len(tried) == 1
