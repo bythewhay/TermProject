@@ -65,10 +65,12 @@ the proposal's, written before the main run.
 558 of the HumanEval~\cite{chen2021codex} and MBPP~\cite{austin2021mbpp} problems that MultiPL-E~\cite{cassano2023multiple}
 translates to C++ were used. Each has a fixed-signature C++ prompt, a typed-Python prompt for the same problem, a reference Python solution (HumanEval's canonical solution, or for MBPP the solution from MBPP sanitized, the release MultiPL-E's tests follow), Python tests and an assert-based C++ test program. Excluded from the total count were 41 tasks whose signatures need
 \texttt{std::any} or \texttt{std::optional}, 2 MBPP tasks whose reference has a different signature from the harness,
-and 3 HumanEval tasks that were held out as few-shot examples. Of the \textbf{512 tasks} that remain for the study (152 HumanEval, 360 MBPP), two
-scripted corrections to benchmark text are recorded per task (\texttt{data/tasks/corrections.csv}) which were: the harness was updated to bind
-the global function (\texttt{::NAME}), and MultiPL-E's ``cppthon'' (assumed to be a string substitution of ``cpp'' for ``py'' inside
-``python'') becomes ``C++'' in 133 C0 prompts. 14 of the published references fail MultiPL-E's typed Python tests because MultiPL-E rewrote the tests for typed signatures that translate to C++. Each of those 14 has a one-line corrected reference used by the oracle conditions and the few-shot examples. 16 tasks have defective test programs. 15 do not compile against an empty function with their own published signature: 12 use a custom ``Union'' type that MultiPL-E defines only in the C0 prompt, and in 9 of them that definition is not valid C++ either. One has two asserts that contradict each other. They stay in the study, but headline metrics are also given without them (Section~\ref{sec:robust}). 
+and 3 HumanEval tasks that were held out as few-shot examples. Of the \textbf{512 tasks} that remain for the study (152 HumanEval, 360 MBPP), three
+scripted corrections to benchmark text are recorded per task (\texttt{data/tasks/corrections.csv}). The harness was updated to bind
+the global function (\texttt{::NAME}). MultiPL-E's ``cppthon'' (assumed to be a string substitution of ``cpp'' for ``py'' inside
+``python'') becomes ``C++'' in the prose of 122 C0 prompts, and ``python'' again in the 16 URLs where it appears. Nine MBPP
+prompts that use \texttt{Union} without importing it get the missing \texttt{typing} import, in both the stage-1
+prompt and the reference built from it. 14 of the published references fail MultiPL-E's typed Python tests because MultiPL-E rewrote the tests for typed signatures that translate to C++. Each of those 14 has a one-line corrected reference used by the oracle conditions and the few-shot examples. 16 tasks have defective test programs. 15 do not compile against an empty function with their own published signature: 12 use a custom ``Union'' type that MultiPL-E defines only in the C0 prompt, and in 9 of them that definition is not valid C++ either. One has two asserts that contradict each other. They stay in the study, but headline metrics are also given without them (Section~\ref{sec:robust}). 
 
 \subsection{Conditions and configurations}
 \begin{table}[h]\centering
@@ -192,7 +194,7 @@ Every LLM call runs in one of three configurations, the same for every call in a
 (thinking off, zero-shot), \textbf{few-shot} (thinking off, three held-out examples in the call's language: C++ from
 HumanEval-X~\cite{zheng2023codegeex}, Python references, or Python--C++ pairs), and \textbf{thinking} (thinking on,
 zero-shot). C0 and stage-1 prompts use the same wording apart from the language, except that stage 1 also asks to
-keep the type annotations and to add any imports the function needs (Appendix~\ref{app:prompts}). All prompts are in Appendix~\ref{app:prompts}.
+keep the type annotations and to add any imports the function needs. All prompts are in Appendix~\ref{app:prompts}.
 
 \subsection{Model, runs and measurement}
 Qwen3-8B~\cite{yang2025qwen3} (Q4\_K\_M) on llama.cpp, one RTX~3080 (10\,GB), one request at a time, prompt cache off. Thinking is switched on and off by the chat template
@@ -244,7 +246,7 @@ is scored as a compile error. Section~\ref{sec:headers} repeats the scoring with
 
 \textbf{Metrics.} \emph{pass@1}: share of tasks whose C++ compiles and passes every test without a sanitizer error,
 averaged over runs. \emph{Tokens per correct}: all tokens a run spends, failures included, divided by its solved
-tasks; \emph{seconds per correct} all seconds a run spends, over prefill, decode, annotation, transpilation and compilation (test time
+tasks; \emph{seconds per correct}: all seconds a run spends, over prefill, decode, annotation, transpilation and compilation (test time
 is excluded). Each pipeline is charged for its full stage 1. \emph{Tokens of a correct attempt} is the mean over solved
 attempts only, given as context. Every comparison is paired by task: differences carry a 95\%
 paired bootstrap interval from resampling tasks together with their three runs (2,000 draws, seed 680), written
@@ -525,8 +527,9 @@ correct slightly; no comparison above changes sign (\texttt{results/main/untesta
 
 \textbf{Tasks py2many can translate.} py2many rejects the reference solution of 159 tasks, mostly for
 comprehensions, which its C++ backend does not support (119), and advanced slicing (33). Excluding them raises A's
-pass@1 by about 0.05, to 0.18--0.20 as scored and 0.23--0.26 once accounting for the headers, and \AO's to 0.283
-(0.357), while no other condition moves by more than 0.04. The subset is chosen by \AO's own outcome, so it is a
+pass@1 by about 0.05: from 0.13--0.15 to 0.18--0.20 as scored, and from 0.18--0.20 to 0.23--0.26 once accounting for
+the headers. It raises \AO's from 0.195 to 0.283 as scored, and from 0.246 to 0.357 with the headers. No other
+condition moves by more than 0.04. The subset is chosen by \AO's own outcome, so it is a
 best case for py2many, yet A still trails C0 by 0.44--0.56 pass@1 with the headers and costs 2.3--2.6$\times$ its
 tokens per correct. The rest of the gap is compile errors. Of the 353 references py2many accepts, 212 still fail to
 compile with the header: 75 keep a Python built-in or module name that py2many leaves untranslated (\texttt{list},
