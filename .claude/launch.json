@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "labeler-heldout",
+      "runtimeExecutable": ".venv/bin/study",
+      "runtimeArgs": ["detector-label", "--dir", "taxonomy/detector/heldout"],
+      "port": 8093,
+      "url": "http://127.0.0.1:8093"
+    }
+  ]
+}

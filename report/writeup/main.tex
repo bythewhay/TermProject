@@ -37,13 +37,27 @@
 \begin{document}
 \maketitle
 
+\begin{abstract}
+\noindent Does an LLM reach correct C++ more cheaply by writing Python first? Qwen3-8B solved 512 MultiPL-E tasks three
+times each, either writing C++ directly (C0) or writing Python that py2many (A) or the model itself (B) then
+translated, in three configurations: baseline, few-shot and thinking. Every token and second was counted, failures
+included. Writing C++ costs 1.3--1.4$\times$ the tokens of writing Python, mostly in reasoning, but the detour does not
+pay. Direct generation is the cheapest route to correct C++ in every configuration. py2many rejects or fails to
+compile most of its inputs and reaches a pass@1 of only 0.13--0.15. LLM translation beats it but, as scored, stays
+0.06--0.33 below C0, because translation loses 17--54\% of correct Python. Most of that loss is a missing
+\texttt{\#include}: C0's prompt carries one and the translation prompt does not. Once this is accounted for, B
+matches C0's pass@1 with few-shot and thinking but still costs more per correct solution. Thinking costs more per
+correct solution than few-shot examples in every condition, and few-shot examples raise C++ pass@1 only through the
+headers they show.
+\end{abstract}
+
 \section{Question}
-Code generation with LLMs is billed in tokens and felt in time, and reasoning models multiply the amount of both~\cite{zhou2025sactor}.
-Coding agents have been shown to spend fewer output tokens in Python than in Java, Rust or OCaml on the same problems, and have been noted to prototype in Python first~\cite{wu2026tokenmaxxing}. This project measures what a \emph{deliberate} detour through
-Python costs when the target is C++. That is, the model writes Python, and then either a rule-based transpiler
-(py2many~\cite{py2many}, zero tokens) or a second LLM call translates it to C++. Both pipelines are compared with a model
-generating C++ directly, counting the tokens (input, reasoning and output) and seconds per correct solution. Prior work has
-either measured translation accuracy without cost~\cite{tang2023explain,pan2024lost,moumoula2025xlcogen} or cost
+Code generation with LLMs is billed in tokens and felt in time, and reasoning models multiply both~\cite{zhou2025sactor}.
+Coding agents spend fewer output tokens in Python than in Java, Rust or OCaml on the same problems, and often prototype in Python first~\cite{wu2026tokenmaxxing}. This project measures what a \emph{deliberate} detour through
+Python costs when the target is C++: the model writes Python, and then either a rule-based transpiler
+(py2many~\cite{py2many}, zero tokens) or a second LLM call translates it to C++. Both pipelines are compared with
+generating C++ directly, counting tokens (input, reasoning and output) and seconds per correct solution. Prior work
+measures either translation accuracy without cost~\cite{tang2023explain,pan2024lost,moumoula2025xlcogen} or cost
 without a staged pipeline~\cite{zhou2025sactor,wu2026tokenmaxxing}. The research questions and predictions below are
 the proposal's, written before the main run.
 \begin{enumerate}[label=\textbf{RQ\arabic*.},leftmargin=2.6em]
@@ -62,15 +76,20 @@ the proposal's, written before the main run.
 
 \section{Method}
 \subsection{Tasks}
-558 of the HumanEval~\cite{chen2021codex} and MBPP~\cite{austin2021mbpp} problems that MultiPL-E~\cite{cassano2023multiple}
-translates to C++ were used. Each has a fixed-signature C++ prompt, a typed-Python prompt for the same problem, a reference Python solution (HumanEval's canonical solution, or for MBPP the solution from MBPP sanitized, the release MultiPL-E's tests follow), Python tests and an assert-based C++ test program. Excluded from the total count were 41 tasks whose signatures need
-\texttt{std::any} or \texttt{std::optional}, 2 MBPP tasks whose reference has a different signature from the harness,
-and 3 HumanEval tasks that were held out as few-shot examples. Of the \textbf{512 tasks} that remain for the study (152 HumanEval, 360 MBPP), three
-scripted corrections to benchmark text are recorded per task (\texttt{data/tasks/corrections.csv}). The harness was updated to bind
-the global function (\texttt{::NAME}). MultiPL-E's ``cppthon'' (assumed to be a string substitution of ``cpp'' for ``py'' inside
-``python'') becomes ``C++'' in the prose of 122 C0 prompts, and ``python'' again in the 16 URLs where it appears. Nine MBPP
-prompts that use \texttt{Union} without importing it get the missing \texttt{typing} import, in both the stage-1
-prompt and the reference built from it. 14 of the published references fail MultiPL-E's typed Python tests because MultiPL-E rewrote the tests for typed signatures that translate to C++. Each of those 14 has a one-line corrected reference used by the oracle conditions and the few-shot examples. 16 tasks have defective test programs. 15 do not compile against an empty function with their own published signature: 12 use a custom ``Union'' type that MultiPL-E defines only in the C0 prompt, and in 9 of them that definition is not valid C++ either. One has two asserts that contradict each other. They stay in the study, but headline metrics are also given without them (Section~\ref{sec:robust}). 
+The study starts from the 558 HumanEval~\cite{chen2021codex} and MBPP~\cite{austin2021mbpp} problems that MultiPL-E~\cite{cassano2023multiple}
+translates to C++. Each has a fixed-signature C++ prompt, a typed-Python prompt for the same problem, a reference Python solution (HumanEval's canonical solution, or for MBPP the solution from MBPP sanitized, the release MultiPL-E's tests follow), Python tests and an assert-based C++ test program. Forty-one tasks whose signatures need
+\texttt{std::any} or \texttt{std::optional} were excluded, along with 2 MBPP tasks whose reference has a different signature from the harness
+and 3 HumanEval tasks held out as few-shot examples, leaving \textbf{512 tasks} (152 HumanEval, 360 MBPP). Three
+scripted corrections were applied to the benchmark text: each harness binds the global function (\texttt{::NAME});
+MultiPL-E's ``cppthon'' (a string substitution of ``cpp'' for ``py'' inside ``python'') becomes ``C++'' in the prose of
+112 C0 prompts and ``python'' again in the 16 URLs where it appears; and nine MBPP prompts that use \texttt{Union}
+without importing it get the missing \texttt{typing} import in both the stage-1 prompt and the reference built from it.
+Fourteen published references fail MultiPL-E's typed Python tests because MultiPL-E rewrote the tests for typed
+signatures that translate to C++; each has a one-line corrected reference used by the oracle conditions and the
+few-shot examples. Sixteen tasks have defective test programs: fifteen do not compile against an empty function with
+their own published signature (12 use a custom ``Union'' type that MultiPL-E defines only in the C0 prompt, and in 9 of
+them that definition is not valid C++ either), and one has two asserts that contradict each other. All 16 stay in the
+study, and headline metrics are also given without them (Section~\ref{sec:robust}).
 
 \subsection{Conditions and configurations}
 \begin{table}[h]\centering
@@ -197,17 +216,17 @@ zero-shot). C0 and stage-1 prompts use the same wording apart from the language,
 keep the type annotations and to add any imports the function needs. All prompts are in Appendix~\ref{app:prompts}.
 
 \subsection{Model, runs and measurement}
-Qwen3-8B~\cite{yang2025qwen3} (Q4\_K\_M) on llama.cpp, one RTX~3080 (10\,GB), one request at a time, prompt cache off. Thinking is switched on and off by the chat template
+All calls use Qwen3-8B~\cite{yang2025qwen3} (Q4\_K\_M) on llama.cpp, running on one RTX~3080 (10\,GB), one request at a time with prompt caching off. Thinking is switched on and off by the chat template
 (\texttt{enable\_thinking}), so all configurations share one server. Sampling uses Qwen3's recommended settings per
 mode (thinking: $T{=}0.6$, top-p 0.95; non-thinking: $T{=}0.7$, top-p 0.8; top-k 20 for both), with a seed per call
-and a 16,384-token generation cap. With three runs of every condition, configuration and task totalling 23,040 attempts and
-18,425 LLM calls, or about 44 GPU-hours (thinking 38.9, few-shot 2.6, baseline 2.4).
+and a 16,384-token generation cap. Three runs of every condition, configuration and task give 23,040 attempts and
+18,425 LLM calls, about 44 GPU-hours (thinking 38.9, few-shot 2.6, baseline 2.4).
 
 Input tokens come from the server, reasoning tokens are the \texttt{<think>} span, and output tokens the rest. Prefill
 and decode times come from llama.cpp; annotation, transpilation and compilation are timed separately. Code is
 extracted from the visible answer only (with no repairs) and assembled with the generated code \emph{first}, then
 the harness, so the harness's \texttt{\#include} lines cannot rescue the answer (Figure~\ref{fig:assembly}). Each program is compiled with
-\texttt{g++ -std=c++17 -O1 -fsanitize=address,undefined}~\cite{serebryany2012asan} and run in a network-isolated
+\texttt{g++ -std=c++17 -O1 -g -fsanitize=address,undefined}~\cite{serebryany2012asan} and run in a network-isolated
 Docker sandbox (2\,GB, one CPU, 10\,s test timeout).
 \begin{figure}[h]
 \footnotesize
@@ -244,15 +263,18 @@ is scored as a compile error. Section~\ref{sec:headers} repeats the scoring with
 \vspace{-0.8em}
 \end{figure}
 
-\textbf{Metrics.} \emph{pass@1}: share of tasks whose C++ compiles and passes every test without a sanitizer error,
-averaged over runs. \emph{Tokens per correct}: all tokens a run spends, failures included, divided by its solved
-tasks; \emph{seconds per correct}: all seconds a run spends, over prefill, decode, annotation, transpilation and compilation (test time
-is excluded). Each pipeline is charged for its full stage 1. \emph{Tokens of a correct attempt} is the mean over solved
-attempts only, given as context. Every comparison is paired by task: differences carry a 95\%
-paired bootstrap interval from resampling tasks together with their three runs (2,000 draws, seed 680), written
-\ci{$d$}{lo}{hi}.
+\textbf{Metrics.} \emph{pass@1} is the share of tasks whose C++ compiles and passes every test without a sanitizer
+error, averaged over runs. \emph{Tokens per correct} divides all tokens a run spends, failures included, by its solved
+tasks, and \emph{seconds per correct} divides all seconds a run spends over prefill, decode, annotation, transpilation
+and compilation (test time is excluded) by the same count. Each pipeline is charged for its full stage 1. \emph{Tokens
+of a correct attempt} is the mean over solved attempts only, given as context. Every comparison is paired by task:
+differences carry a 95\% paired bootstrap interval from resampling tasks together with their three runs (2,000 draws,
+seed 680), written \ci{$d$}{lo}{hi}.
 
 \section{Results}
+Table~\ref{tab:headline} and Figure~\ref{fig:cost} summarize pass@1, token cost and time across all five conditions and
+three configurations on the frozen scoring track. Sections~\ref{sec:rq1}--\ref{sec:rq3} examine each research question
+in turn, and Section~\ref{sec:headers} repeats the comparison after accounting for missing headers.
 \begin{table}[h]\centering\small\setlength{\tabcolsep}{5pt}
 \begin{tabular}{llrrrrrr}\toprule
  & & & & tokens per & tokens of a & seconds per & \\
@@ -273,7 +295,7 @@ thinking & C0 & 0.795 & 403/403/415 & 3,844 & 2,687 & 33.7 & 26.2\\
 \end{tabular}
 \caption{Headline results, 512 tasks, mean of three runs. Wall seconds are per attempt, over the condition's own
 generation steps. \AO{} uses no LLM and is the same in every configuration. Per-subset values are in
-Table~\ref{tab:subsets}; \texttt{results/main/performance.csv} has every value per run.}\label{tab:headline}
+Table~\ref{tab:subsets}.}\label{tab:headline}
 \vspace{-0.6em}\end{table}
 
 \begin{figure}[h]\centering
@@ -281,14 +303,13 @@ Table~\ref{tab:subsets}; \texttt{results/main/performance.csv} has every value p
 \begin{minipage}[b]{0.49\linewidth}\small
 \caption{pass@1 against tokens per correct solution (log scale) for every LLM condition and configuration
 (Table~\ref{tab:headline}). Direct generation (C0) is the cheapest way to a given pass@1 in every configuration.
-B and \BO{} jump from baseline to few-shot and gain nothing more from thinking at twice the cost (as scored;
-Section~\ref{sec:headers} accounts for the missing headers). A stays under the
+B and \BO{} jump from baseline to few-shot. With thinking, at twice the cost, B gains nothing more and \BO{} loses
+ground. These are as scored, and Section~\ref{sec:headers} accounts for the missing headers. A stays under the
 zero-token \AO{} floor whatever the model spends.}\label{fig:cost}
 \vspace{2.2em}\end{minipage}
 \vspace{-0.8em}\end{figure}
 
-\subsection{RQ1: Python is cheaper to write than C++}
-\textit{Given the same task, does the model spend fewer tokens and less time writing Python than writing C++?}
+\subsection{RQ1: Python is cheaper to write than C++}\label{sec:rq1}
 
 \begin{table}[h]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}l rrr@{\hspace{10pt}}rrr@{\hspace{10pt}}rrr@{\hspace{10pt}}rr@{}}\toprule
@@ -316,8 +337,7 @@ regions in them hold only 0.02\% of C0's reasoning tokens. In the held-out valid
 traces was a real draft, and its prompt itself mentions Python: an MBPP prompt that links to a w3resource Python
 exercise.
 
-\subsection{RQ2: the detour does not pay}\label{sec:rq2}
-\textit{Counting every stage, does routing through Python reach a correct C++ solution for fewer tokens or less time than generating C++ directly?}
+\subsection{RQ2: direct C++ generation is cheaper in practice}\label{sec:rq2}
 
 \begin{table}[h]\centering\small\setlength{\tabcolsep}{4pt}
 \begin{tabular}{llrrr}\toprule
@@ -369,7 +389,7 @@ Section~\ref{sec:headers} compiles these programs again with the header.
 \includegraphics[width=0.92\linewidth]{figs/failure_steps.pdf}
 \caption{Every attempt by its first failing step (three runs pooled). Compile errors whose log names a missing standard
 header are split out. A's are py2many's own omissions; B's and \BO's follow from a prompt without \texttt{\#include}
-lines, and vanish when the few-shot examples show them. Data: \texttt{report/writeup/data/failure\_steps.csv}.}\label{fig:failures}
+lines, and vanish when the few-shot examples show them.}\label{fig:failures}
 \vspace{-0.8em}\end{figure}
 
 \begin{table}[h]\centering\small
@@ -401,13 +421,13 @@ The oracle conditions isolate the translation step. \BO{} beats \AO{} on pass@1 
 of Pan et al.'s finding that a transpiler can beat the LLM~\cite{pan2024lost}, although here the source language is
 dynamically typed. \AO{} is cheaper in seconds per correct with thinking, and the two tie at baseline and with
 few-shot. \BO{} reaches 0.48 zero-shot and 0.80 with three examples, compared with GPT-3.5's 0.766 and 0.843 (four
-examples) on MultiPL-C2C~\cite{tang2023explain}. One result was not anticipated: few-shot \BO{} (0.798) beats
-few-shot C0 (0.683), which suggests that translating correct Python is easier for the model than writing C++. The
+examples) on MultiPL-C2C~\cite{tang2023explain}. That benchmark has its own prompts and tests, so the comparison is
+context only. One result was not anticipated: few-shot \BO{} (0.798) beats
+few-shot C0 (0.683) by \ci{+0.115}{0.072}{0.154}, which suggests that translating correct Python is easier for the model than writing C++. The
 detour seems to fail because stage 1 is wrong 14--26\% of the time and translation then loses correct solutions,
 rather than because translating is hard in itself.
 
-\subsection{RQ3: few-shot examples are the cheaper spend}
-\textit{Does thinking mode cost less per correct solution than spending tokens on few-shot examples?}
+\subsection{RQ3: few-shot examples are more cost efficient}\label{sec:rq3}
 
 \begin{table}[h]\centering\small\setlength{\tabcolsep}{4pt}
 \begin{tabular}{llrrr}\toprule
@@ -450,8 +470,8 @@ Once accounting for the missing headers that would have been provided by the tes
 look very different. Every MultiPL-E harness begins with the same two lines C0's prompt carries,
 \texttt{\#include<assert.h>} and \texttt{\#include<bits/stdc++.h>}, but assembly places them after the generated code
 (Section~\ref{sec:rq2}). Every program that failed to compile in the main run, 5,851 over the three runs (6,204 including
-the 353 later re-evaluated, Section~\ref{sec:robust}), was compiled and tested again with \texttt{\#include <bits/stdc++.h>} placed first (\texttt{study header-check}), and the analysis
-was repeated with those outcomes and compile times (\texttt{results/header-fix}). This is a sensitivity check: the
+the 353 later re-evaluated, Section~\ref{sec:robust}), was compiled and tested again with \texttt{\#include <bits/stdc++.h>} placed first, and the analysis
+was repeated with those outcomes and compile times. This is a sensitivity check: the
 tables above remain the frozen scoring track. It approximates a translation prompt that supplies the headers, as C0's
 does, but with the header in its prompt the model could also write different code. The checks ran ten sandboxes in
 parallel; a newly passing B or \BO{} program compiled in a median 0.72\,s against 0.67\,s in the main run, mostly the
@@ -487,8 +507,9 @@ For RQ2, B's accuracy deficit against C0 turns out to be almost entirely headers
 few-shot and thinking (both intervals include zero) and is 0.03 below it at baseline (Table~\ref{tab:headers-diff}).
 It still costs more per correct in every configuration and by every measure, so the detour still does not pay; it
 simply stops losing accuracy. Translation now loses 16\%, 12\% and 7\% of correct stage-1 Python (down from 54\%,
-17\% and 27\%), and silent repair rises slightly, to 4.7\%, 4.8\% and 2.4\%. Thinking \BO{} (0.904) now passes more
-often than thinking C0 (0.803). A gains 0.04--0.06, since py2many leaves out headers too, but it stays about 0.5--0.6
+17\% and 27\%), and silent repair rises slightly, to 4.7\%, 4.8\% and 2.4\%. \BO{} now passes more
+often than C0 in every configuration, by \ci{+0.111}{0.068}{0.154} at baseline,
+\ci{+0.139}{0.099}{0.176} with few-shot and \ci{+0.101}{0.072}{0.131} with thinking (0.904 against 0.803). A gains 0.04--0.06, since py2many leaves out headers too, but it stays about 0.5--0.6
 below C0.
 
 For RQ3, few-shot's gain for translation came from the headers its examples show. Few-shot minus baseline falls to
@@ -517,13 +538,13 @@ B & 6 & 2 & 0 & 9 & 0.75 & 1.00\\
 Precision is 0.72 overall but 0.20 on C0: the four C0 false yeses are case splits, value tables and C++-like steps that
 happen to parse as Python. Reweighting for the sampling gives a recall of about 0.28, but that rests on a single false
 no, so recall is essentially unmeasured. Five labels that contradicted earlier labeling rulings were revised after
-scoring; the revised labels give precision 0.64 and are reported as secondary in \texttt{report/notes.md}. The
+scoring; the revised labels give precision 0.64 and are treated as secondary. The
 detector's rules were not changed. The drafting the detector does find in translation traces is mostly an edited copy
 of the prompt's Python, often the prompt's code with the parts irrelevant to the current step removed.
 
 \subsection{Robustness}\label{sec:robust}
 \textbf{Harness defects.} Dropping the 16 defect tasks raises every pass@1 by 0.004--0.026 and lowers costs per
-correct slightly; no comparison above changes sign (\texttt{results/main/untestable.md}).
+correct slightly; no comparison above changes sign (Table~\ref{tab:defects}).
 
 \textbf{Tasks py2many can translate.} py2many rejects the reference solution of 159 tasks, mostly for
 comprehensions, which its C++ backend does not support (119), and advanced slicing (33). Excluding them raises A's
@@ -536,8 +557,7 @@ compile with the header: 75 keep a Python built-in or module name that py2many l
 \texttt{set}, \texttt{sum}, \texttt{sorted}, \texttt{math}, \texttt{None}), 42 include a Python module as a header
 (\texttt{re.h}, \texttt{heapq.h}, \texttt{collections.h}), 12 call Python methods on C++ types, 35 use variables
 py2many never declares, and 48 have other type or syntax errors. Closing the gap would mean extending py2many with
-C++ versions of Python's built-ins and parts of its standard library, not correcting the setup as with the headers
-(\texttt{report/notes.md}).
+C++ versions of Python's built-ins and parts of its standard library, not correcting the setup as with the headers.
 
 \textbf{Generation cap.} Under 1\% of calls hit the 16,384-token cap. Simulated lower caps, computed exactly from the
 traces, show that thinking needs room: at 8,192 tokens C0's thinking pass@1 is 0.777 (from 0.795), at 4,096 it is
@@ -547,17 +567,29 @@ traces, show that thinking needs room: at 8,192 tokens C0's thinking pass@1 is 0
 differed on 4 tasks (declaration order), changing the outcome on one task that fails in every run.
 
 \textbf{Evaluation fixes.} After the main run, two harness errors were found, and in both the affected programs were
-re-evaluated and the original records kept (\texttt{report/notes.md}). First, py2many's \texttt{cppitertools} include
+re-evaluated and the original records kept. First, py2many's \texttt{cppitertools} include
 path was one directory too high, which affected only A and \AO. Second, the sandbox limited every file a process
 writes to 16\,MB, and with \texttt{-g} the assembly the compiler writes for any program using \texttt{std::regex} is
 about 26\,MB, so \texttt{g++} was killed and the program was scored as a compile error, whatever its code. This affected 353 B, \BO{}
 and C0 attempts on 38 tasks, mostly MBPP's regular-expression tasks; Python's \texttt{import re} translates naturally
 to \texttt{std::regex}, so B and \BO{} were hit hardest, while C0, which rarely uses it, lost 36 attempts. With the limit raised to 256\,MB, all 353
-compile: 265 pass, 87 fail a test and 1 stops on a sanitizer error. Every number in this report includes both fixes. The design's hand inspection of
-tasks that fail in every condition would have caught this second error: 8 of the 15 never-solved MBPP tasks with no
+compile: 265 pass, 87 fail a test and 1 stops on a sanitizer error. Every number in this report includes both fixes. Inspecting the tasks that failed in every condition right after the main run, as planned before the run, would have caught this second error: 8 of the 15 never-solved MBPP tasks with no
 known defect were \texttt{std::regex} tasks.
 
 \section{Discussion}
+Taken together, the results answer the three questions as follows. For RQ1, C++ costs 1.3--1.4$\times$ Python's
+tokens per correct and the difference lies in reasoning, but there is no sign that the C++ reasoning detours through
+Python. For RQ2, the deliberate detour does not pay on this model. Direct C++ generation is the cheapest route to a
+correct solution in every configuration, by tokens and by seconds. A zero-token transpiler does not help, because
+py2many rejects about 30\% of its inputs and about three quarters of what it accepts fails to compile. LLM
+translation beats transpilation but, as scored, does not recover direct generation's accuracy. Once accounting for
+the missing headers that the test harness would have provided (Table~\ref{tab:headline-headers},
+Figure~\ref{fig:cost-headers}), it matches C0's pass@1 with few-shot and thinking, but it still costs more per
+correct. For RQ3, thinking costs more per correct than few-shot everywhere. As scored, few-shot is the better spend
+for translation, and thinking pays off only for direct C++ (+0.10 pass@1 at 7.6$\times$ baseline's tokens per
+correct). Once accounting for the headers, few-shot raises pass@1 nowhere, and thinking gives the highest pass@1 for
+C0, B and \BO, as the proposal expected.
+
 \begin{table}[h]\centering\small\setlength{\tabcolsep}{5pt}
 \begin{tabular}{llrrrrrr}\toprule
  & & & & tokens per & tokens of a & seconds per & \\
@@ -578,7 +610,7 @@ thinking & C0 & 0.803 & 406/410/417 & 3,806 & 2,684 & 33.4 & 26.2\\
 \end{tabular}
 \caption{Headline results once accounting for the missing headers (Section~\ref{sec:headers}), laid out as
 Table~\ref{tab:headline}: 512 tasks, mean of three runs. Only programs that failed to compile were recompiled, so
-generation and wall seconds are unchanged; \texttt{results/header-fix/performance.csv} has every value per run.}
+generation and wall seconds are unchanged.}
 \label{tab:headline-headers}
 \vspace{-0.6em}\end{table}
 
@@ -593,41 +625,23 @@ floor, now 0.246. Hollow markers and the dotted line show A and \AO{} on the 353
 translates (Section~\ref{sec:robust}): A gains about 0.05 but stays far below C0.}\label{fig:cost-headers}
 \vspace{2.2em}\end{minipage}
 \vspace{-0.8em}\end{figure}
-Taken together, the results answer the three questions as follows. For RQ1, C++ costs 1.3--1.4$\times$ Python's
-tokens per correct and the difference lies in reasoning, but there is no sign that the C++ reasoning detours through
-Python. For RQ2, the deliberate detour does not pay on this model. Direct C++ generation is the cheapest route to a
-correct solution in every configuration, by tokens and by seconds. A zero-token transpiler does not help, because
-py2many rejects about 30\% of its inputs and about three quarters of what it accepts fails to compile. LLM
-translation beats transpilation but, as scored, does not recover direct generation's accuracy. Once accounting for
-the missing headers that the test harness would have provided (Table~\ref{tab:headline-headers},
-Figure~\ref{fig:cost-headers}), it matches C0's pass@1 with few-shot and thinking, but it still costs more per
-correct. For RQ3, thinking costs more per correct than few-shot everywhere. As scored, few-shot is the better spend
-for translation, and thinking pays off only for direct C++ (+0.10 pass@1 at 7.6$\times$ baseline's tokens per
-correct). Once accounting for the headers, few-shot raises pass@1 nowhere, and thinking gives the highest pass@1 for
-C0, B and \BO, as the proposal expected.
 
 The detour loses mainly at the translation step. Stage 1 is right 74--86\% of the time, and translation then loses
 17--54\% of those correct solutions (7--16\% once accounting for the headers). Translating correct Python does not
-appear to be the hard part, since \BO{} with examples beats C0. Instead, the losses seem to come from the interface
-around the translation: the headers the prompt never supplied and, judging from the traces, reasoning spent on
-questions the prompt leaves open, such as whether a Python bug should be kept, whether \texttt{int} really maps to
-\texttt{long}, and what to return where the Python raises. A thinking translation call spends 2,328 reasoning tokens
-on average, more than the 2,086 a stage-1 call spends writing that Python. Because every call in a pipeline uses the
-same configuration, thinking B pays for reasoning twice. A pipeline that thinks only in stage 1 was not run. The
-evaluation-only re-check
-(Section~\ref{sec:headers}) shows that the headers explain most of the lost accuracy, so what a better prompt could
-still improve is mainly cost.
+appear to be the hard part, since \BO{} with examples beats C0. Part of B's cost comes from running every call in a
+pipeline under the same configuration: thinking B pays for reasoning twice, spending 2,328 reasoning tokens on average
+to translate Python after spending 2,086 to write it, and a pipeline that thinks only in stage 1 was not run. Beyond
+that, the losses and extra reasoning seem to come from the interface around the translation: the headers the prompt
+never supplied and, judging from the traces, reasoning spent on questions the prompt leaves open, such as whether a
+Python bug should be kept, whether \texttt{int} really maps to \texttt{long}, and what to return where the Python
+raises. The evaluation-only re-check (Section~\ref{sec:headers}) shows that the headers explain most of the lost
+accuracy, so what a better prompt could still improve is mainly cost.
 
-A follow-up experiment, untested so far (\texttt{report/followup-translation-prompt.md}), would examine this
-directly. It changes only the translation prompt and regenerates only the B and \BO{} calls. B translates the main
-run's own stage-1 Python, so each attempt is paired with its main-run counterpart and stage-1 cost is unchanged. The
-follow-up compares two prompts. The first adds C0's \texttt{\#include} lines and nothing else, replacing the
+A follow-up experiment would examine this
+directly. It changes only the translation prompt and regenerates only the B and \BO{} calls. It compares two prompts. The first adds C0's \texttt{\#include} lines and nothing else, replacing the
 evaluation-only header check with real generations. The second also answers the questions the traces deliberate
 over: it states that the signature is correct, gives MultiPL-E's type mapping, says whether apparent bugs must be
-kept, and sets an error policy. The prediction, written before any follow-up data, is that the headers raise pass@1
-without changing reasoning, and that the clarified prompt cuts reasoning per thinking translation call by at least a
-fifth, which would lower B's tokens per correct but not below C0's. A 60-task pilot under thinking would take about
-1.5 GPU-hours for both prompts, and the full headers-only run about 26 hours.
+kept, and sets an error policy. 
 
 \section{Threats to validity}\label{sec:threats}
 \textbf{Contamination.} HumanEval and MBPP, and their solutions, are likely in Qwen3's training data. Recall shortens
@@ -637,7 +651,7 @@ translations. The one confirmed C0 draft in the held-out set had a prompt linkin
 \textbf{Weak tests.} MBPP has three tests per task, so wrong code can pass, inflating solved counts and deflating cost
 per correct. Silent repairs may be coincidental passes, and RightTyper's types reflect only what the tests exercise.
 
-\textbf{Asymmetric prompts.} Only the LLM translator sees the target signature; py2many relies on an adapter whose gaps
+\textbf{Asymmetric prompts.} Of the two translators, only the LLM sees the target signature; py2many relies on an adapter whose gaps
 count against it (an adapter diagnostic attributes 5--8 compile failures per configuration to it). C0's prompt carries
 a catch-all \texttt{\#include}, which the translation prompt lacks (Section~\ref{sec:rq2}); Section~\ref{sec:headers}
 accounts for it.
@@ -654,13 +668,13 @@ also changes temperature and top-p slightly.
 \textbf{The detector.} Precision is 0.72 on a held-out set of 50 labeled by one person, recall is essentially unmeasured,
 and the C0 draft rate overstates real drafts.
 
-\textbf{Setup-specific costs.} One GPU, one quantization, one inference engine, no batching; token counts are specific
-to Qwen3's tokenizer, so only ratios within the study carry over.
+\textbf{Setup-specific costs.} Timings come from one GPU, one quantization and one inference engine without batching,
+and token counts are specific to Qwen3's tokenizer, so only ratios within the study carry over.
 
-\textbf{What is not measured.} One model, one transpiler and one hardware setup, single-function problems, and
-single-shot pipelines rather than agents that iterate on test feedback. Pipelines that think in stage 1 but translate
-without thinking, the runtime performance of the generated C++ and hosted-API prices are also left out. The scope fits
-one researcher in one semester.
+\textbf{What is not measured.} The study uses one model, one transpiler and one hardware setup, on single-function
+problems with single-shot pipelines rather than agents that iterate on test feedback. Pipelines that think in stage 1
+but translate without thinking, the runtime performance of the generated C++ and hosted-API prices are also left out.
+The scope fits one researcher in one semester.
 
 \section*{Disclosure: tools, models and data}
 \small Code, design documents and drafting were done interactively with Claude Code (Anthropic), using Claude Opus 5.5.
@@ -668,7 +682,8 @@ Every change was reviewed before it was committed. The 14 corrected reference so
 solutions are one-line edits made by Claude, each with a note (\texttt{corrections/}). All detector labels are mine,
 made blind to the detector's output. \textbf{Tools:} llama.cpp, py2many 0.9, RightTyper 0.1.0, g++ with ASan and
 UBSan, Docker, tree-sitter-cpp, matplotlib. Every prompt, raw response, reasoning trace and per-call token and timing
-log is committed under \texttt{runs/main/}, so every number here can be recomputed with \texttt{study analyze}.
+log is committed under \texttt{runs/main/}, with summary tables in \texttt{results/} and running notes in
+\texttt{report/notes.md}, so every number here can be recomputed with \texttt{study analyze}.
 \normalsize
 
 \bibliographystyle{plainnat}
